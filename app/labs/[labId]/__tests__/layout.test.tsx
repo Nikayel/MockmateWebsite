@@ -1,4 +1,3 @@
-import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -27,11 +26,16 @@ describe("Case Lab detail layout availability", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false })
   })
 
-  it("keeps unrelated Case Labs available", async () => {
-    const element = await CaseLabDetailLayout({
-      children: <div>available lab content</div>,
+  it("404s all Case Labs while /labs is locked as Coming soon", async () => {
+    await expect(
+      CaseLabDetailLayout({
+        children: <div>locked lab content</div>,
+        params: Promise.resolve({ labId: "palantir-ontology-learning" }),
+      })
+    ).rejects.toThrow("NEXT_NOT_FOUND")
+    const metadata = await generateMetadata({
       params: Promise.resolve({ labId: "palantir-ontology-learning" }),
     })
-    expect(renderToStaticMarkup(element)).toContain("available lab content")
+    expect(metadata.robots).toEqual({ index: false, follow: false })
   })
 })

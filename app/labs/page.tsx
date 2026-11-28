@@ -69,7 +69,9 @@ export const metadata = canonicalPageMetadata({
 
 export default async function CaseLabsGalleryPage() {
   const labs = listCaseLabs()
+  const availableLabs = labs.filter((lab) => !isLabsPathComingSoon(`/labs/${lab.id}`))
   const starter = getStarterCaseLab()
+  const starterAvailable = starter && !isLabsPathComingSoon(`/labs/${starter.id}`)
 
   // The global nav stays outside the workbook scope so it keeps the app's dark chrome; everything
   // below it is the light-by-default workbook surface the labs themselves use.
@@ -82,22 +84,19 @@ export default async function CaseLabsGalleryPage() {
           { name: "Case Labs", url: "/labs" },
         ]}
       />
-      {/* `Course` per lab rather than a bare `ItemList` of links. Each lab is a self-contained,
-          free, hour-shaped unit of work with an authored description, a skill list and a real
-          duration, so the vocabulary fits and it carries strictly more than titles and order. The
-          `isAccessibleForFree` claim inside the schema is true of what is indexed here: the brief,
-          the five milestones and the Build workspace all open without an account. */}
-      <CourseListJsonLd
-        courses={labs
-          .filter((lab) => !isLabsPathComingSoon(`/labs/${lab.id}`))
-          .map((lab) => ({
+      {/* `Course` per lab rather than a bare `ItemList` of links. Omitted while all labs are locked
+          as Coming Soon so structured data never points search engines at unavailable routes. */}
+      {availableLabs.length > 0 && (
+        <CourseListJsonLd
+          courses={availableLabs.map((lab) => ({
             name: lab.title,
             description: lab.hook,
             url: `/labs/${lab.id}`,
             workloadMinutes: lab.estimatedMinutes,
             teaches: lab.skills,
           }))}
-      />
+        />
+      )}
       <main className="case-lab-workbook min-h-screen bg-[var(--wb-page)] text-[var(--wb-text)]">
         <div className="container mx-auto flex max-w-[1120px] flex-col gap-10 px-4 pt-20 pb-16 sm:pt-24">
           <header className="flex flex-col gap-5">
@@ -114,48 +113,53 @@ export default async function CaseLabsGalleryPage() {
                   that half is gone; both entity terms, which are the page's highest-intent query
                   words, stay. */}
               <p className="max-w-[760px] text-sm leading-relaxed text-[var(--wb-text-secondary)] sm:text-base">
-                Practice the rounds modeled on Palantir FDSE and Stripe interviews now. More labs
-                are coming soon.
+                {starterAvailable
+                  ? "Practice the rounds modeled on Palantir FDSE and Stripe interviews now. More labs are coming soon."
+                  : "Case Labs modeled on Palantir FDSE and Stripe interviews are being prepared and will open here soon."}
               </p>
             </div>
-            {starter && (
-              <div className="flex flex-col items-start gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* `--wb-accent-fill`/`--wb-accent-on` resolve to the same clay the primary button
-                      on /pricing and the homepage uses (#a3522a light, #d0824f dark), rather than
-                      the global `bg-primary`, which renders cream in dark and matched nothing. h-11
-                      because 40px is under the touch-target floor, on the primary action. */}
-                  <Button
-                    asChild
-                    size="lg"
-                    className="h-11 bg-[var(--wb-accent-fill)] text-[var(--wb-accent-on)] hover:bg-[var(--wb-accent-hover)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
-                  >
+            <div className="flex flex-col items-start gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* `--wb-accent-fill`/`--wb-accent-on` resolve to the same clay the primary button
+                    on /pricing and the homepage uses (#a3522a light, #d0824f dark), rather than
+                    the global `bg-primary`, which renders cream in dark and matched nothing. h-11
+                    because 40px is under the touch-target floor, on the primary action. */}
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-11 bg-[var(--wb-accent-fill)] text-[var(--wb-accent-on)] hover:bg-[var(--wb-accent-hover)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
+                >
+                  {starterAvailable ? (
                     <Link href={`/labs/${starter.id}`}>Start with {starter.title}</Link>
-                  </Button>
-                  {/* Deliberately quiet, and deliberately an anchor rather than a button: it moves
-                      you down the page, so it should be a link, it should work with JS off, and
-                      middle-click should open it where a link would. Smooth scrolling and its
-                      reduced-motion override are both already global in `app/globals.css`.
+                  ) : (
+                    <Link href="/interview?track=debugging">Practice debugging interviews</Link>
+                  )}
+                </Button>
+                {/* Deliberately quiet, and deliberately an anchor rather than a button: it moves
+                    you down the page, so it should be a link, it should work with JS off, and
+                    middle-click should open it where a link would. Smooth scrolling and its
+                    reduced-motion override are both already global in `app/globals.css`.
 
-                      NOT labelled "How it works": the global header already has a link by that
-                      exact name pointing at /why-codesparring, and two links with one accessible
-                      name going to two places is precisely what a screen reader's link list makes
-                      unusable. This one is named after the section it lands on. */}
-                  <a
-                    href="#how-it-works"
-                    className="inline-flex h-11 items-center gap-1.5 rounded-md border border-[var(--wb-border)] px-4 text-sm font-medium text-[var(--wb-text)] transition-colors hover:border-[var(--wb-accent)] hover:text-[var(--wb-accent-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
-                  >
-                    How a lab works
-                    <ArrowDown className="h-3.5 w-3.5" aria-hidden />
-                  </a>
-                </div>
-                {/* Plain text, not a third button. Every value is read off the lab the CTA points
-                    at, so it cannot claim 45 minutes for a 60-minute lab. */}
-                <p className="text-xs text-[var(--wb-text-secondary)]">
-                  Easiest lab · {starter.estimatedMinutes} min · no account needed
-                </p>
+                    NOT labelled "How it works": the global header already has a link by that
+                    exact name pointing at /why-codesparring, and two links with one accessible
+                    name going to two places is precisely what a screen reader's link list makes
+                    unusable. This one is named after the section it lands on. */}
+                <a
+                  href="#how-it-works"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-md border border-[var(--wb-border)] px-4 text-sm font-medium text-[var(--wb-text)] transition-colors hover:border-[var(--wb-accent)] hover:text-[var(--wb-accent-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
+                >
+                  How a lab works
+                  <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+                </a>
               </div>
-            )}
+              {/* Plain text, not a third button. Every value is read off the lab the CTA points
+                  at, so it cannot claim 45 minutes for a 60-minute lab. */}
+              <p className="text-xs text-[var(--wb-text-secondary)]">
+                {starterAvailable
+                  ? `Easiest lab · ${starter.estimatedMinutes} min · no account needed`
+                  : "Case Labs are coming soon · Try live debugging interviews today"}
+              </p>
+            </div>
           </header>
 
           <CaseLabGallery labs={labs} />

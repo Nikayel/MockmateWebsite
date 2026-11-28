@@ -51,11 +51,12 @@ describe("labs-tracks registry", () => {
     expect(idsFor(true)).toEqual(["decomposition", "sprint"])
   })
 
-  it("locks both track destinations, including nested experience routes", () => {
+  it("locks Case Labs and both track destinations, including nested experience routes", () => {
+    expect(isLabsPathComingSoon("/labs")).toBe(true)
     expect(isLabsPathComingSoon("/labs/palantir-911-dispatch")).toBe(true)
+    expect(isLabsPathComingSoon("/labs/palantir-ontology-learning")).toBe(true)
     expect(isLabsPathComingSoon("/sprint-labs/meridian")).toBe(true)
     expect(isLabsPathComingSoon("/sprint-labs/meridian/run/board")).toBe(true)
-    expect(isLabsPathComingSoon("/labs/palantir-ontology-learning")).toBe(false)
   })
 
   it("marks the Labs nav active across both catalogs and their children", () => {

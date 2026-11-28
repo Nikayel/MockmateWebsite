@@ -14,6 +14,8 @@ describe("/labs Case Labs catalog", () => {
     expect(html).toContain("Pick a case lab")
     expect(html).toContain("Ontology Learning Round")
     expect(html).not.toContain('href="/labs/palantir-911-dispatch"')
+    expect(html).not.toContain('href="/labs/palantir-ontology-learning"')
+    expect(html).toContain('href="/interview?track=debugging"')
     expect(html).toContain("Coming soon")
     expect(html).not.toContain("Sprint labs")
     expect(html).not.toContain("Jump to a catalog")

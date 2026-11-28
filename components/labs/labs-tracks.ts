@@ -71,8 +71,14 @@ export function visibleLabsTracks(sprintLabsEnabled: boolean | null): LabsTrack[
   return LABS_TRACKS.filter((track) => !track.requiresSprintLabs || sprintLabsEnabled === true)
 }
 
+/** Case Labs are locked as Coming Soon while the beta workbook format is being reworked. */
+export const CASE_LABS_COMING_SOON = true
+
 /** True when a track destination (or one of its nested routes) is still unavailable. */
 export function isLabsPathComingSoon(pathname: string): boolean {
+  if (CASE_LABS_COMING_SOON && (pathname === "/labs" || pathname.startsWith("/labs/"))) {
+    return true
+  }
   return LABS_TRACKS.some(
     (track) =>
       track.statusLabel === "Coming soon" &&
