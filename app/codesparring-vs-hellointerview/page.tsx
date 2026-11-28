@@ -74,7 +74,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     feature: "What the paid plan covers",
-    ours: "Data structures and algorithms, debugging rounds, case labs, and system design.",
+    ours: "Data structures and algorithms, real-codebase debugging rounds, and system design (with Case Labs coming soon).",
     theirs: HELLO.covers + ".",
   },
 ]

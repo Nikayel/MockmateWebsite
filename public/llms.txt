@@ -5,13 +5,15 @@
 > real-codebase debugging, and system design interviews. Candidates practice explaining their
 > reasoning, working through problems, and learning from session feedback.
 
-Canonical website: https://www.codesparring.dev. Last reviewed: 2026-10-15.
+Canonical website: https://www.codesparring.dev. Last reviewed: 2026-11-28.
 
 Public lesson reading and sample feedback do not require an account. Graded lesson workspaces,
 saved sessions, and personalized feedback require sign-in; the interview room also offers a
-limited guest trial. Next-practice recommendations after an interview are available to free and
-paid accounts. Interview allowances and paid features are separate; consult the live pricing page
-for current prices, quotas, and availability rather than inferring unlimited free interviews.
+limited guest trial. Practice streaks, daily/weekly goals, and next-practice recommendations are
+available to free and paid accounts. Interview allowances are metered by distinct scenarios (redos
+in the same month are free) and paid features are separate; consult the live pricing page for
+current prices, quotas, and availability rather than inferring unlimited free interviews. Case Labs
+and Sprint Labs are currently marked Coming Soon while in beta.
 
 Public lessons use `/learn/{track}/{levelSlug}/{lessonId}`. Cite the reading page, not its
 authenticated `/workspace` child. The legacy `/learn/sql` URLs redirect to Data Engineering.

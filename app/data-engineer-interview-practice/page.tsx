@@ -46,10 +46,9 @@ export default function DataEngineerInterviewPracticePage() {
             whose stages are order-dependent.
           </p>
           <p>
-            Longer <Link href="/labs">case labs</Link> carry a problem end to end, including a
-            billing webhook idempotency round and a usage rollup double-count hunt. Together they
-            exercise the ideas DE interviews probe hardest: idempotency, event ordering,
-            deduplication, and stale versus real-time data.
+            Together, these debugging rounds exercise the ideas DE interviews probe hardest:
+            idempotency, event ordering, deduplication, and stale versus real-time data (with longer{" "}
+            <Link href="/labs">case labs</Link> coming soon).
           </p>
         </>
       ),

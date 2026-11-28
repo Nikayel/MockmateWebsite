@@ -175,7 +175,7 @@ export function SoftwareApplicationJsonLd() {
       "Company-specific prep for 38 companies including Google, Meta, Amazon, Apple, Netflix, and Stripe",
       "System design interviews and real-world coding scenarios",
       "Free Python, data engineering, and system design courses, readable without an account",
-      "Debugging rounds and case labs inside multi-file codebases, run against a failing test suite",
+      "Multi-file debugging rounds run against a failing test suite, with practice streaks and daily/weekly goals",
       "Code runs in the browser: Python via Pyodide, SQL via sql.js",
     ],
     // Keywords for AI understanding
@@ -672,7 +672,7 @@ export function HomepagePositioningFAQJsonLd() {
     {
       question: "Can I practice data engineering interviews on CodeSparring?",
       answer:
-        "Yes. CodeSparring has an 11-level data engineering track covering SQL foundations through data modeling, warehouses and lakehouse, batch pipelines, streaming and change data capture, Spark, and data for AI. Exercises run against a real SQLite engine in the browser and are graded on the result set they return. Debugging rounds and case labs cover pipeline-style problems such as billing webhook idempotency, event ordering, and deduplication.",
+        "Yes. CodeSparring has an 11-level data engineering track covering SQL foundations through data modeling, warehouses and lakehouse, batch pipelines, streaming and change data capture, Spark, and data for AI. Exercises run against a real SQLite engine in the browser and are graded on the result set they return. Debugging rounds cover pipeline-style problems such as billing webhook idempotency, event ordering, and deduplication.",
     },
     {
       question: "Can I practice system design interviews on CodeSparring?",

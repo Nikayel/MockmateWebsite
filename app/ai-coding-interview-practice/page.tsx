@@ -78,8 +78,8 @@ export default function AICodingInterviewPracticePage() {
           </ul>
           <p className="mt-4">
             DSA is one round. CodeSparring also runs{" "}
-            <Link href="/rounds">bug-fix and case lab rounds</Link> set in real codebases, and
-            system design drills, for practice past algorithms. Browse{" "}
+            <Link href="/rounds">real-codebase debugging rounds</Link> and system design drills
+            (with Case Labs coming soon) for practice past algorithms. Browse{" "}
             <Link href="/samples">graded sample sessions</Link> to see what feedback looks like.
           </p>
         </>

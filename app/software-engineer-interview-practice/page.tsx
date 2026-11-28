@@ -45,7 +45,7 @@ export default function SWEInterviewPracticePage() {
             ))}
           </div>
           <p>
-            See both the debugging and case lab formats on the{" "}
+            See the debugging round and upcoming case lab format on the{" "}
             <Link href="/rounds">rounds page</Link>.
           </p>
         </>

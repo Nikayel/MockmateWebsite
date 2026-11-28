@@ -154,6 +154,9 @@ export function RoundsPageClient() {
                   <span className="text-xs font-semibold tracking-wide text-[#e3ded3]">
                     Case Lab
                   </span>
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-[#c5c1b6]">
+                    Coming soon
+                  </span>
                   <span className="ml-auto inline-flex items-center gap-1 rounded bg-[#7c4a2d] px-2 py-0.5 text-[11px] font-medium text-white">
                     <Building2 className="h-3 w-3" />
                     Palantir · FDSE

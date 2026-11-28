@@ -123,8 +123,8 @@ export default function BugFixInterviewPracticePage() {
             <Link href="/guides/how-to-practice-bug-fix-interviews">
               how to practice bug-fix interviews
             </Link>
-            . For longer, multi-part scenarios, try <Link href="/labs">case labs</Link>, or compare
-            formats on the <Link href="/rounds">rounds page</Link>.
+            . Preview upcoming multi-part <Link href="/labs">case labs (coming soon)</Link>, or
+            compare formats on the <Link href="/rounds">rounds page</Link>.
           </p>
         </>
       ),

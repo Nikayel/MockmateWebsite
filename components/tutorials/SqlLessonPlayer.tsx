@@ -409,9 +409,9 @@ export function SqlLessonPlayer({ lesson, level, nav, onSectionComplete }: SqlLe
                           )}
                           {nextStep.kind === "finished" && (
                             <Button asChild variant="outline" className="gap-2">
-                              <Link href="/labs">
+                              <Link href="/interview?track=debugging">
                                 <ArrowLeft className="h-4 w-4" />
-                                You finished the path. Try the case labs
+                                You finished the path. Try a debugging interview
                               </Link>
                             </Button>
                           )}

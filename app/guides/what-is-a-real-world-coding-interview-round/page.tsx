@@ -61,11 +61,10 @@ export default function RealWorldGuidePage() {
             editor's debugger and Git well enough that neither one interrupts your train of thought.
           </p>
           <p>
-            CodeSparring's debugging rounds put you in a real codebase with a failing test that a
-            verified pack runs against your fix, and its case labs cover forward-deployed
-            engineering work like a 911 dispatch system, an ontology build, and a Stripe billing
-            webhook. See <Link href="/rounds">what a full round looks like</Link> before you start
-            one.
+            CodeSparring&apos;s debugging rounds put you in a real codebase with a failing test that
+            a verified pack runs against your fix, with longer decomposition{" "}
+            <Link href="/labs">case labs</Link> coming soon. See{" "}
+            <Link href="/rounds">what a full round looks like</Link> before you start one.
           </p>
         </>
       ),
