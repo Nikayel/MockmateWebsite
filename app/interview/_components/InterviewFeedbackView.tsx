@@ -1,10 +1,15 @@
 "use client"
 
 import { type ComponentProps } from "react"
+import Link from "next/link"
 import nextDynamic from "next/dynamic"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { PRICING_CONFIG, type SubscriptionTier } from "@/lib/config"
+import { isPaidTier } from "@/lib/pricing"
+import { upgradePath } from "@/lib/billing/upgrade-entry"
+import { trackEvent } from "@/lib/analytics"
 import type { ProfilePersonalizationData } from "@/lib/onboarding/profile-personalization"
 import type { Profile } from "@/lib/types"
 import { PostInterviewView, type PostInterviewViewProps } from "./PostInterviewView"
@@ -96,6 +101,7 @@ interface InterviewFeedbackViewProps {
   showProfilePersonalization: boolean
   personalizationProfile: Profile | null
   onProfilePersonalizationCompleted: (data: ProfilePersonalizationData) => void
+  usageLimit?: { used: number; limit: number } | null
 }
 
 /**
@@ -165,7 +171,74 @@ export function InterviewFeedbackView({
   showProfilePersonalization,
   personalizationProfile,
   onProfilePersonalizationCompleted,
+  usageLimit = null,
 }: InterviewFeedbackViewProps) {
+  const isProUser = isPaidTier(
+    (personalizationProfile?.subscription_tier ?? "free") as SubscriptionTier
+  )
+  const remainingSessions =
+    !isProUser && usageLimit ? Math.max(0, usageLimit.limit - usageLimit.used) : null
+  const showPostFeedbackUpgrade =
+    !feedbackQueued && remainingSessions !== null && remainingSessions <= 1
+  const proMonthlyPrice = PRICING_CONFIG.pro.website.monthly.priceDisplay
+  const proMonthlySessions = PRICING_CONFIG.pro.sessionsPerMonth
+  const postFeedbackUpgradeHref = upgradePath("post-feedback", "monthly")
+
+  const postScoreNodes = feedbackQueued ? (
+    <div className="border-primary/20 bg-primary/5 rounded-xl border p-4" role="status">
+      <p className="font-medium">Your score is ready. Written feedback is taking longer.</p>
+      <p className="text-muted-foreground mt-1 text-sm">
+        We’ll retry it in the background. Check Sessions for the finished report.
+      </p>
+      <Button variant="outline" size="sm" className="mt-3" onClick={onGoToDashboard}>
+        Go to dashboard
+      </Button>
+    </div>
+  ) : showProfilePersonalization || showPostFeedbackUpgrade ? (
+    <div className="space-y-3">
+      {showProfilePersonalization && userId && (
+        <ProfilePersonalizationPrompt
+          userId={userId}
+          source="feedback"
+          profile={personalizationProfile}
+          onCompleted={onProfilePersonalizationCompleted}
+        />
+      )}
+      {showPostFeedbackUpgrade && (
+        <div
+          className="border-border bg-card flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+          data-testid="post-feedback-upgrade-prompt"
+        >
+          <div className="min-w-0">
+            <p className="text-foreground text-sm font-semibold">
+              {remainingSessions === 0
+                ? `You've used all ${usageLimit!.limit} free interview sessions this month`
+                : "1 free interview session left this month"}
+            </p>
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              Upgrade to Pro ({proMonthlyPrice}/mo) for {proMonthlySessions} distinct rounds/month,
+              spaced repetition reviews, and a tailored company roadmap.
+            </p>
+          </div>
+          <Button asChild size="sm" className="shrink-0">
+            <Link
+              href={postFeedbackUpgradeHref}
+              onClick={() =>
+                trackEvent("cta_click", {
+                  location: "post_feedback_upgrade",
+                  destination: "/upgrade",
+                  remaining_sessions: remainingSessions,
+                })
+              }
+            >
+              Upgrade to Pro
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+      )}
+    </div>
+  ) : undefined
   return showPostInterviewDiscussion ? (
     <PostInterviewView
       testSummary={testSummary}
@@ -235,28 +308,7 @@ export function InterviewFeedbackView({
           onNewProblem={onNewProblem}
           onClose={onGoToDashboard}
           clarifyingQuestionsAssessment={clarifyingQuestionsAssessment}
-          afterScore={
-            feedbackQueued ? (
-              <div className="border-primary/20 bg-primary/5 rounded-xl border p-4" role="status">
-                <p className="font-medium">
-                  Your score is ready. Written feedback is taking longer.
-                </p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  We’ll retry it in the background. Check Sessions for the finished report.
-                </p>
-                <Button variant="outline" size="sm" className="mt-3" onClick={onGoToDashboard}>
-                  Go to dashboard
-                </Button>
-              </div>
-            ) : showProfilePersonalization && userId && !feedbackQueued ? (
-              <ProfilePersonalizationPrompt
-                userId={userId}
-                source="feedback"
-                profile={personalizationProfile}
-                onCompleted={onProfilePersonalizationCompleted}
-              />
-            ) : undefined
-          }
+          afterScore={postScoreNodes}
         />
       </ErrorBoundary>
       {isFromRoadmap && Boolean(activeRoadmap) && (

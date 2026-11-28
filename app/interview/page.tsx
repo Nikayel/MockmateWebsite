@@ -2517,6 +2517,7 @@ function InterviewPageContent() {
               clarifyingQuestionsAssessment={clarifyingQuestionsAssessment}
               showProfilePersonalization={showProfilePersonalization}
               personalizationProfile={cachedUserProfile}
+              usageLimit={usageLimit}
               onProfilePersonalizationCompleted={(data) => {
                 setShowProfilePersonalization(false)
                 setCachedUserProfile((current) =>
