@@ -4,19 +4,18 @@
  * The ONLY writer for session-start quota mutations. Clients reach it via POST
  * /api/usage/session-start; profile_quota is client-read-only in rules.
  *
- * Two metering models live here, selected by tier:
+ * Metering model:
  *
- * - PAID (pro/enterprise), when the caller names the scenario: quota counts
- *   DISTINCT scenarios per billing period. The period doc carries
- *   `scenarios_started`; a start whose scenario is already listed is a free
- *   redo and mutates nothing but timestamps. Free opens are neither spent nor
- *   granted on this path — the redo rule replaces the opens approximation.
+ * - DISTINCT SCENARIOS (all tiers when `scenarioId` is provided): quota counts
+ *   distinct scenarios per billing period (`scenarios_started` on the period
+ *   doc). Re-opening or redoing a scenario already listed for this period is a
+ *   free retry (`freeRetry: true`) and mutates only timestamps. No unscoped
+ *   `free_opens_remaining` are granted, preventing the old 8 × 11 = 88 free
+ *   session loophole while still letting users safely resume/redo a scenario
+ *   they already spent a session on.
  *
- * - FREE tier (and any legacy client that posts no scenarioId): the original
- *   mechanic. Spend a free open if one exists, otherwise spend a session and
- *   grant FREE_OPENS_PER_PAID_SESSION opens. When a scenarioId is provided it
- *   is still RECORDED in `scenarios_started` (data for a future switch), but
- *   it does not affect free-tier behavior.
+ * - LEGACY FALLBACK (only when a stale client posts no `scenarioId`): keeps
+ *   the original opens mechanic so old bundles do not break mid-deploy.
  *
  * Doc conventions mirror the other Admin-SDK writer (lib/stripe-helpers):
  * auto-id docs matched by period window, and last_reset_period_start stamped on
@@ -25,7 +24,7 @@
 
 import { FieldValue } from "firebase-admin/firestore"
 import { adminDb } from "@/lib/firebase-admin"
-import { FREE_OPENS_PER_PAID_SESSION, getSessionsLimitForTier, isPaidTier } from "@/lib/pricing"
+import { FREE_OPENS_PER_PAID_SESSION, getSessionsLimitForTier } from "@/lib/pricing"
 import { billingPeriodFromProfile, type BillingProfileFields } from "@/lib/quota/billing-period"
 
 // The grant size now lives in lib/pricing (client-safe) so a marketing page can quote it without
@@ -61,9 +60,9 @@ export async function recordSessionStartAdmin(
     const tier = profile.subscription_tier || "free"
     const sessionsLimit = getSessionsLimitForTier(tier)
     const { periodStart, periodEnd } = billingPeriodFromProfile(profile)
-    // Distinct-scenario metering needs the scenario's identity; without it the
-    // legacy mechanic applies regardless of tier.
-    const paidRetryRules = isPaidTier(tier) && typeof scenarioId === "string" && scenarioId !== ""
+    // Distinct-scenario metering applies across all tiers whenever the caller
+    // names the scenario; only legacy requests without a scenarioId fall back.
+    const distinctScenarioRules = typeof scenarioId === "string" && scenarioId !== ""
 
     const quotaQuery = db
       .collection("profile_quota")
@@ -111,7 +110,7 @@ export async function recordSessionStartAdmin(
       // First session of this billing period: the period doc is born already
       // holding the spent session (rollover therefore "resets" exactly once —
       // a new period simply starts a new doc; old docs are immutable history).
-      const opensGranted = paidRetryRules ? 0 : FREE_OPENS_PER_PAID_SESSION
+      const opensGranted = distinctScenarioRules ? 0 : FREE_OPENS_PER_PAID_SESSION
       const ref = db.collection("profile_quota").doc()
       tx.create(ref, {
         id: ref.id,
@@ -146,7 +145,7 @@ export async function recordSessionStartAdmin(
       ? data.scenarios_started
       : []
 
-    if (paidRetryRules) {
+    if (distinctScenarioRules) {
       // Honor the redo ledger only on a doc that has recorded real spend. Every
       // legitimate write path that adds to scenarios_started also holds
       // sessions_used >= 1 (creates are born at 1; yearly resets create at 0 but
@@ -160,7 +159,7 @@ export async function recordSessionStartAdmin(
           success: true,
           usedPaidSession: false,
           freeRetry: true,
-          freeOpensRemaining: freeOpens,
+          freeOpensRemaining: 0,
           sessionsUsed,
           sessionsLimit,
         }
@@ -171,7 +170,7 @@ export async function recordSessionStartAdmin(
           success: false,
           usedPaidSession: false,
           freeRetry: false,
-          freeOpensRemaining: freeOpens,
+          freeOpensRemaining: 0,
           sessionsUsed,
           sessionsLimit,
           code: "LIMIT_REACHED" as const,
@@ -179,11 +178,12 @@ export async function recordSessionStartAdmin(
       }
 
       // New distinct scenario: spend a session and add it to the redo ledger.
-      // free_opens_remaining is deliberately untouched (neither spent nor
-      // granted) on the paid path.
+      // Any legacy free_opens_remaining on an older period doc is zeroed out
+      // so unscoped opens can no longer multiply the monthly session limit.
       tx.update(target.ref, {
         sessions_used: sessionsUsed + 1,
         sessions_limit: sessionsLimit,
+        ...(freeOpens > 0 ? { free_opens_remaining: 0 } : {}),
         scenarios_started: FieldValue.arrayUnion(scenarioId),
         last_session_start: nowIso,
         updated_at: nowIso,
@@ -192,7 +192,7 @@ export async function recordSessionStartAdmin(
         success: true,
         usedPaidSession: true,
         freeRetry: false,
-        freeOpensRemaining: freeOpens,
+        freeOpensRemaining: 0,
         sessionsUsed: sessionsUsed + 1,
         sessionsLimit,
       }

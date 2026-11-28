@@ -172,7 +172,10 @@ export function useInterviewSessionStart(opts: UseInterviewSessionStartOptions) 
     // A recommendation uses the authoritative start check below. The overview
     // may be stale and does not represent paid redo eligibility for this task.
     const fromNextPractice = opts.nextPracticeEntry?.scenarioId === scenario.id
-    if (!fromNextPractice && isUsageBlocked(!!opts.user, opts.usageLimit, scenario.type)) {
+    if (
+      !fromNextPractice &&
+      isUsageBlocked(!!opts.user, opts.usageLimit, scenario.type, scenario.id)
+    ) {
       opts.router.push("/limit-reached")
       return
     }

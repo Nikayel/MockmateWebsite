@@ -12,19 +12,27 @@ export interface UsageLimit {
   used: number
   limit: number
   allowed: boolean
+  scenariosStarted?: string[]
 }
 
 /**
- * Pure entitlement gate. A usage limit blocks starting a session only for a
- * signed-in user, on a non-DSA scenario, whose allowance is exhausted. Guests
- * and DSA practice are never blocked here. Mirrors the inline check exactly.
+ * Pure entitlement gate. A usage limit blocks starting a NEW non-DSA scenario
+ * for a signed-in user whose monthly allowance is exhausted. Same-period redos
+ * (already in `scenariosStarted`), guests, and DSA practice are not blocked here.
  */
 export function isUsageBlocked(
   hasUser: boolean,
   usageLimit: UsageLimit | null,
-  scenarioType: string
+  scenarioType: string,
+  scenarioId?: string
 ): boolean {
-  return hasUser && usageLimit !== null && !usageLimit.allowed && scenarioType !== "dsa"
+  if (!hasUser || usageLimit === null || usageLimit.allowed || scenarioType === "dsa") {
+    return false
+  }
+  if (scenarioId && usageLimit.scenariosStarted?.includes(scenarioId)) {
+    return false
+  }
+  return true
 }
 
 export interface UseGuestQuotaReturn {

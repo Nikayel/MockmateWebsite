@@ -375,10 +375,10 @@ export async function checkUsageLimit(userId: string): Promise<{
   )
 
   return {
-    allowed: quota.sessions_used < quota.sessions_limit || (quota.free_opens_remaining || 0) > 0,
+    allowed: quota.sessions_used < quota.sessions_limit,
     used: quota.sessions_used,
     limit: quota.sessions_limit,
-    freeOpensRemaining: quota.free_opens_remaining || 0,
+    freeOpensRemaining: 0,
     periodEnd: quota.period_end,
     scenariosStarted: quota.scenarios_started ?? [],
   }

@@ -28,4 +28,15 @@ describe("isUsageBlocked", () => {
   it("does not block before a usage limit has loaded", () => {
     expect(isUsageBlocked(true, null, "bugfix")).toBe(false)
   })
+
+  it("allows redoing a scenario already started this billing period even at the limit", () => {
+    const exhaustedWithHistory: UsageLimit = {
+      used: 3,
+      limit: 3,
+      allowed: false,
+      scenariosStarted: ["bugfix-cache-race"],
+    }
+    expect(isUsageBlocked(true, exhaustedWithHistory, "bugfix", "bugfix-cache-race")).toBe(false)
+    expect(isUsageBlocked(true, exhaustedWithHistory, "bugfix", "bugfix-other")).toBe(true)
+  })
 })

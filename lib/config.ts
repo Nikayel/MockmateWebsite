@@ -10,11 +10,11 @@ export const PRICING_CONFIG = {
     priceDisplay: "$0",
     period: "",
     description: "Try CodeSparring and see if it's right for you",
-    sessionsPerMonth: 8,
-    sessionsDisplay: "8 full interview sessions per month",
+    sessionsPerMonth: 3,
+    sessionsDisplay: "3 full interview sessions per month",
     features: [
       "20+ problems with unlimited practice",
-      "8 full interview sessions per month",
+      "3 full interview sessions per month",
       "AI interviewer with real-time feedback",
       "Performance tracking & analytics",
       // Do not name an editor vendor here. This string is rendered on the paid

@@ -207,42 +207,90 @@ describe("recordSessionStartAdmin: paid distinct-question metering", () => {
   })
 })
 
-describe("recordSessionStartAdmin: free tier keeps the opens mechanic", () => {
+describe("recordSessionStartAdmin: free tier distinct-scenario metering (3/mo, no unscoped opens)", () => {
   const FREE_PROFILE = { subscription_tier: "free", created_at: SIGNUP }
 
   function freeSeed(overrides: Partial<SeedDoc> = {}): SeedDoc {
     const { periodStart, periodEnd } = currentWindow("free")
     return {
       sessions_used: 1,
-      sessions_limit: 8,
-      free_opens_remaining: 3,
+      sessions_limit: 3,
+      free_opens_remaining: 0,
+      scenarios_started: ["dsa-two-sum"],
       period_start: periodStart.toISOString(),
       period_end: periodEnd.toISOString(),
       ...overrides,
     }
   }
 
-  it("spends an open even when the scenario was already attempted", async () => {
-    const { db, state } = makeFakeDb(FREE_PROFILE, [
-      freeSeed({ scenarios_started: ["dsa-two-sum"] }),
-    ])
+  it("treats a same-period redo on free tier as a free retry without spending quota", async () => {
+    const { db, state } = makeFakeDb(FREE_PROFILE, [freeSeed()])
 
     const result = await recordSessionStartAdmin("u1", "dsa-two-sum", db)
 
-    expect(result.usedPaidSession).toBe(false)
-    expect(result.freeRetry).toBe(false)
-    expect(result.freeOpensRemaining).toBe(2)
-    // The ledger is still recorded for analytics / a future switch.
-    expect(state.updates[0].data).toHaveProperty("scenarios_started")
+    expect(result).toMatchObject({
+      success: true,
+      usedPaidSession: false,
+      freeRetry: true,
+      sessionsUsed: 1,
+      sessionsLimit: 3,
+      freeOpensRemaining: 0,
+    })
+    expect(state.updates[0].data).not.toHaveProperty("sessions_used")
   })
 
-  it("grants opens on a paid free-tier spend, as before", async () => {
-    const { db } = makeFakeDb(FREE_PROFILE, [freeSeed({ free_opens_remaining: 0 })])
+  it("spends a session on a NEW scenario, grants zero opens, and clears legacy free_opens_remaining", async () => {
+    const { db, state } = makeFakeDb(FREE_PROFILE, [freeSeed({ free_opens_remaining: 9 })])
 
-    const result = await recordSessionStartAdmin("u1", "dsa-two-sum", db)
+    const result = await recordSessionStartAdmin("u1", "bugfix-cache-race", db)
 
-    expect(result.usedPaidSession).toBe(true)
-    expect(result.sessionsUsed).toBe(2)
-    expect(result.freeOpensRemaining).toBe(10)
+    expect(result).toMatchObject({
+      success: true,
+      usedPaidSession: true,
+      freeRetry: false,
+      sessionsUsed: 2,
+      sessionsLimit: 3,
+      freeOpensRemaining: 0,
+    })
+    expect(state.updates[0].data.free_opens_remaining).toBe(0)
+  })
+
+  it("denies a 4th distinct scenario on free tier even if a legacy doc had free_opens_remaining", async () => {
+    const { db, state } = makeFakeDb(FREE_PROFILE, [
+      freeSeed({
+        sessions_used: 3,
+        free_opens_remaining: 10,
+        scenarios_started: ["s1", "s2", "s3"],
+      }),
+    ])
+
+    const result = await recordSessionStartAdmin("u1", "s4", db)
+
+    expect(result).toMatchObject({
+      success: false,
+      code: "LIMIT_REACHED",
+      sessionsUsed: 3,
+      sessionsLimit: 3,
+      freeOpensRemaining: 0,
+    })
+    expect(state.updates).toHaveLength(0)
+  })
+
+  it("allows redoing one of the 3 started scenarios at 3/3 on free tier", async () => {
+    const { db } = makeFakeDb(FREE_PROFILE, [
+      freeSeed({
+        sessions_used: 3,
+        scenarios_started: ["s1", "s2", "s3"],
+      }),
+    ])
+
+    const result = await recordSessionStartAdmin("u1", "s2", db)
+
+    expect(result).toMatchObject({
+      success: true,
+      freeRetry: true,
+      sessionsUsed: 3,
+      sessionsLimit: 3,
+    })
   })
 })

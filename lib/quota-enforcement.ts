@@ -608,19 +608,13 @@ export async function checkQuota(
       }
     }
 
-    // Session limit: FREE TIER ONLY (skip if the user has free opens left).
-    //
-    // Paid quotas meter DISTINCT questions at session start
-    // (lib/quota/session-start-admin.ts) and same-period redos are free, so a
-    // paid user legitimately chats at 100/100 inside a redo session; blocking
-    // here would kill that session's AI mid-interview. Paid spend stays bounded
-    // by the monthly and daily budget caps below, and new-session starts stay
-    // bounded by the server-authoritative session-start writer.
-    if (
-      tier === "free" &&
-      quota.freeOpensRemaining <= 0 &&
-      quota.sessionsUsed >= quota.sessionsLimit
-    ) {
+    // Session limit: distinct scenarios are enforced authoritatively at session
+    // start (lib/quota/session-start-admin.ts) for ALL tiers, with same-period
+    // redos allowed free. A user legitimately finishes chatting and generating
+    // feedback inside their final started session (e.g., 3/3 on Free or 100/100
+    // on Pro), so only strictly over-limit usage blocks mid-session AI here;
+    // mid-session spend stays bounded by the monthly and daily budget caps below.
+    if (tier === "free" && quota.sessionsUsed > quota.sessionsLimit) {
       const sessionLimitMessage = `You've used all ${quota.sessionsLimit} free sessions for this month. Upgrade to Pro for ${PRICING_CONFIG.pro.sessionsPerMonth} sessions per month, a personalized roadmap, and spaced repetition.`
       const response = NextResponse.json(
         {

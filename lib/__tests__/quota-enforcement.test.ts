@@ -282,8 +282,20 @@ describe("Quota Enforcement", () => {
       )
     }
 
-    it("blocks a FREE user at their session limit with 429 QUOTA_EXCEEDED", async () => {
-      await installMocks("free", 2) // mocked free limit is 2
+    it("allows a FREE user at their session limit to finish chatting inside their final started session", async () => {
+      await installMocks("free", 2) // at the mocked free limit of 2 (final active session)
+
+      const { checkQuota } = await import("../quota-enforcement")
+      const result = await checkQuota(makeRequest({ Authorization: "Bearer valid-token" }), {
+        requireAuth: true,
+      })
+
+      expect(result.allowed).toBe(true)
+      expect(result.sessionsUsed).toBe(2)
+    })
+
+    it("blocks a FREE user strictly over their session limit with 429 QUOTA_EXCEEDED", async () => {
+      await installMocks("free", 3) // strictly over mocked free limit of 2
 
       const { checkQuota } = await import("../quota-enforcement")
       const result = await checkQuota(makeRequest({ Authorization: "Bearer valid-token" }), {
