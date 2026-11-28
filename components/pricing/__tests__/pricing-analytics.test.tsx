@@ -27,15 +27,15 @@ describe("public pricing analytics", () => {
         </div>
       </StrictMode>
     )
-    fireEvent.click(screen.getByRole("radio", { name: "Monthly" }))
+    fireEvent.click(screen.getByRole("radio", { name: "Annually" }))
     expect(trackEvent.mock.calls.filter(([event]) => event === "pricing_viewed")).toEqual([
-      ["pricing_viewed", { billing_period: "yearly" }],
+      ["pricing_viewed", { billing_period: "monthly" }],
     ])
     fireEvent.click(screen.getByRole("link", { name: "Subscribe" }))
     expect(trackEvent).toHaveBeenCalledWith("cta_click", {
       location: "pricing_pro_subscribe",
       destination: "/upgrade",
-      billing_period: "monthly",
+      billing_period: "yearly",
     })
   })
 })

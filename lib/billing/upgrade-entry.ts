@@ -1,9 +1,11 @@
-export type UpgradeSource = "roadmap" | "practice-plan" | "direct"
+export type UpgradeSource = "roadmap" | "practice-plan" | "post-feedback" | "direct"
 export type CheckoutPlan = "monthly" | "yearly"
 
 /** Attribution only, never an entitlement or an arbitrary redirect destination. */
 export function normalizeUpgradeSource(value: unknown): UpgradeSource {
-  return value === "roadmap" || value === "practice-plan" ? value : "direct"
+  return value === "roadmap" || value === "practice-plan" || value === "post-feedback"
+    ? value
+    : "direct"
 }
 
 export function upgradePath(source: UpgradeSource, billing: CheckoutPlan): string {

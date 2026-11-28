@@ -29,18 +29,16 @@ import { normalizeUpgradeSource, upgradePath } from "@/lib/billing/upgrade-entry
 function UpgradePageContent() {
   const searchParams = useSearchParams()
   const upgradeSource = normalizeUpgradeSource(searchParams?.get("source"))
-  const entryBilling = searchParams?.get("billing") === "monthly" ? "monthly" : "yearly"
+  const entryBilling = searchParams?.get("billing") === "yearly" ? "yearly" : "monthly"
   const router = useRouter()
   const { user, firebaseUser, loading: authLoading, initialized } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
-  // Honour the period the visitor already chose on /pricing. Without this the
-  // page reset to yearly, so selecting Monthly there, seeing $25/mo, and
-  // clicking Subscribe landed here on a card quoting $19/mo. Anything other
-  // than an explicit "monthly" keeps the yearly default.
+  // Honour the period the visitor chose on /pricing, defaulting to Monthly to
+  // match the shorter 3-6 week interview prep cycle and avoid upfront annual sticker shock.
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "yearly">(
-    searchParams?.get("billing") === "monthly" ? "monthly" : "yearly"
+    searchParams?.get("billing") === "yearly" ? "yearly" : "monthly"
   )
   const proPricing = getProPricing("website")
   const currentPrice = billingPeriod === "yearly" ? proPricing.yearly : proPricing.monthly

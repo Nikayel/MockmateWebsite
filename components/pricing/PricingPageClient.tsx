@@ -89,7 +89,7 @@ function PlanFeature({ children, accent = false }: { children: string; accent?: 
 }
 
 export function PricingPageClient({ faqs, courses, children }: PricingPageClientProps) {
-  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("yearly")
+  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly")
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const prefersReducedMotion = useReducedMotion()
   const radioRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -101,7 +101,7 @@ export function PricingPageClient({ faqs, courses, children }: PricingPageClient
     viewTracked.current = true
     // Public pricing visitors matter too; /upgrade's view_pricing event only
     // covers people who already chose to continue toward checkout.
-    trackEvent("pricing_viewed", { billing_period: "yearly" })
+    trackEvent("pricing_viewed", { billing_period: "monthly" })
   }, [])
 
   const currentProPrice = billingPeriod === "yearly" ? proPricing.yearly : proPricing.monthly
