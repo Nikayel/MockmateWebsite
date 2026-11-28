@@ -14,9 +14,9 @@ export const PRICING_CONFIG = {
     sessionsDisplay: "3 full interview sessions per month",
     features: [
       "20+ problems with unlimited practice",
-      "3 full interview sessions per month",
+      "3 full interview sessions per month (free same-month redos)",
       "AI interviewer with real-time feedback",
-      "Performance tracking & analytics",
+      "Practice streaks, daily/weekly goals & analytics",
       // Do not name an editor vendor here. This string is rendered on the paid
       // pricing page, so it is a claim about what the buyer receives. It used to
       // read "Web-based Monaco code editor"; there is no Monaco dependency in

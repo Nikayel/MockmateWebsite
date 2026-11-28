@@ -41,11 +41,11 @@ const BILLING_PERIODS: { value: BillingPeriod; label: string }[] = [
    PRICING_CONFIG or this page advertises a limit the server no longer grants.
    The lesson count is derived from the course catalog for the same reason. */
 const buildFreeFeatures = (lessonTotal: number) => [
-  `${PRICING_CONFIG.free.sessionsPerMonth} full interview sessions/month`,
+  `${PRICING_CONFIG.free.sessionsPerMonth} full interview sessions/month · free same-month redos`,
   "Voice + chat AI interviewer · standard rate limits",
   "DSA and Debugging interview tracks · 20+ problems",
   `Python, Data Engineering & System Design courses · all ${lessonTotal} lessons free`,
-  "Case Labs inside a real codebase",
+  "Practice streaks & daily/weekly goals (mocks + /learn)",
   "Progress dashboard & analytics",
 ]
 

@@ -37,7 +37,7 @@ const faqs = [
   },
   {
     question: "Is there a free trial?",
-    answer: `The free plan gives you 20+ problems with unlimited practice and ${PRICING_CONFIG.free.sessionsPerMonth} full interview sessions per month. Full AI feedback included, plus free Python, Data Engineering, and System Design courses (${totalLessonCount(courseLessonCounts)} lessons) to build your fundamentals, none of which use interview sessions. No credit card required.`,
+    answer: `The free plan gives you 20+ problems with unlimited practice, ${PRICING_CONFIG.free.sessionsPerMonth} full interview sessions per month (with free same-month redos), practice streaks and daily/weekly goals, and full AI feedback—plus free Python, Data Engineering, and System Design courses (${totalLessonCount(courseLessonCounts)} lessons) that never use interview sessions. No credit card required.`,
   },
   {
     question: "How does billing work?",
@@ -58,7 +58,7 @@ const faqs = [
     // unit it charges for, in the FAQ entry that exists to define it.
     question: "What counts as a session?",
     answer:
-      "A session is one AI interview. Starting a session uses 1 of your monthly sessions and grants 10 free opens, so you can come back to its problems again without spending another session.",
+      "A session is one distinct AI interview scenario. Starting a new scenario uses 1 of your monthly sessions, and redoing that same scenario within the same billing month is free. Courses on /learn never use interview sessions.",
   },
 ]
 
