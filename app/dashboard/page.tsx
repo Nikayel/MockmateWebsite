@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { useAuth } from "@/lib/auth-context"
-import type { AccountOverviewResponse } from "@/lib/account/overview"
+import type { AccountOverviewPractice, AccountOverviewResponse } from "@/lib/account/overview"
 import { Profile, InterviewSession } from "@/lib/types"
 import { getDbLazy } from "@/lib/firebase-lazy"
 import { collection, query, where, getDocs, orderBy, limit } from "firebase/firestore"
@@ -36,6 +36,7 @@ import { SparraLoader } from "@/components/brand/SparraLoader"
 import { resolveFeedbackGenerationStatus } from "@/lib/feedback/generation-stalled"
 import { shouldShowProfilePersonalization } from "@/lib/onboarding/profile-personalization"
 import { SavedPracticeCard } from "@/components/dashboard/SavedPracticeCard"
+import { PracticeMomentumCard } from "@/components/dashboard/PracticeMomentumCard"
 import { BugfixMetricsCard } from "@/components/dashboard/BugfixMetricsCard"
 import type { UserMetricsData } from "@/lib/user-metrics/service"
 import { INTERVIEW_AVERAGE_EXPLANATION } from "@/lib/user-metrics/explanations"
@@ -99,6 +100,7 @@ export default function DashboardPage() {
     allowed: boolean
     periodEnd?: string
   } | null>(null)
+  const [practice, setPractice] = useState<AccountOverviewPractice | null>(null)
   const [sessions, setSessions] = useState<InterviewSession[]>([])
   const [metricsData, setMetricsData] = useState<UserMetricsData | null>(null)
   const [metricsError, setMetricsError] = useState(false)
@@ -154,9 +156,9 @@ export default function DashboardPage() {
 
       try {
         setAccountError(null)
-        const [overviewResponse, sessionsSnap, dueData, canonicalMetrics] = await Promise.all([
+        const token = await firebaseUser.getIdToken()
+        const [overviewResponse, sessionsSnap, canonicalMetrics] = await Promise.all([
           (async () => {
-            const token = await firebaseUser.getIdToken()
             const response = await fetch("/api/account/overview", {
               headers: { Authorization: `Bearer ${token}` },
               cache: "no-store",
@@ -185,21 +187,6 @@ export default function DashboardPage() {
           })(),
           (async () => {
             try {
-              const token = await firebaseUser.getIdToken()
-              const response = await fetch("/api/spaced-repetition/due?limit=10", {
-                headers: { Authorization: `Bearer ${token}` },
-              })
-              if (response.ok) {
-                return await response.json()
-              }
-              return null
-            } catch {
-              return null
-            }
-          })(),
-          (async () => {
-            try {
-              const token = await firebaseUser.getIdToken()
               const response = await fetch("/api/user/metrics?days=7", {
                 headers: { Authorization: `Bearer ${token}` },
                 cache: "no-store",
@@ -214,13 +201,35 @@ export default function DashboardPage() {
           })(),
         ])
 
+        // Spaced-repetition due queue is Pro-only; skip fetching it for Free
+        // accounts so we avoid a guaranteed 403 and dead review card.
+        const isUserPro = isPaidTier(
+          (overviewResponse.profile.subscription_tier ?? "free") as SubscriptionTier
+        )
+        const dueData = isUserPro
+          ? await (async () => {
+              try {
+                const response = await fetch("/api/spaced-repetition/due?limit=10", {
+                  headers: { Authorization: `Bearer ${token}` },
+                })
+                if (response.ok) {
+                  return await response.json()
+                }
+                return null
+              } catch {
+                return null
+              }
+            })()
+          : null
+
         if (disposed || requestId !== latestRequest) return
         setMetricsData(canonicalMetrics)
         setMetricsError(canonicalMetrics === null)
 
-        const { profile: userProfile, usage: usageData } = overviewResponse
+        const { profile: userProfile, usage: usageData, practice: practiceData } = overviewResponse
         setProfile(userProfile)
         setUsage(usageData)
+        setPractice(practiceData)
 
         if (dueData) {
           // Find the soonest upcoming review if nothing is due
@@ -361,10 +370,13 @@ export default function DashboardPage() {
     user?.user_metadata?.full_name?.split(" ")[0] || firebaseUser?.displayName?.split(" ")[0]
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-emerald-400"
-    if (score >= 60) return "text-amber-400"
-    return "text-red-400"
+    if (score >= 80) return "text-emerald-700 dark:text-emerald-400"
+    if (score >= 60) return "text-amber-700 dark:text-amber-400"
+    return "text-red-700 dark:text-red-400"
   }
+
+  const effectiveWeeklyGoal = Math.max(1, profile?.weekly_goal || practice?.weeklyGoal || 3)
+  const sessionsExhausted = !isPro && usage.used >= usage.limit
 
   return (
     <main className="bg-background min-h-screen">
@@ -398,6 +410,13 @@ export default function DashboardPage() {
       <div className="pt-20 pb-12 sm:pt-24 sm:pb-16">
         <div className="container mx-auto max-w-6xl px-4">
           <h1 className="sr-only">Dashboard</h1>
+          {practice && (
+            <PracticeMomentumCard
+              practice={practice}
+              weeklyGoal={effectiveWeeklyGoal}
+              sessionsExhausted={sessionsExhausted}
+            />
+          )}
           <SavedPracticeCard isPro={isPro} />
 
           {shouldShowProfilePersonalization(profile, metricsData?.overview.totalSessions ?? 0) && (
@@ -442,7 +461,9 @@ export default function DashboardPage() {
                 <span className="text-foreground text-2xl font-light sm:text-3xl">
                   {usage?.used || 0}
                 </span>
-                <span className="text-muted-foreground text-sm">/ {usage?.limit || 8}</span>
+                <span className="text-muted-foreground text-sm">
+                  / {usage?.limit || PRICING_CONFIG.free.sessionsPerMonth}
+                </span>
               </div>
               <Progress value={usagePercentage} className="bg-muted mt-2 h-1" />
               <p className="text-muted-foreground mt-1.5 text-[10px]">
@@ -486,47 +507,77 @@ export default function DashboardPage() {
               )}
             </div>
 
-            {/* Due for Review */}
-            <Link
-              href="/practice"
-              className="border-border/50 bg-card/50 hover:border-border hover:bg-muted/50 rounded-xl border p-4 transition-colors"
-            >
-              <div className="mb-2 flex items-center gap-2">
-                <RefreshCw className="text-muted-foreground h-4 w-4" />
-                <span className="text-muted-foreground text-xs">
-                  {reviewStats.overdueCount > 0 ? "Overdue" : "Next Review"}
-                </span>
-              </div>
-              {reviewStats.overdueCount > 0 ? (
-                <>
-                  <span className="text-2xl font-light text-red-400 sm:text-3xl">
-                    {reviewStats.overdueCount}
+            {/* Third tile: Pro spaced-repetition queue, or Free weekly goal momentum */}
+            {isPro ? (
+              <Link
+                href="/practice"
+                className="border-border/50 bg-card/50 hover:border-border hover:bg-muted/50 rounded-xl border p-4 transition-colors"
+              >
+                <div className="mb-2 flex items-center gap-2">
+                  <RefreshCw className="text-muted-foreground h-4 w-4" />
+                  <span className="text-muted-foreground text-xs">
+                    {reviewStats.overdueCount > 0 ? "Overdue" : "Next Review"}
                   </span>
-                  <p className="text-muted-foreground mt-1.5 text-[10px]">
-                    {reviewStats.overdueCount === 1 ? "Problem overdue" : "Problems overdue"}
-                  </p>
-                </>
-              ) : reviewStats.totalDue > 0 ? (
-                <>
-                  <span className="text-2xl font-light text-amber-400 sm:text-3xl">
-                    {reviewStats.totalDue}
-                  </span>
-                  <p className="text-muted-foreground mt-1.5 text-[10px]">Due today</p>
-                </>
-              ) : reviewStats.daysUntilNext !== null ? (
-                <>
+                </div>
+                {reviewStats.overdueCount > 0 ? (
+                  <>
+                    <span className="text-2xl font-light text-red-700 sm:text-3xl dark:text-red-400">
+                      {reviewStats.overdueCount}
+                    </span>
+                    <p className="text-muted-foreground mt-1.5 text-[10px]">
+                      {reviewStats.overdueCount === 1 ? "Problem overdue" : "Problems overdue"}
+                    </p>
+                  </>
+                ) : reviewStats.totalDue > 0 ? (
+                  <>
+                    <span className="text-2xl font-light text-amber-700 sm:text-3xl dark:text-amber-400">
+                      {reviewStats.totalDue}
+                    </span>
+                    <p className="text-muted-foreground mt-1.5 text-[10px]">Due today</p>
+                  </>
+                ) : reviewStats.daysUntilNext !== null ? (
+                  <>
+                    <span className="text-foreground text-2xl font-light sm:text-3xl">
+                      {reviewStats.daysUntilNext}d
+                    </span>
+                    <p className="text-muted-foreground mt-1.5 text-[10px]">Until next review</p>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-2xl font-light text-emerald-700 sm:text-3xl dark:text-emerald-400">
+                      —
+                    </span>
+                    <p className="text-muted-foreground mt-1.5 text-[10px]">No reviews scheduled</p>
+                  </>
+                )}
+              </Link>
+            ) : (
+              <Link
+                href={sessionsExhausted ? "/learn" : "/interview?track=debugging"}
+                data-testid="dashboard-free-weekly-goal-card"
+                className="border-border/50 bg-card/50 hover:border-border hover:bg-muted/50 rounded-xl border p-4 transition-colors"
+              >
+                <div className="mb-2 flex items-center gap-2">
+                  <Calendar className="text-muted-foreground h-4 w-4" />
+                  <span className="text-muted-foreground text-xs">Weekly Goal</span>
+                </div>
+                <div className="flex items-baseline gap-1">
                   <span className="text-foreground text-2xl font-light sm:text-3xl">
-                    {reviewStats.daysUntilNext}d
+                    {practice?.weeklyCount ?? 0}
                   </span>
-                  <p className="text-muted-foreground mt-1.5 text-[10px]">Until next review</p>
-                </>
-              ) : (
-                <>
-                  <span className="text-2xl font-light text-emerald-400 sm:text-3xl">—</span>
-                  <p className="text-muted-foreground mt-1.5 text-[10px]">No reviews scheduled</p>
-                </>
-              )}
-            </Link>
+                  <span className="text-muted-foreground text-sm">/ {effectiveWeeklyGoal}</span>
+                </div>
+                <Progress
+                  value={Math.min(((practice?.weeklyCount ?? 0) / effectiveWeeklyGoal) * 100, 100)}
+                  className="bg-muted mt-2 h-1"
+                />
+                <p className="text-muted-foreground mt-1.5 text-[10px]">
+                  {sessionsExhausted
+                    ? "Keep going free on /learn"
+                    : "Mocks, retries & /learn lessons"}
+                </p>
+              </Link>
+            )}
 
             {/* Recent Avg Score */}
             <div className="border-border/50 bg-card/50 rounded-xl border p-4">
@@ -655,16 +706,16 @@ export default function DashboardPage() {
                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-sm sm:h-11 sm:w-11 ${
                               score !== null
                                 ? score >= 80
-                                  ? "bg-emerald-500/10 text-emerald-400"
+                                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                                   : score >= 60
-                                    ? "bg-amber-500/10 text-amber-400"
-                                    : "bg-red-500/10 text-red-400"
+                                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                                    : "bg-red-500/10 text-red-700 dark:text-red-400"
                                 : isEvaluating
-                                  ? "bg-blue-500/10 text-blue-400"
+                                  ? "bg-blue-500/10 text-blue-700 dark:text-blue-400"
                                   : isFeedbackFailed
-                                    ? "bg-red-500/10 text-red-400"
+                                    ? "bg-red-500/10 text-red-700 dark:text-red-400"
                                     : isInProgress
-                                      ? "bg-amber-500/10 text-amber-400"
+                                      ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
                                       : "bg-muted text-muted-foreground"
                             }`}
                           >
