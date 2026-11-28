@@ -26,6 +26,7 @@ import { trackLogin, trackSignup } from "@/lib/analytics"
 import { reportFunnelEvent } from "@/lib/metrics/funnel-client"
 import { SparraLoader } from "@/components/brand/SparraLoader"
 import { guestDebriefResumePath } from "@/lib/interview/guest-debrief-resume"
+import { PRICING_CONFIG } from "@/lib/config"
 
 function getLoginErrorMessage(error: unknown): string {
   if (!(error instanceof Error)) return "Please try again."
@@ -520,7 +521,7 @@ function LoginPageContent() {
               </h1>
               <p className="text-muted-foreground text-sm">
                 {isTrialUsed
-                  ? "Create a free account to see your score and full report: 8 full AI sessions a month, no card required."
+                  ? `Create a free account to see your score and full report: ${PRICING_CONFIG.free.sessionsPerMonth} full AI sessions a month, no card required.`
                   : "Sign in to sit your next round."}
               </p>
             </motion.div>

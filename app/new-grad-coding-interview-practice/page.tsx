@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import Link from "next/link"
 import { LandingPageTemplate } from "@/components/seo/LandingPageTemplate"
+import { PRICING_CONFIG } from "@/lib/config"
 
 export const metadata: Metadata = {
   title: "New Grad Coding Interview Practice",
@@ -56,10 +57,11 @@ export default function NewGradInterviewPracticePage() {
       heading: "Practice before it counts",
       content: (
         <p>
-          The free plan includes 8 full interview sessions a month with complete AI feedback, no
-          card required. Open the workspace and run a problem without an account first. A scored
-          rubric after each session covers communication, problem solving, and code quality, not
-          just whether your tests pass, so you know what to fix before the next one.
+          The free plan includes {PRICING_CONFIG.free.sessionsPerMonth} full interview sessions a
+          month with complete AI feedback, no card required. Open the workspace and run a problem
+          without an account first. A scored rubric after each session covers communication, problem
+          solving, and code quality, not just whether your tests pass, so you know what to fix
+          before the next one.
         </p>
       ),
     },

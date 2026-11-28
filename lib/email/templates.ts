@@ -781,7 +781,7 @@ export function getSubscriptionCancellationEmailHtml(
       `
       <p>Hey ${firstName},</p>
 
-      <p>Your CodeSparring Pro subscription has ended. You're now on the free plan (8 sessions per month).</p>
+      <p>Your CodeSparring Pro subscription has ended. You're now on the free plan (${PRICING_CONFIG.free.sessionsPerMonth} sessions per month).</p>
 
       <p>Your progress and history are still here if you want to come back.</p>
 
@@ -825,7 +825,7 @@ export function getSubscriptionCancellationEmailText(
     return `
 Hey ${firstName},
 
-Your CodeSparring Pro subscription has ended. You're now on the free plan (8 sessions per month).
+Your CodeSparring Pro subscription has ended. You're now on the free plan (${PRICING_CONFIG.free.sessionsPerMonth} sessions per month).
 
 Your progress and history are still here if you want to come back.
 
@@ -872,7 +872,7 @@ export function getYearlyExpiredEmailHtml(data: YearlyExpiredEmailData): string 
 
     <p>Your year of Pro ended today. Yearly Pro is a one-time payment, so nothing was charged.</p>
 
-    <p>Your account is now on the free plan: 8 interview sessions a month. Your progress, history, and reviews all stay put.</p>
+    <p>Your account is now on the free plan: ${PRICING_CONFIG.free.sessionsPerMonth} interview sessions a month. Your progress, history, and reviews all stay put.</p>
 
     <p>If you want Pro again, it's at <a href="${data.appUrl}/pricing" style="color: #0066cc; text-decoration: none;">${data.appUrl}/pricing</a>.</p>
 
@@ -892,7 +892,7 @@ Hey ${firstName},
 
 Your year of Pro ended today. Yearly Pro is a one-time payment, so nothing was charged.
 
-Your account is now on the free plan: 8 interview sessions a month. Your progress, history, and reviews all stay put.
+Your account is now on the free plan: ${PRICING_CONFIG.free.sessionsPerMonth} interview sessions a month. Your progress, history, and reviews all stay put.
 
 If you want Pro again, it's at ${data.appUrl}/pricing.
 
@@ -924,7 +924,7 @@ export function getYearlyExpiryReminderEmailHtml(data: YearlyExpiryReminderEmail
 
     <p>Heads up: your year of Pro ends on <strong>${formattedDate}</strong>. Yearly Pro is a one-time payment, so nothing gets charged automatically.</p>
 
-    <p>If you want to keep Pro, you can renew at <a href="${data.appUrl}/pricing" style="color: #0066cc; text-decoration: none;">${data.appUrl}/pricing</a>. Otherwise your account moves to the free plan (8 sessions a month) and all your progress and history stay put.</p>
+    <p>If you want to keep Pro, you can renew at <a href="${data.appUrl}/pricing" style="color: #0066cc; text-decoration: none;">${data.appUrl}/pricing</a>. Otherwise your account moves to the free plan (${PRICING_CONFIG.free.sessionsPerMonth} sessions a month) and all your progress and history stay put.</p>
 
     ${signature()}
   `
@@ -941,7 +941,7 @@ Hey ${firstName},
 
 Heads up: your year of Pro ends on ${formattedDate}. Yearly Pro is a one-time payment, so nothing gets charged automatically.
 
-If you want to keep Pro, you can renew at ${data.appUrl}/pricing. Otherwise your account moves to the free plan (8 sessions a month) and all your progress and history stay put.
+If you want to keep Pro, you can renew at ${data.appUrl}/pricing. Otherwise your account moves to the free plan (${PRICING_CONFIG.free.sessionsPerMonth} sessions a month) and all your progress and history stay put.
 
 Nikayel
   `.trim()

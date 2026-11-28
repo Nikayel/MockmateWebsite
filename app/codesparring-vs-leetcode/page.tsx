@@ -74,8 +74,9 @@ export default function VsLeetCodePage() {
             You also do not have to wait until the patterns feel familiar: more than 40 of the DSA
             scenarios are rated easy and the first one is a guided warm-up, so rehearsing the round
             itself, thinking out loud, taking questions on your approach, and writing code while
-            someone watches, can start on day one. The free plan includes 8 full sessions a month
-            with complete feedback, no card required.
+            someone watches, can start on day one. The free plan includes{" "}
+            {PRICING_CONFIG.free.sessionsPerMonth} full sessions a month with complete feedback, no
+            card required.
           </p>
         </>
       ),
@@ -95,7 +96,7 @@ export default function VsLeetCodePage() {
     },
     {
       question: "How does the price compare to LeetCode Premium?",
-      answer: `LeetCode Premium runs $${COMPETITOR_PRICING.leetcodePremium.monthlyPrice} a month. CodeSparring's free plan costs nothing and includes 8 full interview sessions a month. Pro is $25 a month, or $225 billed yearly, for ${PRICING_CONFIG.pro.sessionsPerMonth} sessions, spaced repetition, and a personalized roadmap.`,
+      answer: `LeetCode Premium runs $${COMPETITOR_PRICING.leetcodePremium.monthlyPrice} a month. CodeSparring's free plan costs nothing and includes ${PRICING_CONFIG.free.sessionsPerMonth} full interview sessions a month. Pro is $25 a month, or $225 billed yearly, for ${PRICING_CONFIG.pro.sessionsPerMonth} sessions, spaced repetition, and a personalized roadmap.`,
     },
   ]
 

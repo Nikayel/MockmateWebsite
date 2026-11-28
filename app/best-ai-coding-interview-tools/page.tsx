@@ -57,10 +57,10 @@ export default function BestAIToolsPage() {
             text, across 170+ DSA scenarios spanning 18 patterns, debugging rounds set in multi-file
             codebases with failing tests, and system design rounds. It also includes 400+
             free-to-read lessons across Python, data engineering, and system design, and the free
-            plan includes 8 sessions a month, no card required. See{" "}
-            <Link href="/pricing">plan details</Link>. CodeSparring is our own platform, so judge
-            this entry accordingly: the problem bank is smaller than LeetCode&apos;s, and it is not
-            a substitute for talking to a real engineer before a loop that matters.
+            plan includes {PRICING_CONFIG.free.sessionsPerMonth} sessions a month, no card required.
+            See <Link href="/pricing">plan details</Link>. CodeSparring is our own platform, so
+            judge this entry accordingly: the problem bank is smaller than LeetCode&apos;s, and it
+            is not a substitute for talking to a real engineer before a loop that matters.
           </li>
           <li>
             <strong>interviewing.io&apos;s AI Interviewer:</strong> a free AI interviewer covering
@@ -224,7 +224,7 @@ export default function BestAIToolsPage() {
     },
     {
       question: "What does CodeSparring cost?",
-      answer: `The free plan includes 8 full sessions a month with complete AI feedback, no card required. Pro is $25 a month, or $225 a year, and includes ${PRICING_CONFIG.pro.sessionsPerMonth} sessions a month, spaced repetition scheduling, and a personalized roadmap.`,
+      answer: `The free plan includes ${PRICING_CONFIG.free.sessionsPerMonth} full sessions a month with complete AI feedback, no card required. Pro is $25 a month, or $225 a year, and includes ${PRICING_CONFIG.pro.sessionsPerMonth} sessions a month, spaced repetition scheduling, and a personalized roadmap.`,
     },
   ]
 

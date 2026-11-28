@@ -141,8 +141,7 @@ export function SoftwareApplicationJsonLd() {
         name: "Free Plan",
         price: "0",
         priceCurrency: "USD",
-        description:
-          "8 full interview sessions per month, 20+ problems with unlimited practice, full AI interviewer feedback, and the whole Learn curriculum. No credit card required.",
+        description: `${PRICING_CONFIG.free.sessionsDisplay}, 20+ problems with unlimited practice, full AI interviewer feedback, and the whole Learn curriculum. No credit card required.`,
       },
       {
         "@type": "Offer",
@@ -658,7 +657,7 @@ export function HomepagePositioningFAQJsonLd() {
     },
     {
       question: "Is there a free trial for CodeSparring?",
-      answer: `Yes. The free plan includes 8 full AI interview sessions per month and 20+ problems with unlimited practice, no credit card required. You can open the workspace and try a problem before creating an account; signing in unlocks the AI interviewer and feedback. Pro is ${monthly.priceDisplay}/month or $${yearly.totalPrice}/year for ${PRICING_CONFIG.pro.sessionsPerMonth} sessions per month.`,
+      answer: `Yes. The free plan includes ${PRICING_CONFIG.free.sessionsPerMonth} full AI interview sessions per month and 20+ problems with unlimited practice, no credit card required. You can open the workspace and try a problem before creating an account; signing in unlocks the full AI interviewer and feedback. Pro is ${monthly.priceDisplay}/month or $${yearly.totalPrice}/year for ${PRICING_CONFIG.pro.sessionsPerMonth} sessions per month.`,
     },
     {
       question: "Is CodeSparring good for beginners?",

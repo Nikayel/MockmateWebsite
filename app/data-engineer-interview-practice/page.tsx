@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import Link from "next/link"
 import { LandingPageTemplate } from "@/components/seo/LandingPageTemplate"
+import { PRICING_CONFIG } from "@/lib/config"
 
 export const metadata: Metadata = {
   title: "Data Engineer Interview Practice",
@@ -80,9 +81,10 @@ export default function DataEngineerInterviewPracticePage() {
         <>
           <p>
             Open a problem and run code without creating an account. A free account unlocks the AI
-            interviewer and feedback, with 8 full sessions a month and no card. Company prep covers
-            38 companies, including data-heavy loops like Databricks, Snowflake, Palantir, and
-            Stripe. See <Link href="/pricing">plan details</Link> or how CodeSparring{" "}
+            interviewer and feedback, with {PRICING_CONFIG.free.sessionsPerMonth} full sessions a
+            month and no card. Company prep covers 38 companies, including data-heavy loops like
+            Databricks, Snowflake, Palantir, and Stripe. See{" "}
+            <Link href="/pricing">plan details</Link> or how CodeSparring{" "}
             <Link href="/best-ai-coding-interview-tools">compares to other tools</Link>.
           </p>
         </>

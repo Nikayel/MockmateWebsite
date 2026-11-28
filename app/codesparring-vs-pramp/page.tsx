@@ -57,10 +57,10 @@ export default function VsPrampPage() {
             code quality, the same rubric every time.
           </p>
           <p>
-            The free plan includes 8 full sessions a month with complete AI feedback, no card
-            required. <Link href="/pricing">Pro</Link> adds {PRICING_CONFIG.pro.sessionsPerMonth}{" "}
-            sessions a month with free redos, spaced repetition scheduling, and a personalized
-            roadmap.
+            The free plan includes {PRICING_CONFIG.free.sessionsPerMonth} full sessions a month with
+            complete AI feedback, no card required. <Link href="/pricing">Pro</Link> adds{" "}
+            {PRICING_CONFIG.pro.sessionsPerMonth} sessions a month with free redos, spaced
+            repetition scheduling, and a personalized roadmap.
           </p>
         </>
       ),
@@ -87,7 +87,7 @@ export default function VsPrampPage() {
   const faqs = [
     {
       question: "Is CodeSparring free like Pramp?",
-      answer: `The free plan includes 8 full interview sessions a month with complete AI feedback, no card required. Pro exists for people who want ${PRICING_CONFIG.pro.sessionsPerMonth} sessions a month plus spaced repetition and a personalized roadmap.`,
+      answer: `The free plan includes ${PRICING_CONFIG.free.sessionsPerMonth} full interview sessions a month with complete AI feedback, no card required. Pro exists for people who want ${PRICING_CONFIG.pro.sessionsPerMonth} sessions a month plus spaced repetition and a personalized roadmap.`,
     },
     {
       question: "Does the AI grade communication the way a peer would?",

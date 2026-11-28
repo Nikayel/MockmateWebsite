@@ -2,6 +2,7 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { LandingPageBreadcrumb } from "@/components/seo/LandingPageBreadcrumb"
 import { TrackedCtaLink } from "@/components/seo/TrackedCtaLink"
+import { PRICING_CONFIG } from "@/lib/config"
 
 interface FAQ {
   question: string
@@ -119,7 +120,8 @@ export function LandingPageTemplate({
             <div>
               <p className="text-foreground text-sm font-semibold">Free to start</p>
               <p className="text-muted-foreground mt-1 text-sm leading-6">
-                8 full sessions a month on the free plan. No card.
+                {PRICING_CONFIG.free.sessionsPerMonth} full sessions a month on the free plan. No
+                card.
               </p>
             </div>
           </div>

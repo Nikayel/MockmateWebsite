@@ -76,7 +76,7 @@ export function buildFeatureMatrix(counts: CourseLessonCounts): PlanFeatureGroup
     {
       id: "practice",
       title: "AI interview practice",
-      note: "Metered in sessions. Starting one grants 10 free re-opens.",
+      note: "Metered in distinct scenarios. Redoing a scenario in the same month is free.",
       rows: [
         {
           label: "Full interview sessions",
