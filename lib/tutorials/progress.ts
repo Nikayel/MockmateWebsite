@@ -10,6 +10,8 @@
  */
 import { z } from "zod"
 import { adminDb } from "@/lib/firebase-admin"
+import { recordLearningActivity } from "@/lib/learning-state"
+import { logger } from "@/lib/logger"
 import { courseIdFromLessonId } from "./course-id"
 import { tutorialLevelIdSchema } from "./level-id-schema"
 import type { TutorialLessonProgress } from "./types"
@@ -106,18 +108,37 @@ export async function upsertLessonProgress(
   const ref = adminDb.collection(COLLECTION).doc(progressDocId(userId, input.lessonId))
   const snap = await ref.get()
 
+  let progress: TutorialLessonProgress
+  let newlyCompleted = false
+
   if (snap.exists) {
     const existing = snap.data() as TutorialLessonProgress
     if (existing.userId !== userId) throw new Error("UNAUTHORIZED")
-    const progress = composeProgress(userId, input, {
+    progress = composeProgress(userId, input, {
       startedAt: existing.startedAt ?? now,
       updatedAt: now,
     })
+    newlyCompleted = existing.lessonStatus !== "completed" && progress.lessonStatus === "completed"
     await ref.set(progress)
-    return progress
+  } else {
+    progress = composeProgress(userId, input, { startedAt: now, updatedAt: now })
+    newlyCompleted = progress.lessonStatus === "completed"
+    await ref.set(progress)
   }
 
-  const progress = composeProgress(userId, input, { startedAt: now, updatedAt: now })
-  await ref.set(progress)
+  // Only credit the unified streak and daily/weekly goal once per lesson completion;
+  // best-effort so a streak write issue never fails saving the learner's progress.
+  if (newlyCompleted) {
+    try {
+      await recordLearningActivity(userId, progress.completedAt ?? now)
+    } catch (error) {
+      logger.warn("[Tutorial Progress] Failed to record unified learning activity", {
+        userId,
+        lessonId: input.lessonId,
+        error,
+      })
+    }
+  }
+
   return progress
 }

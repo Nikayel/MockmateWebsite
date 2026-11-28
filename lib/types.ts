@@ -397,6 +397,8 @@ export interface UserLearningState {
   last_session_date?: string // YYYY-MM-DD in the user's timezone
   total_sessions?: number
   longest_streak_days?: number
+  /** Rolling per-day count of completed practice activities (YYYY-MM-DD -> count). */
+  daily_activity_counts?: Record<string, number>
   // Aggregate rollup (written by updateUserLearningStateSummary)
   total_problems_seen?: number
   problems_mastered?: number

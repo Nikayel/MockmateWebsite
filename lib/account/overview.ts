@@ -8,9 +8,21 @@ export interface AccountOverviewUsage {
   freeOpensRemaining: number
 }
 
+export interface AccountOverviewPractice {
+  streakDays: number
+  longestStreakDays: number
+  todayCount: number
+  dailyGoal: number
+  weeklyCount: number
+  weeklyGoal: number
+  practicedToday: boolean
+  lastActivityAt: string | null
+}
+
 export interface AccountOverview {
   profile: Profile
   usage: AccountOverviewUsage
+  practice: AccountOverviewPractice
 }
 
 export type AccountOverviewResponse =

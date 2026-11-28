@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { reconcileStreak, advanceStreak } from "../streak"
+import {
+  reconcileStreak,
+  advanceStreak,
+  recordDailyActivityCount,
+  summarizePracticeActivity,
+} from "../streak"
 
 const TZ = "America/Los_Angeles"
 // A fixed "now" well away from any DST transition so calendar-day math is unambiguous.
@@ -86,5 +91,48 @@ describe("advanceStreak (DUP-4 shared write-side helper)", () => {
     const lastSame = "2026-02-14T23:00:00Z" // PST: Feb 14, 15:00
     const nowSame = new Date("2026-02-15T06:00:00Z") // PST: Feb 14, 22:00
     expect(advanceStreak(5, lastSame, TZ, nowSame)).toBe(5)
+  })
+})
+
+describe("recordDailyActivityCount & summarizePracticeActivity", () => {
+  it("increments same-day activity counts and prunes entries older than 14 days", () => {
+    const existing = {
+      "2026-02-15": 1,
+      "2026-02-10": 2,
+      "2026-01-25": 4, // > 14 days old -> pruned
+    }
+    const updated = recordDailyActivityCount(existing, daysAgo(0), TZ, NOW)
+    expect(updated).toEqual({
+      "2026-02-15": 2,
+      "2026-02-10": 2,
+    })
+  })
+
+  it("summarizes today and rolling 7-day activity counts in the user's timezone", () => {
+    const counts = {
+      "2026-02-15": 2, // today (age 0)
+      "2026-02-12": 1, // age 3
+      "2026-02-09": 3, // age 6 (inside 7-day window)
+      "2026-02-08": 5, // age 7 (outside 7-day window)
+    }
+    expect(summarizePracticeActivity(counts, daysAgo(0), TZ, NOW)).toEqual({
+      todayCount: 2,
+      weeklyCount: 6,
+    })
+  })
+
+  it("falls back to lastActivityAt for legacy accounts with no daily_activity_counts", () => {
+    expect(summarizePracticeActivity(undefined, daysAgo(0), TZ, NOW)).toEqual({
+      todayCount: 1,
+      weeklyCount: 1,
+    })
+    expect(summarizePracticeActivity(undefined, daysAgo(3), TZ, NOW)).toEqual({
+      todayCount: 0,
+      weeklyCount: 1,
+    })
+    expect(summarizePracticeActivity(undefined, daysAgo(9), TZ, NOW)).toEqual({
+      todayCount: 0,
+      weeklyCount: 0,
+    })
   })
 })

@@ -1,4 +1,14 @@
-import { getDaysDifference } from "@/lib/email/timezone"
+import { getDateInTimezone, getDaysDifference } from "@/lib/email/timezone"
+
+const ACTIVITY_RETENTION_DAYS = 14
+const WEEKLY_WINDOW_DAYS = 7
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+function calendarDayGap(earlierIsoDate: string, laterIsoDate: string): number {
+  const earlierMs = Date.parse(`${earlierIsoDate}T00:00:00Z`)
+  const laterMs = Date.parse(`${laterIsoDate}T00:00:00Z`)
+  return Math.round((laterMs - earlierMs) / 86_400_000)
+}
 
 /**
  * The **effective** current streak for a user, given the STORED `streak_days` and their last session.
@@ -62,4 +72,73 @@ export function advanceStreak(
 
   // Same day (0) or an out-of-order/negative gap: leave the streak untouched.
   return stored
+}
+
+/**
+ * Increment the local-date activity counter for `activityAt` and prune entries
+ * older than 14 days so the map stays bounded on `user_learning_state`.
+ */
+export function recordDailyActivityCount(
+  existing: Record<string, number> | undefined | null,
+  activityAt: string,
+  timezone: string | undefined | null,
+  now: Date = new Date()
+): Record<string, number> {
+  const todayKey = getDateInTimezone(now.toISOString(), timezone)
+  const activityKey = getDateInTimezone(activityAt, timezone)
+  const next: Record<string, number> = {}
+
+  if (existing) {
+    for (const [dateKey, count] of Object.entries(existing)) {
+      if (!ISO_DATE_RE.test(dateKey) || typeof count !== "number" || count <= 0) continue
+      const age = calendarDayGap(dateKey, todayKey)
+      if (age >= -1 && age < ACTIVITY_RETENTION_DAYS) {
+        next[dateKey] = count
+      }
+    }
+  }
+
+  const activityAge = calendarDayGap(activityKey, todayKey)
+  if (activityAge >= -1 && activityAge < ACTIVITY_RETENTION_DAYS) {
+    next[activityKey] = (next[activityKey] ?? 0) + 1
+  }
+
+  return next
+}
+
+/**
+ * Summarize today's and rolling 7-day completed practice counts in the user's
+ * timezone. Falls back to `lastActivityAt` for legacy accounts written before
+ * `daily_activity_counts` existed.
+ */
+export function summarizePracticeActivity(
+  counts: Record<string, number> | undefined | null,
+  lastActivityAt: string | undefined | null,
+  timezone: string | undefined | null,
+  now: Date = new Date()
+): { todayCount: number; weeklyCount: number } {
+  const todayKey = getDateInTimezone(now.toISOString(), timezone)
+  let todayCount = 0
+  let weeklyCount = 0
+
+  if (counts) {
+    for (const [dateKey, count] of Object.entries(counts)) {
+      if (!ISO_DATE_RE.test(dateKey) || typeof count !== "number" || count <= 0) continue
+      const age = calendarDayGap(dateKey, todayKey)
+      if (age === 0) todayCount += count
+      if (age >= 0 && age < WEEKLY_WINDOW_DAYS) weeklyCount += count
+    }
+  }
+
+  if (weeklyCount === 0 && lastActivityAt) {
+    const lastAge = getDaysDifference(lastActivityAt, now, timezone)
+    if (lastAge === 0) {
+      todayCount = 1
+      weeklyCount = 1
+    } else if (lastAge > 0 && lastAge < WEEKLY_WINDOW_DAYS) {
+      weeklyCount = 1
+    }
+  }
+
+  return { todayCount, weeklyCount }
 }

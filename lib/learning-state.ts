@@ -19,8 +19,8 @@ import type { DSAPattern } from "./types/dsa-patterns"
 import type { Difficulty } from "./spaced-repetition/sm2-algorithm"
 import type { ProblemMastery } from "./spaced-repetition/scheduler"
 import { logger } from "./logger"
-import { DEFAULT_TIMEZONE } from "./email/timezone"
-import { advanceStreak } from "./spaced-repetition/streak"
+import { DEFAULT_TIMEZONE, getDateInTimezone } from "./email/timezone"
+import { advanceStreak, recordDailyActivityCount } from "./spaced-repetition/streak"
 import { invalidateBehavioralProfileCache } from "./rag/behavioral-analysis"
 
 /**
@@ -214,6 +214,14 @@ export async function updateLearningStateAfterSession(
       userTimezone,
       now
     )
+    const longestStreakDays = Math.max(learningState.longest_streak_days || 0, newStreakDays)
+    const todayDate = getDateInTimezone(sessionData.completedAt, userTimezone)
+    const dailyActivityCounts = recordDailyActivityCount(
+      learningState.daily_activity_counts,
+      sessionData.completedAt,
+      userTimezone,
+      now
+    )
 
     // Calculate next review using SM-2
     const previousInterval = existingTopic?.interval_days || 0
@@ -247,7 +255,10 @@ export async function updateLearningStateAfterSession(
     const updateData: Record<string, unknown> = {
       [`topics.${topicId}`]: updatedTopic,
       last_session_at: sessionData.completedAt,
+      last_session_date: todayDate,
       streak_days: newStreakDays,
+      longest_streak_days: longestStreakDays,
+      daily_activity_counts: dailyActivityCounts,
       ...learningStateMeta(userId, { isNew: false, now }),
     }
 
@@ -256,8 +267,71 @@ export async function updateLearningStateAfterSession(
     } else {
       learningState.topics[topicId] = updatedTopic
       learningState.last_session_at = sessionData.completedAt
+      learningState.last_session_date = todayDate
       learningState.streak_days = newStreakDays
+      learningState.longest_streak_days = longestStreakDays
+      learningState.daily_activity_counts = dailyActivityCounts
       transaction.set(learningStateRef, learningState)
+    }
+  })
+}
+
+/**
+ * Record a non-interview practice completion (such as finishing a /learn lesson)
+ * against the user's unified streak and daily/weekly activity counters without
+ * creating spaced-repetition review cards.
+ */
+export async function recordLearningActivity(
+  userId: string,
+  completedAt: string = new Date().toISOString()
+): Promise<void> {
+  const learningStateRef = adminDb.collection("user_learning_state").doc(userId)
+  const now = new Date()
+  const userTimezone = await getUserTimezone(userId)
+
+  await adminDb.runTransaction(async (transaction) => {
+    const doc = await transaction.get(learningStateRef)
+    const learningState = doc.exists
+      ? normalizeLearningStateDoc(doc.data())!
+      : ({
+          topics: {},
+          streak_days: 0,
+          ...learningStateMeta(userId, { isNew: true, now }),
+        } as UserLearningState)
+
+    const newStreakDays = advanceStreak(
+      learningState.streak_days,
+      learningState.last_session_at,
+      userTimezone,
+      now
+    )
+    const longestStreakDays = Math.max(learningState.longest_streak_days || 0, newStreakDays)
+    const activityDate = getDateInTimezone(completedAt, userTimezone)
+    const dailyActivityCounts = recordDailyActivityCount(
+      learningState.daily_activity_counts,
+      completedAt,
+      userTimezone,
+      now
+    )
+
+    if (doc.exists) {
+      transaction.update(learningStateRef, {
+        last_session_at: completedAt,
+        last_session_date: activityDate,
+        streak_days: newStreakDays,
+        longest_streak_days: longestStreakDays,
+        daily_activity_counts: dailyActivityCounts,
+        ...learningStateMeta(userId, { isNew: false, now }),
+      })
+    } else {
+      transaction.set(learningStateRef, {
+        ...learningState,
+        last_session_at: completedAt,
+        last_session_date: activityDate,
+        streak_days: newStreakDays,
+        longest_streak_days: longestStreakDays,
+        daily_activity_counts: dailyActivityCounts,
+      })
     }
   })
 }
