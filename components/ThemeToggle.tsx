@@ -99,7 +99,7 @@ export function ThemeToggle({
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  const current = (theme === "system" ? resolvedTheme : theme) ?? "dark"
+  const current = (theme === "system" ? resolvedTheme : theme) ?? "light"
   const isDark = current === "dark"
   const next = isDark ? "light" : "dark"
 

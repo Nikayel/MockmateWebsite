@@ -115,7 +115,7 @@ const CodeMirrorEditorComponent = React.forwardRef<CodeMirrorEditorRef, CodeMirr
   ) => {
     const editorRef = React.useRef<ReactCodeMirrorRef>(null)
     // Follow the global (next-themes) theme unless a caller forces one. Stays
-    // dark until mounted to avoid a hydration mismatch on the resolved theme.
+    // light until mounted to match defaultTheme="light" without a dark flash.
     const { resolvedTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
     useEffect(() => setMounted(true), [])
@@ -175,8 +175,8 @@ const CodeMirrorEditorComponent = React.forwardRef<CodeMirrorEditorRef, CodeMirr
     }, [language])
 
     // Resolve the effective theme: an explicit prop wins; otherwise follow the
-    // global app theme (next-themes), defaulting to dark before mount.
-    const effectiveTheme = theme ?? (mounted && resolvedTheme === "light" ? "light" : "dark")
+    // global app theme (next-themes), defaulting to light before mount.
+    const effectiveTheme = theme ?? (mounted && resolvedTheme === "dark" ? "dark" : "light")
     const isDarkTheme =
       effectiveTheme === "dark" || effectiveTheme === "vs-dark" || effectiveTheme === "hc-black"
 

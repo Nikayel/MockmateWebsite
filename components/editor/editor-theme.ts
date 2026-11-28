@@ -55,47 +55,47 @@ export const darkTheme = EditorView.theme(
 export const lightTheme = EditorView.theme(
   {
     "&": {
-      backgroundColor: "var(--workspace-editor-bg, #f8f7f3)",
-      color: "var(--workspace-editor-fg, #292824)",
+      backgroundColor: "var(--workspace-editor-bg, #fffdf9)",
+      color: "var(--workspace-editor-fg, #1c232b)",
       height: "100%",
     },
     ".cm-content": {
-      caretColor: "var(--workspace-editor-fg, #292824)",
+      caretColor: "var(--workspace-editor-fg, #1c232b)",
       fontFamily: EDITOR_FONT,
       fontSize: "14px",
       lineHeight: "22px",
       padding: "8px 0",
     },
     ".cm-cursor": {
-      borderLeftColor: "var(--workspace-editor-fg, #292824)",
+      borderLeftColor: "var(--workspace-editor-fg, #1c232b)",
       borderLeftWidth: "2px",
     },
     ".cm-activeLine": { backgroundColor: "transparent" },
     "&.cm-focused .cm-activeLine": {
-      backgroundColor: "var(--workspace-editor-active, rgba(196, 112, 63, 0.06))",
+      backgroundColor: "var(--workspace-editor-active, #f3efe6)",
     },
     ".cm-gutters": {
-      backgroundColor: "var(--workspace-editor-gutter, #f3f2ee)",
-      color: "var(--workspace-editor-line-number, #a8a49c)",
+      backgroundColor: "var(--workspace-editor-gutter, #f7f3eb)",
+      color: "var(--workspace-editor-line-number, #6b675e)",
       border: "none",
-      borderRight: "1px solid rgba(0, 0, 0, 0.06)",
+      borderRight: "1px solid var(--border, #e5e1da)",
       paddingRight: "8px",
     },
     ".cm-activeLineGutter": {
-      backgroundColor: "var(--workspace-editor-active, rgba(196, 112, 63, 0.06))",
+      backgroundColor: "var(--workspace-editor-active, #f3efe6)",
     },
     ".cm-lineNumbers .cm-gutterElement": { minWidth: "3ch", padding: "0 8px 0 0" },
     ".cm-scroller": { overflow: "auto", fontFamily: EDITOR_FONT },
     ".cm-selectionBackground": {
-      backgroundColor: "var(--workspace-editor-selection, rgba(196, 112, 63, 0.16)) !important",
+      backgroundColor: "var(--workspace-editor-selection, #dce8f2) !important",
     },
     "&.cm-focused .cm-selectionBackground": {
-      backgroundColor: "var(--workspace-editor-selection, rgba(196, 112, 63, 0.24)) !important",
+      backgroundColor: "var(--workspace-editor-selection, #dce8f2) !important",
     },
-    ".cm-matchingBracket": { backgroundColor: "rgba(196, 112, 63, 0.22)", outline: "none" },
-    ".cm-searchMatch": { backgroundColor: "rgba(29, 158, 117, 0.18)" },
+    ".cm-matchingBracket": { backgroundColor: "rgba(189, 106, 57, 0.22)", outline: "none" },
+    ".cm-searchMatch": { backgroundColor: "rgba(29, 110, 72, 0.18)" },
     ".cm-searchMatch.cm-searchMatch-selected": {
-      backgroundColor: "rgba(196, 112, 63, 0.30)",
+      backgroundColor: "rgba(189, 106, 57, 0.30)",
     },
   },
   { dark: false }

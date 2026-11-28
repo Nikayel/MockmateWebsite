@@ -6,7 +6,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Neural Minimalism Light Theme (rarely used, dark is primary) */
+  /* Neural Minimalism Warm-White Light Theme (default across coding & app UI) */
   --background: #f9f8f5;
   --foreground: #26241f;
   --card: #ffffff;
@@ -65,12 +65,11 @@
   --sidebar-border: #e6e2d8;
   --sidebar-ring: #bd6a39;
 
-  /* Light mode editor colors */
-  --editor-bg: oklch(0.99 0 0);
-  /* Slightly off-white for less glare */
-  --editor-gutter: oklch(0.97 0 0);
-  --editor-line-active: oklch(0.96 0.005 210);
-  --editor-selection: oklch(0.7 0.08 210 / 0.2);
+  /* Warm-white light mode editor colors (DataCamp Waffles inspired) */
+  --editor-bg: #fffdf9;
+  --editor-gutter: #f7f3eb;
+  --editor-line-active: #f3efe6;
+  --editor-selection: #dce8f2;
 
   /* Learn-Python faux code-window syntax tokens (light). Theme-aware: these ride
      the root View Transition, so the Path preview's sample recolors in step with
@@ -870,18 +869,18 @@
    highlighting is calm and follows light/dark — not the default rainbow. One
    source of truth here; the editor component carries no token colors. */
 :root {
-  --code-comment: #a8a49c;
-  --code-keyword: #9a5b3f;
-  --code-string: #5f7a52;
-  --code-number: #9c6f3f;
-  --code-function: #7c4a2d;
-  --code-type: #7c6a4a;
-  --code-variable: #3a3833;
-  --code-property: #5f5e5a;
-  --code-punct: #908c82;
-  --code-regexp: #5f7a52;
-  --code-meta: #a8a49c;
-  --code-invalid: #b4502f;
+  --code-comment: #6b675e;
+  --code-keyword: #9a461f;
+  --code-string: #1d6e48;
+  --code-number: #875815;
+  --code-function: #1d4f7a;
+  --code-type: #68477a;
+  --code-variable: #1c232b;
+  --code-property: #3b4652;
+  --code-punct: #5e625b;
+  --code-regexp: #1d6e48;
+  --code-meta: #6b675e;
+  --code-invalid: #b23333;
 }
 .dark {
   --code-comment: #8a8780;

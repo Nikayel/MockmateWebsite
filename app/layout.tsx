@@ -209,7 +209,7 @@ html {
         {/* disableTransitionOnChange intentionally omitted. The light↔dark
             crossfade is handled by the View Transitions API in
             components/ThemeToggle.tsx, not a per-element CSS transition. */}
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <ErrorBoundaryProvider>
             <AuthProvider>
               <RateLimitProvider>
