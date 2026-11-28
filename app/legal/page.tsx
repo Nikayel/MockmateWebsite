@@ -40,7 +40,7 @@ export default function LegalPage() {
   // Bump `lastUpdated` whenever anything on this page changes. A privacy policy
   // whose date is older than its own contents misstates when the terms changed,
   // and the Terms below commit us to telling users about material changes.
-  const lastUpdated = "August 2026"
+  const lastUpdated = "November 2026"
   const effectiveDate = "December 27, 2025"
 
   return (
@@ -65,11 +65,11 @@ export default function LegalPage() {
               Last updated: {lastUpdated} | Effective: {effectiveDate}
             </p>
             <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-sm">
-              <strong className="text-muted-foreground">What changed in this update:</strong> we now
-              name every third-party service that processes your data, including OpenAI, Sentry, and
-              Upstash. We describe voice and audio handling for spoken interviews. We state plainly
-              which of your details reach our AI providers. And we corrected the billing section:
-              the yearly plan is a one-time purchase and does not renew.
+              <strong className="text-muted-foreground">What changed in this update:</strong> we
+              added PostHog to our third-party processors and analytics cookie disclosures,
+              clarified Free-tier distinct-scenario session metering and course/streak tracking, and
+              documented how Coming Soon and Beta features (such as Case Labs and Sprint Labs) are
+              handled.
             </p>
           </div>
         </div>
@@ -162,6 +162,7 @@ export default function LegalPage() {
                     <li>Conversations with our AI interviewer</li>
                     <li>Performance scores and feedback</li>
                     <li>Session duration and completion status</li>
+                    <li>Course progress, practice streaks, and daily/weekly goals</li>
                     <li>Programming languages used</li>
                   </ul>
 
@@ -320,6 +321,16 @@ export default function LegalPage() {
                           <td className="py-2">Pinecone</td>
                           <td className="py-2">AI memory/context</td>
                           <td className="py-2">Anonymized embeddings</td>
+                        </tr>
+                        <tr className="border-border border-b">
+                          <td className="py-2">PostHog</td>
+                          <td className="py-2">
+                            Product analytics &amp; session replay (with consent)
+                          </td>
+                          <td className="py-2">
+                            Page views, feature usage (cookieless aggregate metrics without consent;
+                            consented events and replays with consent)
+                          </td>
                         </tr>
                         <tr className="border-border border-b">
                           <td className="py-2">Vercel</td>
@@ -571,8 +582,24 @@ export default function LegalPage() {
 
                   <h5 className="text-foreground mt-4 mb-2 font-medium">Free Tier</h5>
                   <p className="text-sm">
-                    Our free tier provides limited access to the Service at no cost. Free tier
-                    limitations may change at any time.
+                    Our free tier provides limited access to the Service at no cost, including a
+                    monthly allowance of distinct AI interview scenarios (with free same-month redos
+                    of scenarios you already started), free course lessons, and practice
+                    streaks/goals. Current allowances are published on our{" "}
+                    <a href="/pricing" className="text-accent-strong hover:underline">
+                      Pricing page
+                    </a>{" "}
+                    and may change at any time.
+                  </p>
+
+                  <h5 className="text-foreground mt-4 mb-2 font-medium">
+                    Beta &amp; Coming Soon Features
+                  </h5>
+                  <p className="text-sm">
+                    Features marked &quot;Coming soon&quot; or &quot;Beta&quot; (including Case Labs
+                    and Sprint Labs) are under active development and may be temporarily locked,
+                    modified, or discontinued without notice. Access to unfinished beta features is
+                    not included in Free or Pro plan commitments until generally released.
                   </p>
 
                   <h5 className="text-foreground mt-4 mb-2 font-medium">
@@ -802,6 +829,11 @@ export default function LegalPage() {
                         Help us understand how visitors use our site. Only active with your consent.
                       </p>
                       <ul className="text-muted-foreground list-inside list-disc space-y-1 text-xs">
+                        <li>
+                          <strong>PostHog:</strong> Product analytics and session replay (cookies
+                          and replays only active with your consent; privacy-preserving cookieless
+                          pageviews without consent)
+                        </li>
                         <li>
                           <strong>Firebase Analytics:</strong> Page views, feature usage, session
                           duration
