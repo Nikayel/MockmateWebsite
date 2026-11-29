@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
-import { ThemeToggle } from "@/components/ThemeToggle"
+import { Header } from "@/components/header"
 
 /**
  * Slim breadcrumb bar for the Learn track landing pages (`/learn/python`, `/learn/data-engineering`).
@@ -16,16 +16,16 @@ export function LearnPathTopBar({
   containerClass?: string
 }) {
   return (
-    <header className="border-border bg-background/85 sticky top-0 z-30 border-b backdrop-blur">
-      <div
-        className={`mx-auto flex h-14 items-center justify-between gap-3 px-4 sm:px-6 ${containerClass}`}
-      >
+    <>
+      {/* The full site header, so a learner can reach Interview and Pricing from a course page. */}
+      <Header />
+      <div className={`mx-auto px-4 pt-20 sm:px-6 ${containerClass}`}>
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
           <Link
-            href="/"
+            href="/learn"
             className="text-muted-foreground hover:text-foreground shrink-0 transition-colors"
           >
-            CodeSparring
+            Learn
           </Link>
           <ChevronRight
             className="text-muted-foreground/50 h-3.5 w-3.5 shrink-0"
@@ -35,11 +35,7 @@ export function LearnPathTopBar({
             {label}
           </span>
         </nav>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <ThemeToggle />
-        </div>
       </div>
-    </header>
+    </>
   )
 }
