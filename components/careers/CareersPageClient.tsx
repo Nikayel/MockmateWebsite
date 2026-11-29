@@ -41,7 +41,7 @@ export function CareersPageClient({ roles }: CareersPageClientProps) {
               variants={staggerItem}
               className="text-accent-strong mb-4 text-sm font-medium"
             >
-              We're building something cool
+              Careers
             </motion.p>
 
             <motion.h1
@@ -55,16 +55,9 @@ export function CareersPageClient({ roles }: CareersPageClientProps) {
               variants={staggerItem}
               className="text-muted-foreground mb-8 text-xl leading-relaxed"
             >
-              Small team. Big ideas. Help developers nail their interviews.
+              CodeSparring is built by one engineer. If you want to help with growth or content, the
+              roles below say what that looks like.
             </motion.p>
-
-            <motion.div
-              variants={staggerItem}
-              className="bg-accent/5 border-accent/10 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm"
-            >
-              <span className="bg-neural h-2 w-2 animate-pulse rounded-full" />
-              <span>Actively hiring</span>
-            </motion.div>
           </div>
         </motion.div>
       </section>

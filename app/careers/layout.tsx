@@ -13,13 +13,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Careers - Join Our Team | CodeSparring",
-    description: "Small team. Big ideas. Help developers nail their interviews with AI.",
+    description:
+      "CodeSparring is built by one engineer. See the open growth and engineering roles.",
     url: "/careers",
     type: "website",
   },
   twitter: {
     title: "Careers - Join Our Team | CodeSparring",
-    description: "Small team. Big ideas. Help developers nail their interviews with AI.",
+    description:
+      "CodeSparring is built by one engineer. See the open growth and engineering roles.",
   },
 }
 
