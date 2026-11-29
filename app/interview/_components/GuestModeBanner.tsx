@@ -49,7 +49,7 @@ export function GuestModeBanner({
         <button
           type="button"
           onClick={onSignUp}
-          className="text-accent-strong hover:text-accent flex-shrink-0 text-xs font-medium transition-colors"
+          className="text-accent-strong hover:text-accent-strong flex-shrink-0 text-xs font-medium transition-colors"
         >
           Create free account
         </button>

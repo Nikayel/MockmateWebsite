@@ -31,7 +31,7 @@ export function AIResponseRating({
             aria-pressed={value === rating}
             disabled={busy}
             onClick={() => void rate(rating)}
-            className={`focus-visible:ring-ring flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors focus-visible:ring-2 disabled:opacity-50 ${value === rating ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+            className={`focus-visible:ring-ring flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors focus-visible:ring-2 disabled:opacity-50 ${value === rating ? "bg-accent-strong text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
           </button>

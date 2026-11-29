@@ -184,7 +184,7 @@ export function ProfilePersonalizationDialog({
               {step < 2 ? (
                 <Button
                   type="button"
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 min-h-11 px-5"
+                  className="bg-accent-strong text-accent-foreground hover:bg-accent/90 min-h-11 px-5"
                   onClick={() => setStep((current) => Math.min(2, current + 1))}
                   disabled={!canContinue}
                 >
@@ -194,7 +194,7 @@ export function ProfilePersonalizationDialog({
               ) : (
                 <Button
                   type="button"
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 min-h-11 px-5"
+                  className="bg-accent-strong text-accent-foreground hover:bg-accent/90 min-h-11 px-5"
                   onClick={() => void handleSave()}
                   disabled={!canContinue}
                   loading={isSaving}

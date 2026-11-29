@@ -402,7 +402,7 @@ export default function NewRoadmapPage() {
                 {isRateLimited && (
                   <button
                     onClick={() => setError(null)}
-                    className="bg-accent text-accent-foreground hover:bg-accent/90 mt-3 inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors"
+                    className="bg-accent-strong text-accent-foreground hover:bg-accent/90 mt-3 inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Dismiss & Try Again
@@ -414,7 +414,7 @@ export default function NewRoadmapPage() {
                   // resume effect goes straight to generation, no re-walk.
                   <Link
                     href="/login?redirect=/roadmap/new"
-                    className="bg-accent text-accent-foreground hover:bg-accent/90 mt-3 inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors"
+                    className="bg-accent-strong text-accent-foreground hover:bg-accent/90 mt-3 inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors"
                   >
                     Sign in to continue
                     <ArrowRight className="h-3.5 w-3.5" />

@@ -91,7 +91,7 @@ export function LessonUnlockCard({
               ? `Open the workspace for ${lessonTitle}`
               : `Sign in to practice ${lessonTitle}`
           }
-          className="bg-accent text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           {signedIn ? "Open the workspace" : "Sign in to practice this lesson"}
           <ArrowRight

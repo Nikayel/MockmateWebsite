@@ -12,7 +12,7 @@ export function KnowledgeCard({ title, body }: { title: string; body: string }) 
   return (
     <div className="border-border bg-muted/30 rounded-lg border p-3">
       <div className="text-foreground mb-1 flex items-center gap-1.5 text-xs font-semibold">
-        <BookOpen className="text-accent h-3.5 w-3.5" aria-hidden="true" />
+        <BookOpen className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
         {title}
       </div>
       <MarkdownRenderer content={body} className="text-muted-foreground text-xs leading-relaxed" />
@@ -59,7 +59,7 @@ export function GuidedCheckpoint({
               >
                 {isChecked ? (
                   <CheckCircle2
-                    className="text-accent mt-0.5 h-3.5 w-3.5 shrink-0"
+                    className="text-accent-strong mt-0.5 h-3.5 w-3.5 shrink-0"
                     aria-hidden="true"
                   />
                 ) : (
@@ -92,7 +92,7 @@ export function GuidedQuiz({
   return (
     <div className="border-border bg-card/60 rounded-lg border p-3">
       <div className="text-foreground mb-2 flex items-start gap-1.5 text-xs font-semibold">
-        <Lightbulb className="text-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <Lightbulb className="text-accent-strong mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{block.question}</span>
       </div>
       <div className="space-y-1.5">

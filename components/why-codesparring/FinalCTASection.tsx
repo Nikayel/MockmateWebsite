@@ -10,7 +10,7 @@ import { Route, ArrowRight } from "lucide-react"
  *
  * `bg-black` and `text-white` are gone; the surface and copy resolve through the
  * tokens so the section crossfades with the theme like every landing section does.
- * The clay highlight stays `text-accent` rather than `accent-strong` because it sits
+ * The clay highlight stays `text-accent-strong` rather than `accent-strong` because it sits
  * in a 36px+ bold heading, which WCAG scores as large text at 3:1.
  */
 export function FinalCTASection() {
@@ -24,7 +24,7 @@ export function FinalCTASection() {
         <ScrollReveal>
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="font-heading text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.1] font-bold tracking-[-0.03em]">
-              Ready to practice <span className="text-accent">smarter</span>?
+              Ready to practice <span className="text-accent-strong">smarter</span>?
             </h2>
             <p className="text-muted-foreground mx-auto mt-6 mb-12 max-w-xl text-lg leading-relaxed">
               Join the future of interview prep with science-backed learning.

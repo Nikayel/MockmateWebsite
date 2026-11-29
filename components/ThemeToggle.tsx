@@ -129,7 +129,7 @@ export function ThemeToggle({
       aria-label={label}
       title={label}
       className={cn(
-        "border-border bg-muted/40 text-muted-foreground hover:text-accent hover:border-accent/40 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors",
+        "border-border bg-muted/40 text-muted-foreground hover:text-accent-strong hover:border-accent/40 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors",
         className
       )}
     >

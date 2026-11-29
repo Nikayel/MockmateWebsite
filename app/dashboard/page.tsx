@@ -804,7 +804,7 @@ export default function DashboardPage() {
                 <Link href="/upgrade">
                   <Button
                     size="sm"
-                    className="bg-accent text-accent-foreground hover:bg-accent/90 w-full sm:w-auto"
+                    className="bg-accent-strong text-accent-foreground hover:bg-accent/90 w-full sm:w-auto"
                   >
                     <Crown className="mr-1.5 h-3.5 w-3.5" />
                     Upgrade

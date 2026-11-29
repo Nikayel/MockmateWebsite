@@ -135,7 +135,7 @@ export function LevelPathView({
                         className={cn(
                           "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums",
                           section.status === "complete"
-                            ? "border-accent/40 bg-accent/10 text-accent"
+                            ? "border-accent/40 bg-accent/10 text-accent-strong"
                             : "border-border text-muted-foreground"
                         )}
                       >

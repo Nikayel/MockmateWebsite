@@ -82,7 +82,7 @@ export default function LearnDataEngineeringPage() {
                   {phase}
                 </span>
                 {i < LOOP_PHASES.length - 1 && (
-                  <span className="text-accent/60" aria-hidden="true">
+                  <span className="text-accent-strong/60" aria-hidden="true">
                     →
                   </span>
                 )}
@@ -98,7 +98,7 @@ export default function LearnDataEngineeringPage() {
                   firstLesson.levelSlug,
                   firstLesson.lessonId
                 )}
-                className="bg-accent text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 Start with {firstLesson.lessonTitle}
                 <ArrowRight
@@ -143,7 +143,10 @@ export default function LearnDataEngineeringPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <h3 className="text-foreground flex items-center gap-2 font-semibold">
-                            <Database className="text-accent h-4 w-4 shrink-0" aria-hidden="true" />
+                            <Database
+                              className="text-accent-strong h-4 w-4 shrink-0"
+                              aria-hidden="true"
+                            />
                             {level.title}
                           </h3>
                           <p className="text-muted-foreground mt-1 text-sm">{level.tagline}</p>

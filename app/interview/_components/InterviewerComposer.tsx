@@ -74,7 +74,7 @@ export function InterviewerComposer({
           {hasDraft || voiceUnavailable ? (
             <Button
               type="submit"
-              className="bg-accent text-accent-foreground hover:bg-accent/90 h-11 w-11 shrink-0 rounded-xl p-0"
+              className="bg-accent-strong text-accent-foreground hover:bg-accent/90 h-11 w-11 shrink-0 rounded-xl p-0"
               disabled={!hasDraft || busy}
               aria-label="Send message"
             >

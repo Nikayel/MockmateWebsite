@@ -68,7 +68,7 @@ function IconButton({
       className={cn(
         "focus-visible:ring-ring/50 inline-flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-40",
         variant === "primary"
-          ? "bg-accent/15 text-accent hover:bg-accent/25"
+          ? "bg-accent/15 text-accent-strong hover:bg-accent/25"
           : "text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
     >

@@ -33,7 +33,7 @@ export function HintList({ hints, total }: { hints: string[]; total: number }) {
         aria-expanded={open}
         className="focus-visible:ring-accent/50 flex w-full items-center gap-2 px-3 py-2 text-left focus-visible:ring-2 focus-visible:outline-none"
       >
-        <Lightbulb className="text-accent h-4 w-4 shrink-0" aria-hidden="true" />
+        <Lightbulb className="text-accent-strong h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="text-foreground text-sm font-medium">Hints</span>
         <span className="text-muted-foreground text-xs">
           {hints.length} of {total} shown

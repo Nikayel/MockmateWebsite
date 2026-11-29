@@ -62,7 +62,7 @@ export function TestResultsPanel({
           onClick={onSubmitSystemDesign}
           disabled={showFeedback || showPostInterviewDiscussion}
           loading={isRunningTests}
-          className="bg-accent hover:bg-accent/80 text-accent-foreground h-11 text-sm font-semibold"
+          className="bg-accent-strong hover:bg-accent/80 text-accent-foreground h-11 text-sm font-semibold"
           aria-label={isRunningTests ? "Submitting design..." : "Submit Design"}
         >
           {!isRunningTests && <CheckCircle className="mr-1 h-3 w-3" aria-hidden="true" />}
@@ -97,7 +97,7 @@ export function TestResultsPanel({
           onClick={() => runWithLanguageGuard(onSubmitCode, "submit")}
           disabled={showFeedback || isRunningTests || guidedLabBlocksSubmit}
           title={guidedLabBlocksSubmit ? "Finish all lab milestones before submitting" : undefined}
-          className="bg-accent hover:bg-accent/80 text-accent-foreground h-11 text-sm font-semibold disabled:opacity-[.55]"
+          className="bg-accent-strong hover:bg-accent/80 text-accent-foreground h-11 text-sm font-semibold disabled:opacity-[.55]"
           aria-label={selectedScenario?.type === "bugfix" ? "Submit fix" : "Submit solution"}
         >
           <Send className="mr-1 h-4 w-4" aria-hidden="true" />

@@ -80,9 +80,9 @@ export function LevelSelector({ levels }: { levels: PathLevelSummary<PythonLevel
                   className={[
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors",
                     isCompleted
-                      ? "bg-accent text-accent-foreground border-transparent"
+                      ? "bg-accent-strong text-accent-foreground border-transparent"
                       : isSelected
-                        ? "border-accent text-accent"
+                        ? "border-accent text-accent-strong"
                         : "border-border text-muted-foreground",
                   ].join(" ")}
                   aria-hidden="true"

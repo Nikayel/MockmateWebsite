@@ -156,7 +156,7 @@ function ForgettingCurveVisual() {
           <motion.path
             d="M 10 10 Q 30 15, 40 25 L 50 15 Q 70 20, 80 30 L 90 20 Q 120 25, 140 30 L 150 22 Q 170 25, 190 28"
             fill="none"
-            className="text-accent"
+            className="text-accent-strong"
             stroke="currentColor"
             strokeWidth="2.5"
             initial={{ pathLength: 0 }}
@@ -170,7 +170,7 @@ function ForgettingCurveVisual() {
               cx={x}
               cy={i === 0 ? 15 : i === 1 ? 20 : 22}
               r="4"
-              className="text-accent"
+              className="text-accent-strong"
               fill="currentColor"
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
@@ -556,7 +556,7 @@ export function InteractiveTour({
               <Button
                 size="sm"
                 onClick={handleNext}
-                className="bg-accent text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 justify-self-end font-medium"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 justify-self-end font-medium"
               >
                 {isLastStep ? "Start Practicing" : "Next"}
                 <ArrowRight className="ml-1 h-4 w-4" />

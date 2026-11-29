@@ -246,7 +246,7 @@ export function ProblemTeaser() {
               <Link
                 href="/why-codesparring"
                 prefetch={false}
-                className="text-accent hover:text-accent/80 group inline-flex items-center gap-1.5 text-sm transition-colors"
+                className="text-accent-strong hover:text-accent-strong/80 group inline-flex items-center gap-1.5 text-sm transition-colors"
               >
                 Learn the science
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

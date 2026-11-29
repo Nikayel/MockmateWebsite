@@ -56,7 +56,7 @@ export function MetricsMarketingSection() {
           className="mx-auto mb-12 max-w-2xl text-center"
         >
           <div className="border-border bg-muted mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1">
-            <BarChart3 className="text-accent h-3.5 w-3.5" />
+            <BarChart3 className="text-accent-strong h-3.5 w-3.5" />
             <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
               Performance analytics
             </span>
@@ -181,7 +181,7 @@ export function MetricsMarketingSection() {
               trackEvent("cta_click", { location: "home_metrics", destination: "/login" })
             }
           >
-            <MagneticButton className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-lg px-6 py-3 font-medium transition-colors">
+            <MagneticButton className="bg-accent-strong text-accent-foreground hover:bg-accent/90 rounded-lg px-6 py-3 font-medium transition-colors">
               Start tracking your progress
             </MagneticButton>
           </Link>
@@ -215,7 +215,7 @@ function CellLabel({
   return (
     <div className="flex items-center gap-2">
       <span className="bg-accent/10 flex h-8 w-8 items-center justify-center rounded-lg">
-        <Icon className="text-accent h-4 w-4" />
+        <Icon className="text-accent-strong h-4 w-4" />
       </span>
       <h3 className="text-foreground text-sm font-semibold">{title}</h3>
     </div>

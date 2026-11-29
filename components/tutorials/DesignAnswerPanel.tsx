@@ -104,7 +104,7 @@ export function DesignAnswerPanel({
                     className="border-border bg-card/60 flex flex-col gap-2 rounded-xl border p-3"
                   >
                     <p className="text-foreground inline-flex items-center gap-1.5 text-xs font-semibold">
-                      <FileText className="text-accent h-3.5 w-3.5" aria-hidden="true" />
+                      <FileText className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
                       {exercise.supplied.label}
                       <span className="text-muted-foreground font-normal">(read only)</span>
                     </p>
@@ -121,7 +121,7 @@ export function DesignAnswerPanel({
                 {exercise.thinkAbout.length > 0 && (
                   <div className="border-border bg-muted/20 flex flex-col gap-2 rounded-xl border p-3">
                     <p className="text-foreground inline-flex items-center gap-1.5 text-xs font-semibold">
-                      <ListChecks className="text-accent h-3.5 w-3.5" aria-hidden="true" />
+                      <ListChecks className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
                       Think about
                     </p>
                     <ul className="flex flex-col gap-1.5">
@@ -233,7 +233,7 @@ export function DesignAnswerPanel({
       {showModel && hasSaved && (
         <div className="border-accent/30 bg-accent/[0.04] flex flex-col gap-2 rounded-xl border p-4">
           <p className="text-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
-            <Eye className="text-accent h-4 w-4" aria-hidden="true" />
+            <Eye className="text-accent-strong h-4 w-4" aria-hidden="true" />
             Model answer
           </p>
           <p className="text-muted-foreground text-xs">

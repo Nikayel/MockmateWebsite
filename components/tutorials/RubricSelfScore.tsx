@@ -92,7 +92,7 @@ export function RubricSelfScore({ exerciseId, dimensions }: RubricSelfScoreProps
     >
       <div className="flex flex-col gap-1">
         <p className="text-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
-          <ClipboardCheck className="text-accent h-4 w-4" aria-hidden="true" />
+          <ClipboardCheck className="text-accent-strong h-4 w-4" aria-hidden="true" />
           Score your answer
         </p>
         <p className="text-muted-foreground text-xs">

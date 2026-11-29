@@ -29,7 +29,7 @@ export function SqlResultGrid({
     )
   }
 
-  // `text-accent` measures 3.97:1 in light mode, under the 4.5:1 AA bar — and this is the
+  // `text-accent-strong` measures 3.97:1 in light mode, under the 4.5:1 AA bar — and this is the
   // header naming the target the learner is trying to match, so it is the last thing that
   // should wash out. --accent-strong is the same clay at 5.5:1.
   const headerTone =

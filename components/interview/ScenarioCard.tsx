@@ -115,7 +115,7 @@ export const ScenarioCard = memo(function ScenarioCard({
               disabled={isStarting}
               loading={isStarting && isSelected}
               aria-label={`Start practice: ${scenario.title}`}
-              className="bg-accent text-accent-foreground hover:bg-accent/90 min-h-11 w-full font-semibold"
+              className="bg-accent-strong text-accent-foreground hover:bg-accent/90 min-h-11 w-full font-semibold"
             >
               {!(isStarting && isSelected) && <Play className="h-4 w-4" aria-hidden="true" />}
               {isStarting && isSelected ? "Starting..." : "Start practice"}

@@ -88,7 +88,7 @@ export function LevelSummaryRail({
         <div>
           <Link
             href={continueTarget.href}
-            className="bg-accent text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
             {path.done > 0 ? "Continue" : "Start learning"}
             <ArrowRight

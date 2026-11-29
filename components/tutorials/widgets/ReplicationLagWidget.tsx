@@ -226,7 +226,7 @@ function LagChart({ timeline }: { timeline: number[][] }) {
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      className="text-accent h-16 w-full max-w-[320px]"
+      className="text-accent-strong h-16 w-full max-w-[320px]"
       aria-hidden="true"
       focusable="false"
     >

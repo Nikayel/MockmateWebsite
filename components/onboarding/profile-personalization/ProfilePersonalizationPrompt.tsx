@@ -80,7 +80,7 @@ export function ProfilePersonalizationPrompt({
             <Button
               type="button"
               onClick={openDialog}
-              className="bg-accent text-accent-foreground hover:bg-accent/90 min-h-11 w-full px-5 shadow-sm lg:w-auto"
+              className="bg-accent-strong text-accent-foreground hover:bg-accent/90 min-h-11 w-full px-5 shadow-sm lg:w-auto"
             >
               Personalize my plan
               <ArrowRight aria-hidden="true" />

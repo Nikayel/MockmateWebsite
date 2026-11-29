@@ -43,13 +43,13 @@ export function ScienceSection({ sciencePrinciples }: ScienceSectionProps) {
         <ScrollReveal>
           <div className="mx-auto mb-16 max-w-3xl text-center">
             <div className="border-border bg-muted mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1">
-              <Brain className="text-accent h-3.5 w-3.5" />
+              <Brain className="text-accent-strong h-3.5 w-3.5" />
               <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                 Research-Backed
               </span>
             </div>
             <h2 className="font-heading text-foreground text-[clamp(2rem,4vw,3rem)] leading-[1.1] font-bold tracking-[-0.03em]">
-              Built on 40 years of <span className="text-accent">cognitive science</span>
+              Built on 40 years of <span className="text-accent-strong">cognitive science</span>
             </h2>
             <p className="text-muted-foreground mx-auto mt-6 max-w-xl text-lg leading-relaxed">
               Four proven learning principles, applied to your interview prep.
@@ -65,7 +65,7 @@ export function ScienceSection({ sciencePrinciples }: ScienceSectionProps) {
                 <div className="border-border bg-card hover:border-accent/30 h-full rounded-2xl border p-8 transition-colors">
                   <div className="flex items-start gap-4">
                     <span className="bg-accent/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl">
-                      <IconComponent className="text-accent h-6 w-6" />
+                      <IconComponent className="text-accent-strong h-6 w-6" />
                     </span>
                     {/* The lead line holds a finding, not a figure. It was "10-30%" / "50%" /
                         "43%" under the label "Better retention", numbers that could not be

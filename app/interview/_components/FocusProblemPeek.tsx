@@ -43,7 +43,7 @@ export const FocusProblemPeek = memo(function FocusProblemPeek({
         }`}
         title="Peek at problem description (quick reference)"
       >
-        <Target className={`h-4 w-4 ${showProblemPeek ? "" : "text-accent"}`} />
+        <Target className={`h-4 w-4 ${showProblemPeek ? "" : "text-accent-strong"}`} />
         <span>{showProblemPeek ? "Hide Problem" : "Show Problem"}</span>
       </button>
 
@@ -51,7 +51,7 @@ export const FocusProblemPeek = memo(function FocusProblemPeek({
         <div className="focus-float-button border-accent/20 bg-card/98 fixed top-32 left-4 z-40 max-h-[60vh] w-[420px] overflow-hidden rounded-2xl border shadow-2xl shadow-black/50 backdrop-blur-xl">
           <div className="border-border flex items-center justify-between border-b p-4">
             <div className="flex items-center gap-2">
-              <Target className="text-accent h-4 w-4" />
+              <Target className="text-accent-strong h-4 w-4" />
               <span className="text-foreground text-sm font-semibold">{scenario.title}</span>
             </div>
             <Badge className={`text-xs ${difficultyColorClass(scenario.difficulty)}`}>
@@ -65,7 +65,7 @@ export const FocusProblemPeek = memo(function FocusProblemPeek({
             />
             {scenario.type === "dsa" && scenario.examples && scenario.examples.length > 0 && (
               <div className="mt-4 space-y-3">
-                <h4 className="text-accent text-xs font-semibold tracking-wide uppercase">
+                <h4 className="text-accent-strong text-xs font-semibold tracking-wide uppercase">
                   Examples
                 </h4>
                 {scenario.examples.slice(0, 2).map((ex, idx) => (

@@ -83,9 +83,9 @@ export function LessonOutline({
                     className={[
                       "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
                       isDone
-                        ? "bg-accent text-accent-foreground border-transparent"
+                        ? "bg-accent-strong text-accent-foreground border-transparent"
                         : isActive
-                          ? "border-accent text-accent"
+                          ? "border-accent text-accent-strong"
                           : "border-border text-muted-foreground",
                     ].join(" ")}
                     aria-hidden="true"
@@ -153,7 +153,7 @@ export function LessonOutline({
                     className={[
                       "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
                       lesson.isCompleted
-                        ? "bg-accent text-accent-foreground"
+                        ? "bg-accent-strong text-accent-foreground"
                         : "border-border border",
                     ].join(" ")}
                     aria-hidden="true"

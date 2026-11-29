@@ -62,7 +62,7 @@ export function HeroSection() {
               </Link>
               <Link
                 href="/interview"
-                className="text-foreground/80 hover:text-accent inline-flex items-center gap-1 text-base font-medium transition-colors duration-200"
+                className="text-foreground/80 hover:text-accent-strong inline-flex items-center gap-1 text-base font-medium transition-colors duration-200"
               >
                 Start free
                 <ChevronRight className="h-4 w-4" />

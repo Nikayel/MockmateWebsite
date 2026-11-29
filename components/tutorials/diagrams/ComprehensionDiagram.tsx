@@ -9,7 +9,7 @@ import type { ComprehensionSpec } from "@/lib/tutorials/diagrams/schema"
  *
  * Light mode uses the 800 shades and --accent-strong. Measured on the real diagram
  * surface (bg-card/40 over the page), the previous shades sat on the AA line or under
- * it: blue-600 4.47:1, amber-700 4.51:1, and text-accent 3.97:1 — the accent being the
+ * it: blue-600 4.47:1, amber-700 4.51:1, and text-accent-strong 3.97:1 — the accent being the
  * `output` fragment, the one the diagram most wants read. The 800s clear 6.4-7.5:1.
  */
 const PART_STYLE: Record<string, string> = {

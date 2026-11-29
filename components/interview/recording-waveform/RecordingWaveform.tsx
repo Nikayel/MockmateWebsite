@@ -11,7 +11,7 @@ export function RecordingWaveform({ mediaStream }: { mediaStream: MediaStream | 
   return (
     <svg
       viewBox="0 0 120 24"
-      className="text-accent block h-6 w-full max-w-32 motion-reduce:hidden"
+      className="text-accent-strong block h-6 w-full max-w-32 motion-reduce:hidden"
       aria-hidden="true"
       data-recording-waveform
     >

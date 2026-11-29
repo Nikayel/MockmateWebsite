@@ -42,7 +42,7 @@ export function TerminalOutput({
     <div className="space-y-2">
       {/* Command echo */}
       <div className={cn(TERMINAL_PRE, "text-muted-foreground flex items-start gap-2")}>
-        <span className="text-accent select-none">$</span>
+        <span className="text-accent-strong select-none">$</span>
         <span className="text-foreground/90">{runCmd}</span>
       </div>
 

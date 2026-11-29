@@ -6,16 +6,7 @@ import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import {
-  Code,
-  Bell,
-  CheckCircle,
-  Sparkles,
-  Zap,
-  Globe,
-  ArrowRight,
-  Mail,
-} from "lucide-react"
+import { Code, Bell, CheckCircle, Sparkles, Zap, Globe, ArrowRight, Mail } from "lucide-react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { toast } from "sonner"
@@ -32,7 +23,7 @@ export default function InstallPage() {
     setIsSubmitting(true)
 
     // Simulate API call - replace with actual newsletter signup
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    await new Promise((resolve) => setTimeout(resolve, 1000))
 
     setIsSubscribed(true)
     setIsSubmitting(false)
@@ -56,54 +47,54 @@ export default function InstallPage() {
   ]
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="bg-background min-h-screen">
       <Header />
 
       {/* Hero Section */}
-      <section className="pt-24 pb-12 bg-gradient-to-br from-background via-card to-background">
+      <section className="from-background via-card to-background bg-gradient-to-br pt-24 pb-12">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto text-center">
+          <div className="mx-auto max-w-4xl text-center">
             <Badge className="bg-neural/20 text-neural border-neural/30 mb-6">
-              <Bell className="w-3 h-3 mr-1" />
+              <Bell className="mr-1 h-3 w-3" />
               Coming Soon
             </Badge>
-            <h1 className="text-4xl md:text-6xl font-heading font-bold text-foreground mb-6">
+            <h1 className="font-heading text-foreground mb-6 text-4xl font-bold md:text-6xl">
               VS Code Extension
-              <span className="text-gradient block mt-2">Coming Soon</span>
+              <span className="text-gradient mt-2 block">Coming Soon</span>
             </h1>
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              We're building a native VS Code extension to bring CodeSparring directly into your development environment.
-              Get notified when it launches!
+            <p className="text-muted-foreground mx-auto mb-8 max-w-2xl text-xl">
+              We're building a native VS Code extension to bring CodeSparring directly into your
+              development environment. Get notified when it launches!
             </p>
 
             {/* Email Signup Form */}
             {!isSubscribed ? (
               <motion.form
                 onSubmit={handleSubmit}
-                className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto mb-8"
+                className="mx-auto mb-8 flex max-w-md flex-col justify-center gap-4 sm:flex-row"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
               >
                 <div className="relative flex-1">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Mail className="text-muted-foreground absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2" />
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
-                    className="w-full pl-10 pr-4 py-3 bg-card border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-neural focus:ring-1 focus:ring-neural"
+                    className="bg-card border-border text-foreground placeholder:text-muted-foreground focus:border-neural focus:ring-neural w-full rounded-lg border py-3 pr-4 pl-10 focus:ring-1 focus:outline-none"
                     required
                   />
                 </div>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-neural hover:bg-neural/80 text-foreground font-semibold px-6 py-3"
+                  className="bg-neural hover:bg-neural/80 text-foreground px-6 py-3 font-semibold"
                 >
                   {isSubmitting ? (
                     <span className="flex items-center">
-                      <span className="animate-spin mr-2 h-4 w-4 border-2 border-black border-t-transparent rounded-full" />
+                      <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" />
                       Subscribing...
                     </span>
                   ) : (
@@ -118,7 +109,7 @@ export default function InstallPage() {
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="flex items-center justify-center gap-2 text-neural mb-8"
+                className="text-neural mb-8 flex items-center justify-center gap-2"
               >
                 <CheckCircle className="h-6 w-6" />
                 <span className="text-lg font-medium">You're on the list!</span>
@@ -126,7 +117,7 @@ export default function InstallPage() {
             )}
 
             {/* CTA to Web Version */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col justify-center gap-4 sm:flex-row">
               <Link href="/interview">
                 <Button
                   size="lg"
@@ -143,39 +134,42 @@ export default function InstallPage() {
       </section>
 
       {/* Why Web First Section */}
-      <section className="py-16 bg-gradient-to-b from-card to-background">
+      <section className="from-card to-background bg-gradient-to-b py-16">
         <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-3xl font-heading font-bold text-foreground mb-4 text-center">
+          <div className="mx-auto max-w-4xl">
+            <h2 className="font-heading text-foreground mb-4 text-center text-3xl font-bold">
               Why Start with the Web?
             </h2>
-            <p className="text-muted-foreground text-center mb-12 max-w-2xl mx-auto">
-              Our web platform gives you the full CodeSparring experience right now, with no installation required.
+            <p className="text-muted-foreground mx-auto mb-12 max-w-2xl text-center">
+              Our web platform gives you the full CodeSparring experience right now, with no
+              installation required.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
               {/* Web Platform */}
-              <Card className="bg-gradient-to-br from-accent/10 to-accent/5 border-accent/30">
+              <Card className="from-accent/10 to-accent/5 border-accent/30 bg-gradient-to-br">
                 <CardContent className="p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 bg-accent rounded-lg flex items-center justify-center">
-                      <Globe className="h-5 w-5 text-foreground" />
+                  <div className="mb-4 flex items-center gap-3">
+                    <div className="bg-accent flex h-10 w-10 items-center justify-center rounded-lg">
+                      <Globe className="text-foreground h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-semibold text-foreground">Web Platform</h3>
-                      <Badge className="bg-accent/20 text-accent border-accent/30 text-xs">Available Now</Badge>
+                      <h3 className="text-foreground text-xl font-semibold">Web Platform</h3>
+                      <Badge className="bg-accent/20 text-accent-strong border-accent/30 text-xs">
+                        Available Now
+                      </Badge>
                     </div>
                   </div>
                   <ul className="space-y-3">
                     {webFeatures.map((feature, index) => (
-                      <li key={index} className="flex items-start gap-2 text-muted-foreground">
-                        <CheckCircle className="h-5 w-5 text-accent flex-shrink-0 mt-0.5" />
+                      <li key={index} className="text-muted-foreground flex items-start gap-2">
+                        <CheckCircle className="text-accent-strong mt-0.5 h-5 w-5 flex-shrink-0" />
                         <span>{feature}</span>
                       </li>
                     ))}
                   </ul>
-                  <Link href="/interview" className="block mt-6">
-                    <Button className="w-full bg-accent hover:bg-accent/80 text-foreground font-semibold">
+                  <Link href="/interview" className="mt-6 block">
+                    <Button className="bg-accent hover:bg-accent/80 text-foreground w-full font-semibold">
                       Start Practicing
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
@@ -186,26 +180,28 @@ export default function InstallPage() {
               {/* VS Code Extension */}
               <Card className="bg-card/50 border-border">
                 <CardContent className="p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 bg-neural/20 rounded-lg flex items-center justify-center">
-                      <Code className="h-5 w-5 text-neural" />
+                  <div className="mb-4 flex items-center gap-3">
+                    <div className="bg-neural/20 flex h-10 w-10 items-center justify-center rounded-lg">
+                      <Code className="text-neural h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-semibold text-foreground">VS Code Extension</h3>
-                      <Badge className="bg-neural/20 text-neural border-neural/30 text-xs">Coming Soon</Badge>
+                      <h3 className="text-foreground text-xl font-semibold">VS Code Extension</h3>
+                      <Badge className="bg-neural/20 text-neural border-neural/30 text-xs">
+                        Coming Soon
+                      </Badge>
                     </div>
                   </div>
                   <ul className="space-y-3">
                     {comingSoonFeatures.map((feature, index) => (
-                      <li key={index} className="flex items-start gap-2 text-muted-foreground">
-                        <Sparkles className="h-5 w-5 text-neural flex-shrink-0 mt-0.5" />
+                      <li key={index} className="text-muted-foreground flex items-start gap-2">
+                        <Sparkles className="text-neural mt-0.5 h-5 w-5 flex-shrink-0" />
                         <span>{feature}</span>
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-6 p-4 bg-neural/5 border border-neural/20 rounded-lg">
-                    <p className="text-sm text-muted-foreground text-center">
-                      <Zap className="inline h-4 w-4 text-neural mr-1" />
+                  <div className="bg-neural/5 border-neural/20 mt-6 rounded-lg border p-4">
+                    <p className="text-muted-foreground text-center text-sm">
+                      <Zap className="text-neural mr-1 inline h-4 w-4" />
                       Sign up above to get early access
                     </p>
                   </div>
@@ -217,43 +213,47 @@ export default function InstallPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-16 bg-background">
+      <section className="bg-background py-16">
         <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto">
-            <h2 className="text-3xl font-heading font-bold text-foreground mb-12 text-center">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="font-heading text-foreground mb-12 text-center text-3xl font-bold">
               Frequently Asked Questions
             </h2>
 
             <div className="space-y-6">
               <Card className="bg-card/50 border-border">
                 <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold text-foreground mb-2">
+                  <h3 className="text-foreground mb-2 text-lg font-semibold">
                     When will the VS Code extension be available?
                   </h3>
                   <p className="text-muted-foreground">
-                    We're targeting Q1 2025 for our initial release. Sign up for notifications to be among the first to try it.
+                    We're targeting Q1 2025 for our initial release. Sign up for notifications to be
+                    among the first to try it.
                   </p>
                 </CardContent>
               </Card>
 
               <Card className="bg-card/50 border-border">
                 <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold text-foreground mb-2">
+                  <h3 className="text-foreground mb-2 text-lg font-semibold">
                     Will my progress sync between web and VS Code?
                   </h3>
                   <p className="text-muted-foreground">
-                    Yes! Your account, session history, and progress will seamlessly sync across both platforms.
+                    Yes! Your account, session history, and progress will seamlessly sync across
+                    both platforms.
                   </p>
                 </CardContent>
               </Card>
 
               <Card className="bg-card/50 border-border">
                 <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold text-foreground mb-2">
+                  <h3 className="text-foreground mb-2 text-lg font-semibold">
                     Is the web version the same as the extension?
                   </h3>
                   <p className="text-muted-foreground">
-                    The web version has all the core features including the AI interviewer, code editor, and feedback system. The extension will add deeper IDE integration and offline capabilities.
+                    The web version has all the core features including the AI interviewer, code
+                    editor, and feedback system. The extension will add deeper IDE integration and
+                    offline capabilities.
                   </p>
                 </CardContent>
               </Card>

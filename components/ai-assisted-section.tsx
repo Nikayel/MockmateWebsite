@@ -238,7 +238,7 @@ export function AIAssistedSection() {
         <div className="text-center">
           <Link
             href="/interview"
-            className="group bg-accent text-accent-foreground hover:bg-accent/90 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold tracking-wide shadow-[0_0_30px_rgba(196,112,63,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_0_40px_rgba(196,112,63,0.4)]"
+            className="group bg-accent-strong text-accent-foreground hover:bg-accent/90 inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold tracking-wide shadow-[0_0_30px_rgba(196,112,63,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_0_40px_rgba(196,112,63,0.4)]"
           >
             <Zap className="h-4 w-4" />
             Start free

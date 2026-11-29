@@ -219,7 +219,7 @@ export const EditorColumn = memo(function EditorColumn({
           <div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center overflow-y-auto p-4 backdrop-blur-sm">
             <div className="max-h-full max-w-md p-2 text-center sm:p-6">
               <div className="bg-accent/20 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
-                <PlayCircle className="text-accent h-8 w-8" />
+                <PlayCircle className="text-accent-strong h-8 w-8" />
               </div>
               <h3 className="text-foreground mb-2 text-xl font-bold">Ready to Start?</h3>
               <p className="text-muted-foreground mb-4 text-sm">
@@ -228,7 +228,7 @@ export const EditorColumn = memo(function EditorColumn({
               </p>
               <Button
                 onClick={onStartInterview}
-                className="bg-accent hover:bg-accent/80 text-accent-foreground px-8 py-3 text-base font-semibold"
+                className="bg-accent-strong hover:bg-accent/80 text-accent-foreground px-8 py-3 text-base font-semibold"
               >
                 <PlayCircle className="mr-2 h-5 w-5" />
                 Start Interview

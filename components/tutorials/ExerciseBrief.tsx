@@ -42,7 +42,7 @@ export function ExerciseBrief({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="text-accent font-mono text-[0.7rem] font-semibold tracking-[0.14em] uppercase">
+        <span className="text-accent-strong font-mono text-[0.7rem] font-semibold tracking-[0.14em] uppercase">
           {eyebrow}
         </span>
         <h2 className="text-foreground text-lg font-semibold tracking-tight text-balance">
@@ -62,7 +62,7 @@ export function ExerciseBrief({
       )}
 
       <div className="border-border bg-muted/30 flex items-start gap-2.5 rounded-xl border p-3">
-        <Target className="text-accent mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <Target className="text-accent-strong mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p className="text-muted-foreground text-xs leading-relaxed">{goal}</p>
       </div>
 

@@ -166,7 +166,7 @@ export function PythonExecutorWorkspace() {
                   onClick={runCode}
                   disabled={running || !code.trim()}
                   size="sm"
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 h-7 gap-1.5"
+                  className="bg-accent-strong text-accent-foreground hover:bg-accent/90 h-7 gap-1.5"
                 >
                   {running ? (
                     <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
@@ -230,7 +230,7 @@ export function PythonExecutorWorkspace() {
               >
                 {running && (
                   <p className="text-muted-foreground flex items-center gap-1.5">
-                    <Loader2 className="text-accent h-3.5 w-3.5 motion-safe:animate-spin" />
+                    <Loader2 className="text-accent-strong h-3.5 w-3.5 motion-safe:animate-spin" />
                     {warming
                       ? "Starting Python… the first run downloads the runtime (once)."
                       : "executing…"}
@@ -258,7 +258,7 @@ export function PythonExecutorWorkspace() {
 
                 {result !== undefined && result !== null && (
                   <p className="text-muted-foreground mt-1">
-                    <span className="text-accent">{">>> "}</span>
+                    <span className="text-accent-strong">{">>> "}</span>
                     {typeof result === "string" ? result : JSON.stringify(result)}
                   </p>
                 )}

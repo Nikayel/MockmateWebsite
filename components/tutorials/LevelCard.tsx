@@ -53,7 +53,7 @@ export function LevelCard({
         </div>
         {isCompleted && (
           <span
-            className="bg-accent text-accent-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+            className="bg-accent-strong text-accent-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
             aria-label="Level complete"
           >
             <Check className="h-3.5 w-3.5" />
@@ -67,7 +67,9 @@ export function LevelCard({
             key={phase}
             className={[
               "rounded-full border px-2 py-0.5 text-xs",
-              isSelected ? "border-accent/30 text-accent" : "border-border text-muted-foreground",
+              isSelected
+                ? "border-accent/30 text-accent-strong"
+                : "border-border text-muted-foreground",
             ].join(" ")}
           >
             {phase}
@@ -78,7 +80,7 @@ export function LevelCard({
       <p className="text-muted-foreground mt-3 text-xs">
         {lessonCount} {lessonCount === 1 ? "lesson" : "lessons"} · ~{level.estimatedHours}h
         {hasProgress && (
-          <span className="text-accent font-medium">
+          <span className="text-accent-strong font-medium">
             {" · "}
             {completedCount}/{lessonCount} done
           </span>

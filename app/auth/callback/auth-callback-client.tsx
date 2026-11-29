@@ -212,14 +212,14 @@ export function AuthCallbackClient() {
             {redirectUrl ? (
               <Button
                 onClick={() => (window.location.href = redirectUrl)}
-                className="bg-accent text-accent-foreground hover:bg-accent/90 w-full"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent/90 w-full"
               >
                 Continue to {redirectUrl.replace("/", "")}
               </Button>
             ) : (
               <Button
                 onClick={handleOpenVSCode}
-                className="bg-accent text-accent-foreground hover:bg-accent/90 w-full"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent/90 w-full"
               >
                 <ExternalLink className="mr-2 h-4 w-4" />
                 Go to Dashboard

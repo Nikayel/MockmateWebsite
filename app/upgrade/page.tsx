@@ -322,7 +322,7 @@ function UpgradePageContent() {
                 <h3 className="text-foreground mb-3 text-base font-semibold">Pro</h3>
 
                 <div className="mb-2 flex items-baseline gap-1">
-                  <span className="text-accent text-4xl font-bold">
+                  <span className="text-accent-strong text-4xl font-bold">
                     {billingPeriod === "yearly" &&
                     "totalDisplay" in currentPrice &&
                     currentPrice.totalDisplay
@@ -349,25 +349,25 @@ function UpgradePageContent() {
                 <p className="text-muted-foreground mb-2 text-xs">Everything in Free, plus...</p>
                 <ul className="text-muted-foreground space-y-1.5 text-sm">
                   <li className="flex items-center gap-2">
-                    <Check className="text-accent h-3.5 w-3.5" />
+                    <Check className="text-accent-strong h-3.5 w-3.5" />
                     {/* The number is the enforced quota, not copy: it must move with
                         PRICING_CONFIG or the checkout page promises a limit the
                         server no longer grants. */}
                     {`${PRICING_CONFIG.pro.sessionsPerMonth} sessions/month`}
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="text-accent h-3.5 w-3.5" />
+                    <Check className="text-accent-strong h-3.5 w-3.5" />
                     Spaced repetition scheduling
                   </li>
                   {/* items-start, not items-center: this row wraps to two lines
                       and the check must hold the first line. shrink-0 keeps the
                       icon square when it does. */}
                   <li className="flex items-start gap-2">
-                    <Check className="text-accent mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <Check className="text-accent-strong mt-0.5 h-3.5 w-3.5 shrink-0" />
                     {ROADMAP_FEATURE_COPY}
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="text-accent h-3.5 w-3.5" />
+                    <Check className="text-accent-strong h-3.5 w-3.5" />
                     Priority support
                   </li>
                 </ul>

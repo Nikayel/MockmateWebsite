@@ -255,11 +255,11 @@ export default function BinaryTreeGoodPage() {
                     <Download className="mr-2 h-4 w-4" />
                     Export Report (JSON)
                   </Button>
-                  <Button className="bg-accent hover:bg-accent/90 text-accent-foreground flex-1">
+                  <Button className="bg-accent-strong hover:bg-accent/90 text-accent-foreground flex-1">
                     <RotateCcw className="mr-2 h-4 w-4" />
                     Retry Session
                   </Button>
-                  <Button className="bg-accent hover:bg-accent/90 text-accent-foreground flex-1">
+                  <Button className="bg-accent-strong hover:bg-accent/90 text-accent-foreground flex-1">
                     <Plus className="mr-2 h-4 w-4" />
                     New Problem
                   </Button>

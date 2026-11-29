@@ -78,7 +78,7 @@ export function LevelPreviewPanel({
                   // light mode, and these name the phases of the lesson — a learner has to
                   // read the ones they have not reached to know what is coming. The
                   // active chip's border + tint already carries the distinction.
-                  // The active chip uses --accent-strong because plain text-accent is
+                  // The active chip uses --accent-strong because plain text-accent-strong is
                   // 3.97:1 in light mode, under AA at 12px.
                   active
                     ? "border-accent/40 bg-accent/10 text-accent-strong"
@@ -144,7 +144,7 @@ export function LevelPreviewPanel({
       <button
         type="button"
         onClick={() => onStart(level)}
-        className="bg-accent text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
         {ctaLabel}
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

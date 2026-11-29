@@ -372,7 +372,7 @@ function Sparkline({
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      className="text-accent h-12 w-full max-w-[260px]"
+      className="text-accent-strong h-12 w-full max-w-[260px]"
       aria-hidden="true"
       focusable="false"
     >

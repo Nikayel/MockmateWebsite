@@ -304,7 +304,7 @@ export default function SessionsPage() {
                               )
                             }
                             size="sm"
-                            className="bg-accent text-accent-foreground hover:bg-accent/90 h-8 text-xs"
+                            className="bg-accent-strong text-accent-foreground hover:bg-accent/90 h-8 text-xs"
                           >
                             <Play className="mr-1.5 h-3 w-3" />
                             Continue Wrap-up

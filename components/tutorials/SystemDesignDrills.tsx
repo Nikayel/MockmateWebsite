@@ -58,7 +58,7 @@ export function SystemDesignDrills() {
           id="drills-heading"
           className="text-foreground flex items-center gap-2 text-lg font-semibold tracking-tight"
         >
-          <Timer className="text-accent h-4 w-4 shrink-0" aria-hidden="true" />
+          <Timer className="text-accent-strong h-4 w-4 shrink-0" aria-hidden="true" />
           Drills
         </h2>
         <p className="text-muted-foreground mt-1 text-sm text-pretty">
@@ -75,7 +75,7 @@ export function SystemDesignDrills() {
           debugging tracks clear more convincingly today. A learner who notices the difference
           should find that we noticed it first. */}
       <div className="border-border bg-muted/30 mb-5 flex items-start gap-2.5 rounded-xl border p-4">
-        <Info className="text-accent mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <Info className="text-accent-strong mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p className="text-muted-foreground text-sm text-pretty">
           <span className="text-foreground font-medium">Still being tuned.</span> These rounds run
           end to end and they are scored, but they are not yet as close to a real interview as our

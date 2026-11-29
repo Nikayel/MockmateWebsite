@@ -39,7 +39,7 @@ export function RoundsPageClient() {
             style={{ textShadow: "0 1px 24px var(--bg)" }}
             className="relative z-10 mx-auto max-w-2xl px-4 text-center"
           >
-            <p className="text-accent mb-4 text-sm font-medium tracking-[0.14em] uppercase">
+            <p className="text-accent-strong mb-4 text-sm font-medium tracking-[0.14em] uppercase">
               The debugging round
             </p>
             <h1 className="text-foreground mb-6 text-5xl font-bold tracking-tight sm:text-6xl">
@@ -65,7 +65,7 @@ export function RoundsPageClient() {
                   destination: "/interview?track=debugging",
                 })
               }
-              className="bg-accent text-accent-foreground inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
+              className="bg-accent-strong text-accent-foreground inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
             >
               Try this round free
               <ArrowRight className="size-4" />

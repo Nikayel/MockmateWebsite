@@ -74,7 +74,7 @@ export default function LearnPythonPage() {
                   {phase}
                 </span>
                 {i < LOOP_PHASES.length - 1 && (
-                  <span className="text-accent/60" aria-hidden="true">
+                  <span className="text-accent-strong/60" aria-hidden="true">
                     →
                   </span>
                 )}

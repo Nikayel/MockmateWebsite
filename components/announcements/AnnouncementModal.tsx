@@ -27,10 +27,10 @@ const priorityConfig = {
     iconBg: "bg-accent/20",
     iconRing: "ring-accent/30",
     icon: Info,
-    iconColor: "text-accent",
+    iconColor: "text-accent-strong",
     titleColor: "text-foreground",
-    buttonPrimary: "bg-accent hover:bg-accent/90 text-accent-foreground",
-    buttonSecondary: "border-accent/30 text-accent hover:bg-accent/10",
+    buttonPrimary: "bg-accent-strong hover:bg-accent/90 text-accent-foreground",
+    buttonSecondary: "border-accent/30 text-accent-strong hover:bg-accent/10",
     accentLine: "via-accent",
   },
   warning: {

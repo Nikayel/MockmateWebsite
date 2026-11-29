@@ -233,8 +233,8 @@ export function Header() {
       onClick={mobile ? () => setIsMobileMenuOpen(false) : undefined}
       className={
         mobile
-          ? "border-accent/40 bg-accent/10 text-accent hover:border-accent/60 hover:bg-accent/15 focus-visible:ring-accent/50 inline-flex h-9 w-fit items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
-          : "border-accent/40 bg-accent/10 text-accent hover:border-accent/60 hover:bg-accent/15 focus-visible:ring-accent/50 inline-flex h-8 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
+          ? "border-accent/40 bg-accent/10 text-accent-strong hover:border-accent/60 hover:bg-accent/15 focus-visible:ring-accent/50 inline-flex h-9 w-fit items-center rounded-full border px-4 text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
+          : "border-accent/40 bg-accent/10 text-accent-strong hover:border-accent/60 hover:bg-accent/15 focus-visible:ring-accent/50 inline-flex h-8 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
       }
     >
       Sign in
@@ -330,7 +330,7 @@ export function Header() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="hover:text-accent text-foreground/90 hover:bg-foreground/10 max-w-[210px] gap-2 rounded-full px-3"
+                          className="hover:text-accent-strong text-foreground/90 hover:bg-foreground/10 max-w-[210px] gap-2 rounded-full px-3"
                         >
                           <User className="h-4 w-4" />
                           <span className="max-w-[140px] truncate">{userDisplayName}</span>
@@ -418,8 +418,8 @@ export function Header() {
                       const Icon = item.icon
                       const active = item.isActive(pathname)
                       const activeClass = active
-                        ? "text-accent"
-                        : "hover:text-accent text-foreground/90"
+                        ? "text-accent-strong"
+                        : "hover:text-accent-strong text-foreground/90"
 
                       if (item.kind === "picker") {
                         const picker = navPickers[item.picker]
@@ -460,7 +460,7 @@ export function Header() {
                     })}
                     <Link
                       href="/account"
-                      className="hover:text-accent text-foreground/90 flex items-center space-x-2 transition-colors duration-300"
+                      className="hover:text-accent-strong text-foreground/90 flex items-center space-x-2 transition-colors duration-300"
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
                       <User className="h-4 w-4" />
@@ -474,7 +474,7 @@ export function Header() {
                           setIsMobileMenuOpen(false)
                         }}
                         variant="outline"
-                        className="border-accent/50 text-accent hover:bg-accent hover:text-accent-foreground w-fit bg-transparent transition-all duration-300"
+                        className="border-accent/50 text-accent-strong hover:bg-accent-strong hover:text-accent-foreground w-fit bg-transparent transition-all duration-300"
                       >
                         <LogOut className="mr-2 h-4 w-4" />
                         Sign Out

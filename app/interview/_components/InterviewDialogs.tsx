@@ -115,7 +115,7 @@ export const InterviewDialogs = memo(function InterviewDialogs({
                 onShowCloseDialogChange(false)
                 onCloseInterview()
               }}
-              className="bg-accent text-accent-foreground hover:bg-accent/90"
+              className="bg-accent-strong text-accent-foreground hover:bg-accent/90"
             >
               Save and exit
             </AlertDialogAction>

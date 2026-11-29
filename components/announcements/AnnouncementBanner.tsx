@@ -19,7 +19,7 @@ const priorityConfig = {
   info: {
     icon: Info,
     strip: "bg-accent",
-    chip: "bg-accent/10 text-accent",
+    chip: "bg-accent/10 text-accent-strong",
   },
   warning: {
     icon: AlertTriangle,

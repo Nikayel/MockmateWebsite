@@ -29,7 +29,7 @@ const DIFFICULTY_LABEL: Record<DifficultyLevel, string> = {
 function StatusIndicator({ status }: { status: LessonPathNode["status"] }) {
   if (status === "done") {
     return (
-      <span className="bg-accent text-accent-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
+      <span className="bg-accent-strong text-accent-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
         <Check className="h-4 w-4" aria-hidden="true" />
       </span>
     )

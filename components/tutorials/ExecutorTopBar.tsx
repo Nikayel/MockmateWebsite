@@ -44,7 +44,7 @@ export function ExecutorTopBar() {
           className="text-foreground inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap"
           aria-current="page"
         >
-          <SquareTerminal className="text-accent h-4 w-4" aria-hidden="true" />
+          <SquareTerminal className="text-accent-strong h-4 w-4" aria-hidden="true" />
           Executor
         </span>
       </nav>

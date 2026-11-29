@@ -112,7 +112,7 @@ export default function SamplesPage() {
                     </div>
 
                     <Link href={`/samples/${session.id}`}>
-                      <Button className="bg-accent hover:bg-accent/90 text-accent-foreground w-full">
+                      <Button className="bg-accent-strong hover:bg-accent/90 text-accent-foreground w-full">
                         View Full Report
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Button>
@@ -139,7 +139,7 @@ export default function SamplesPage() {
             <Link href="/interview">
               <Button
                 size="lg"
-                className="bg-accent hover:bg-accent/90 text-accent-foreground px-8 py-4 text-lg"
+                className="bg-accent-strong hover:bg-accent/90 text-accent-foreground px-8 py-4 text-lg"
               >
                 Start Free
                 <ArrowRight className="ml-2 h-5 w-5" />

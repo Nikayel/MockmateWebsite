@@ -247,7 +247,7 @@ export function SystemDesignLessonPlayer({
       <div className="flex h-[100dvh] flex-col">
         <a
           href="#lesson-main"
-          className="bg-accent text-accent-foreground focus-visible:ring-accent/50 sr-only z-50 rounded-md px-3 py-1.5 text-sm font-medium focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus-visible:ring-2 focus-visible:outline-none"
+          className="bg-accent-strong text-accent-foreground focus-visible:ring-accent/50 sr-only z-50 rounded-md px-3 py-1.5 text-sm font-medium focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus-visible:ring-2 focus-visible:outline-none"
         >
           Skip to lesson
         </a>

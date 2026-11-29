@@ -88,7 +88,7 @@ export default function LimitReachedPage() {
                 </p>
                 <Button
                   onClick={runUsageCheck}
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 px-8 py-6 text-lg"
+                  className="bg-accent-strong text-accent-foreground hover:bg-accent/90 px-8 py-6 text-lg"
                 >
                   Retry
                 </Button>

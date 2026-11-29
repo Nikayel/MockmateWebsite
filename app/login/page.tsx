@@ -404,7 +404,7 @@ function LoginPageContent() {
                 <div className="border-border absolute inset-0 rounded-full border-2" />
                 <div className="border-t-accent absolute inset-0 animate-spin rounded-full border-2 border-transparent" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <Terminal className="text-accent h-6 w-6" />
+                  <Terminal className="text-accent-strong h-6 w-6" />
                 </div>
               </div>
             </div>

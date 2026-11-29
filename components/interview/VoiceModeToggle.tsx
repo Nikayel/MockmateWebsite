@@ -111,7 +111,7 @@ export function VoiceModeToggle({
             }}
             disabled={disabled}
             aria-label="Send voice answer"
-            className="bg-accent text-accent-foreground hover:bg-accent/90 h-11 w-11 shrink-0 p-0"
+            className="bg-accent-strong text-accent-foreground hover:bg-accent/90 h-11 w-11 shrink-0 p-0"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
           </Button>

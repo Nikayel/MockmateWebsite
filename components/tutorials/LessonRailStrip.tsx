@@ -67,7 +67,7 @@ export function LessonRailStrip({
                 // Clay ring is the unambiguous "you are here", even when a completed dot shares the fill.
                 isActive ? "ring-accent ring-offset-background ring-2 ring-offset-2" : "",
                 isDone || isActive
-                  ? "bg-accent text-accent-foreground border-transparent"
+                  ? "bg-accent-strong text-accent-foreground border-transparent"
                   : "bg-muted/50 text-muted-foreground border-border hover:text-foreground hover:border-accent/40",
               ].join(" ")}
             >

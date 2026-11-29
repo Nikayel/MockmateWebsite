@@ -136,7 +136,7 @@ export function SystemDesignPath({ levels }: { levels: PathLevelSummary[] }) {
                         className={[
                           "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors",
                           isComplete
-                            ? "bg-accent text-accent-foreground border-transparent"
+                            ? "bg-accent-strong text-accent-foreground border-transparent"
                             : isActive
                               ? "border-accent text-accent-strong bg-accent/10"
                               : "border-border text-muted-foreground",
@@ -189,7 +189,7 @@ export function SystemDesignPath({ levels }: { levels: PathLevelSummary[] }) {
                           </h3>
                           {isComplete && (
                             <span
-                              className="bg-accent text-accent-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+                              className="bg-accent-strong text-accent-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
                               aria-label="Level complete"
                             >
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
