@@ -40,7 +40,7 @@ export default function LegalPage() {
   // Bump `lastUpdated` whenever anything on this page changes. A privacy policy
   // whose date is older than its own contents misstates when the terms changed,
   // and the Terms below commit us to telling users about material changes.
-  const lastUpdated = "November 2026"
+  const lastUpdated = "November 29, 2026"
   const effectiveDate = "December 27, 2025"
 
   return (
@@ -128,8 +128,9 @@ export default function LegalPage() {
                   <p className="text-accent-strong text-sm">
                     <strong>Summary:</strong> We collect data to provide AI-powered interview
                     practice. Your code and conversations are processed by AI providers to generate
-                    feedback. We never sell your data. You can delete your account and all data at
-                    any time.
+                    feedback. Starting November 29, 2026, we may also use new practice sessions to
+                    improve our own AI interviewer, and you can opt out. We never sell your data.
+                    You can delete your account and all data at any time.
                   </p>
                 </div>
 
@@ -248,9 +249,12 @@ export default function LegalPage() {
                     <li>Session history from other users</li>
                   </ul>
                   <p className="text-warning text-sm">
-                    <strong>AI providers do NOT use your data to train their models.</strong> Data
-                    is used solely for generating your interview responses and feedback in
-                    real-time.
+                    <strong>
+                      Third-party AI providers do NOT use your data to train their models.
+                    </strong>{" "}
+                    We send them your data only to generate your interview responses and feedback in
+                    real-time. CodeSparring itself may use practice-session data to improve our own
+                    models, as described under &quot;How We Use Your Information&quot; below.
                   </p>
                 </div>
 
@@ -433,6 +437,20 @@ export default function LegalPage() {
                       your progress and recommend relevant practice problems
                     </li>
                     <li>
+                      <strong className="text-foreground">Improve our AI interviewer:</strong> For
+                      practice sessions started on or after November 29, 2026, we may use your
+                      practice-session data to improve our AI interviewer and feedback, and to
+                      understand how people work through a codebase so we can tailor practice to
+                      each person. This data includes the code you write, interview transcripts,
+                      test runs, and how you work in the practice codebase (for example, which files
+                      you open and the order of your steps). When we use it to train or evaluate
+                      models, we first de-identify it by removing account details such as your name
+                      and email. We do not give it to third-party AI providers for their own
+                      training. Sessions from before November 29, 2026 are not used for model
+                      training. To opt out, email privacy@codesparring.dev and we will stop using
+                      your data this way.
+                    </li>
+                    <li>
                       <strong className="text-foreground">Process payments:</strong> Handle
                       subscription billing through Stripe
                     </li>
@@ -457,9 +475,13 @@ export default function LegalPage() {
                   <ul className="list-inside list-disc space-y-1 text-sm">
                     <li>We do NOT sell your personal data to anyone</li>
                     <li>We do NOT share your data with advertisers</li>
-                    <li>We do NOT use your code to train AI models</li>
+                    <li>We do NOT use sessions from before November 29, 2026 to train AI models</li>
                     <li>
-                      We do NOT access your code for any purpose other than providing our service
+                      We do NOT give your data to third-party AI providers for their own training
+                    </li>
+                    <li>
+                      We do NOT use your code for any purpose other than providing and improving our
+                      service, as described above
                     </li>
                     <li>We do NOT store sensitive payment details (handled by Stripe)</li>
                   </ul>
