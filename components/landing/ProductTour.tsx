@@ -97,7 +97,11 @@ export function ProductTour({
   }
 
   return (
-    <div ref={trackRef} className="relative" style={{ height: `${steps.length * 80}vh` }}>
+    <div
+      ref={trackRef}
+      className="relative overflow-x-clip"
+      style={{ height: `${steps.length * 80}vh` }}
+    >
       <div className="sticky top-0 flex h-svh flex-col justify-center gap-5 pt-16 pb-6 md:grid md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:items-center md:gap-12">
         <ol className="order-2 flex flex-col gap-1 md:order-1">
           {steps.map((step, index) => {
