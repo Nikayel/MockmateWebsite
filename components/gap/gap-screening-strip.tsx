@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { Check, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { SCREENING_SLIDES } from "@/lib/landing/gap-tickets"
+import { SCREENING_SLIDES } from "@/lib/landing/screening-slides"
 
 const SLIDE_MS = 7000
 
