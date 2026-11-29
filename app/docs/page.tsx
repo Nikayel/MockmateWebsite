@@ -2,13 +2,11 @@
 
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { GridBackground } from "@/components/GridBackground"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  Download,
-  Settings,
-  Play,
+  Bug,
+  GraduationCap,
+  FileText,
   MessageSquare,
   BarChart3,
   Code,
@@ -22,13 +20,32 @@ import Link from "next/link"
 const quickStart = [
   {
     step: "01",
-    title: "Sign Up",
-    desc: "Create your account - no downloads needed",
-    icon: Download,
+    title: "Start a debugging round",
+    desc: "Open a round at /interview?track=debugging. The first round needs no account.",
+    href: "/interview?track=debugging",
+    icon: Bug,
   },
-  { step: "02", title: "Configure", desc: "Set your preferences and skill level", icon: Settings },
-  { step: "03", title: "Practice", desc: "Start your first mock interview", icon: Play },
-  { step: "04", title: "Improve", desc: "Review feedback and track progress", icon: BarChart3 },
+  {
+    step: "02",
+    title: "Run the tests and talk it through",
+    desc: "Run the tests, then explain your fix to Sable, the interviewer.",
+    href: "/rounds",
+    icon: MessageSquare,
+  },
+  {
+    step: "03",
+    title: "Submit and read the report",
+    desc: "Submit when you are done. The report scores the round on four criteria.",
+    href: "/samples",
+    icon: FileText,
+  },
+  {
+    step: "04",
+    title: "Keep going with the free courses",
+    desc: "Learn Python, Data Engineering and System Design at /learn.",
+    href: "/learn",
+    icon: GraduationCap,
+  },
 ]
 
 const features = [
@@ -62,26 +79,18 @@ export default function DocsPage() {
       <Header />
 
       {/* Hero Section */}
-      <section className="relative flex min-h-[50vh] items-center overflow-hidden">
-        <GridBackground />
-        <div className="relative z-10 container mx-auto px-4 py-32">
+      <section className="border-border border-b pt-32 pb-16 md:pt-40 md:pb-20">
+        <div className="container mx-auto max-w-3xl px-4 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="max-w-3xl"
           >
-            <Badge className="bg-accent/10 text-accent-strong border-accent/20 mb-6">
-              Documentation
-            </Badge>
-            <h1 className="font-heading text-foreground mb-6 text-5xl leading-tight font-bold md:text-7xl">
-              Get
-              <span className="from-accent to-neural block bg-gradient-to-r bg-clip-text text-transparent">
-                Started
-              </span>
+            <h1 className="font-heading text-foreground mb-5 text-[clamp(2.25rem,4.5vw,3.25rem)] leading-[1.08] font-semibold tracking-[-0.03em]">
+              Get started
             </h1>
-            <p className="text-muted-foreground max-w-xl text-xl leading-relaxed">
-              Everything you need to master coding interviews with CodeSparring.
+            <p className="text-muted-foreground mx-auto max-w-2xl text-base leading-7 sm:text-lg sm:leading-8">
+              Four steps from your first debugging round to the free courses.
             </p>
           </motion.div>
         </div>
@@ -109,15 +118,16 @@ export default function DocsPage() {
                 transition={{ delay: index * 0.1 }}
                 className="relative"
               >
-                <div className="text-foreground mb-4 text-6xl font-bold">{item.step}</div>
+                <div className="text-muted-foreground mb-4 text-sm font-semibold">{item.step}</div>
                 <div className="mb-2 flex items-center gap-3">
                   <item.icon className="text-accent-strong h-5 w-5" />
-                  <h3 className="text-foreground text-lg font-semibold">{item.title}</h3>
+                  <h3 className="text-foreground text-lg font-semibold">
+                    <Link href={item.href} className="hover:underline">
+                      {item.title}
+                    </Link>
+                  </h3>
                 </div>
                 <p className="text-muted-foreground text-sm">{item.desc}</p>
-                {index < quickStart.length - 1 && (
-                  <ArrowRight className="text-foreground absolute top-8 -right-3 hidden h-4 w-4 md:block" />
-                )}
               </motion.div>
             ))}
           </div>
@@ -208,32 +218,25 @@ export default function DocsPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="font-heading text-foreground mb-4 text-3xl font-bold">
+            <h2 className="font-heading text-foreground mb-4 text-3xl font-semibold">
               Ready to practice?
             </h2>
             <p className="text-muted-foreground mx-auto mb-8 max-w-md">
-              Start your first mock interview and get AI-powered feedback instantly.
+              Start a debugging round. The first one needs no account.
             </p>
             <div className="flex flex-col justify-center gap-4 sm:flex-row">
-              <Link href="/interview">
-                <Button
-                  size="lg"
-                  className="bg-card text-foreground hover:bg-muted rounded-full px-8"
-                >
-                  Start Free
+              <Button asChild size="lg" className="rounded-full px-8">
+                <Link href="/interview?track=debugging">
+                  Start free
                   <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/samples">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-border text-foreground hover:bg-card rounded-full bg-transparent px-8"
-                >
-                  View Samples
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-full px-8">
+                <Link href="/samples">
+                  View samples
                   <ExternalLink className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </motion.div>
         </div>
