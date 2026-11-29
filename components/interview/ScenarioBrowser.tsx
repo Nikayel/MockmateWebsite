@@ -8,7 +8,7 @@ import { useShallow } from "zustand/react/shallow"
 
 import { useScenarioFilters } from "@/lib/hooks/useScenarioFilters"
 import { getScenarioLanguages, SCENARIO_LANGUAGES, scenarios, type Scenario } from "@/lib/scenarios"
-import { prioritizeDebuggingScenarios } from "./scenario-discovery"
+import { prioritizeDebuggingScenarios, sortByDifficulty } from "./scenario-discovery"
 import { groupScenarioVariants } from "@/lib/scenarios/variants"
 import { useInterviewStore, type UsageLimit } from "@/lib/stores"
 
@@ -51,9 +51,9 @@ interface ScenarioBrowserProps {
 /** DSA's own ways of looking at its problem set. Owned by the DSA track, not by the browser. */
 type DsaView = "roadmap" | "patterns" | "all"
 const DSA_VIEWS: readonly TrackViewTab<DsaView>[] = [
+  { id: "all", label: "All problems", Icon: List },
   { id: "roadmap", label: "Roadmap", Icon: Target },
   { id: "patterns", label: "Patterns", Icon: LayoutGrid },
-  { id: "all", label: "All problems", Icon: List },
 ]
 
 /**
@@ -79,7 +79,9 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
   const trackId = track?.id ?? null
   const browsingLabs = trackId === "debugging" && searchParams?.get("view") === "guided-labs"
 
-  const [dsaView, setDsaView] = useState<DsaView>("roadmap")
+  // Opens on the problem list, easiest first. The roadmap tree as a default showed a newcomer 221
+  // locked, grey nodes and nothing to click.
+  const [dsaView, setDsaView] = useState<DsaView>("all")
   const { density, updateDensity } = useScenarioDensity()
 
   const { selectedScenario, setSelectedScenario } = useInterviewStore(
@@ -133,7 +135,8 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
   const trackScenarios = useMemo(() => {
     if (!track) return []
     const list = scenariosInTrackView(track, filteredScenarios, browsingLabs)
-    return track.id === "debugging" ? prioritizeDebuggingScenarios(list) : list
+    if (track.id === "debugging") return prioritizeDebuggingScenarios(list)
+    return track.id === "dsa" ? sortByDifficulty(list) : list
   }, [track, filteredScenarios, browsingLabs])
 
   // Counted off the full registry rather than the filtered view: the header states how big the
