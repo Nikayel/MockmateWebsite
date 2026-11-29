@@ -262,10 +262,6 @@ export function PricingPageClient({ faqs, courses, children }: PricingPageClient
 
               {/* Pro Plan */}
               <div className="from-accent/8 border-accent bg-card relative flex flex-col rounded-[18px] border-2 bg-gradient-to-br to-transparent p-6">
-                <span className="bg-accent-strong text-accent-foreground absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase">
-                  Most popular
-                </span>
-
                 <h3 className="text-accent-strong mb-3 text-xs font-semibold tracking-[0.12em] uppercase">
                   Pro
                 </h3>
