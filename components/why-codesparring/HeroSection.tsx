@@ -46,8 +46,8 @@ export function HeroSection() {
               variants={staggerItem}
               className="text-muted-foreground mt-6 max-w-lg text-base leading-7 md:text-lg md:leading-8"
             >
-              We resurface each weak DSA pattern right before the forgetting curve takes it — so
-              your practice still holds on interview day.
+              We resurface each weak DSA pattern right before the forgetting curve takes it. So your
+              practice still holds on interview day.
             </motion.p>
 
             <motion.div
@@ -90,17 +90,6 @@ export function HeroSection() {
             <span className="text-muted-foreground pointer-events-none absolute top-5 left-5 font-mono text-[11px] tracking-wide">
               Your recall, kept sharp
             </span>
-
-            {/* LIVE chip */}
-            <div className="border-border bg-foreground/5 pointer-events-none absolute top-5 right-5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="bg-accent absolute inline-flex h-full w-full animate-ping rounded-full opacity-70" />
-                <span className="bg-accent relative inline-flex h-1.5 w-1.5 rounded-full" />
-              </span>
-              <span className="text-muted-foreground font-mono text-[10px] tracking-[0.15em]">
-                LIVE
-              </span>
-            </div>
 
             {/* Legend */}
             <div className="text-muted-foreground pointer-events-none absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-4 text-[11px]">
