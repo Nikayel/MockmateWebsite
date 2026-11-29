@@ -53,6 +53,7 @@ const MUTABLE_ANNOUNCEMENT_FIELDS = [
   "priority",
   "targetAudience",
   "targetUserIds",
+  "showToGuests",
   "startDate",
   "endDate",
   "dismissible",
@@ -105,6 +106,7 @@ export const GET = withPermission(PERMISSIONS.MANAGE_SETTINGS, async (request) =
         priority: data.priority || "info",
         targetAudience: data.targetAudience || "all",
         targetUserIds: data.targetUserIds || [],
+        showToGuests: data.showToGuests === true,
         startDate: data.startDate?.toDate?.()?.toISOString() || data.startDate,
         endDate: data.endDate?.toDate?.()?.toISOString() || data.endDate,
         dismissible: data.dismissible ?? true,
@@ -157,6 +159,7 @@ export const POST = withPermission(PERMISSIONS.MANAGE_SETTINGS, async (request, 
       priority = "info",
       targetAudience = "all",
       targetUserIds,
+      showToGuests = false,
       startDate,
       endDate,
       dismissible = true,
@@ -179,6 +182,7 @@ export const POST = withPermission(PERMISSIONS.MANAGE_SETTINGS, async (request, 
       priority,
       targetAudience,
       targetUserIds: targetUserIds || null,
+      showToGuests: showToGuests === true,
       startDate: startDate ? Timestamp.fromDate(new Date(startDate)) : now,
       endDate: endDate ? Timestamp.fromDate(new Date(endDate)) : null,
       dismissible,
@@ -252,6 +256,10 @@ export const PUT = withPermission(PERMISSIONS.MANAGE_SETTINGS, async (request, c
       if (Object.prototype.hasOwnProperty.call(updates, field)) {
         updateData[field] = updates[field]
       }
+    }
+    // Only a literal true opts guests in; anything else stores false.
+    if ("showToGuests" in updateData) {
+      updateData.showToGuests = updates.showToGuests === true
     }
 
     // Convert dates if present; an empty string means "clear the end date" and
