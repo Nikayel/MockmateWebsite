@@ -366,7 +366,7 @@ export function ComparisonSection() {
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.3, duration: 0.5 }}
           >
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[420px] border-collapse text-left">
                 <caption className="sr-only">
                   {`How CodeSparring compares with ${COMPETITOR_PRICING.leetcodePremium.fullName} and ${COMPETITOR_PRICING.humanMock.fullName}`}

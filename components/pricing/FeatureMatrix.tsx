@@ -107,7 +107,7 @@ export function FeatureMatrix({ courses }: { courses: CourseLessonCounts }) {
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.15, duration: 0.5 }}
           >
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[460px] border-collapse text-left">
                 <caption className="sr-only">
                   Every CodeSparring feature, and whether the Free or Pro plan includes it
