@@ -98,6 +98,10 @@ export function GapWorkspace() {
           Onsite round
         </span>
         <span className="text-muted-foreground text-[12px]">case lab</span>
+        {/* Every case lab is locked, so the demo says so instead of implying it is playable. */}
+        <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+          Coming soon
+        </span>
         <span className="bg-border h-3.5 w-px" aria-hidden />
         <span className="text-foreground font-mono text-[12px] font-medium">{ticket.id}</span>
         <span className="text-muted-foreground text-[12px]">
