@@ -180,18 +180,18 @@ export function CookieConsent() {
     // On a phone this banner shares the first screen with the hero, so below
     // `sm` it drops the icon and heading and keeps one short sentence plus one
     // row of buttons.
-    <div className="fixed right-0 bottom-0 left-0 z-[100] border-t border-gray-700 bg-gray-900/95 p-3 shadow-2xl backdrop-blur-sm sm:p-4">
+    <div className="border-border bg-card/95 fixed right-0 bottom-0 left-0 z-[100] border-t p-3 shadow-2xl backdrop-blur-sm sm:p-4">
       <div className="container mx-auto max-w-4xl">
         {!showSettings ? (
           // Main Banner
           <div className="flex flex-col items-start gap-3 sm:gap-4 md:flex-row md:items-center">
             <div className="flex flex-1 items-start gap-3">
-              <Cookie className="mt-1 hidden h-6 w-6 flex-shrink-0 text-[#c4703f] sm:block" />
+              <Cookie className="text-accent-strong mt-1 hidden h-6 w-6 flex-shrink-0 sm:block" />
               <div>
-                <h3 className="mb-1 hidden font-semibold text-white sm:block">
+                <h3 className="text-foreground mb-1 hidden font-semibold sm:block">
                   We value your privacy
                 </h3>
-                <p className="text-sm text-gray-400">
+                <p className="text-muted-foreground text-sm">
                   <span className="sm:hidden">
                     We use cookies to measure and improve the site. &quot;Accept All&quot; allows
                     all of them.{" "}
@@ -201,7 +201,11 @@ export function CookieConsent() {
                     traffic, and personalize content. By clicking &quot;Accept All&quot;, you
                     consent to our use of cookies.{" "}
                   </span>
-                  <Link href="/legal" prefetch={false} className="text-[#c4703f] hover:underline">
+                  <Link
+                    href="/legal"
+                    prefetch={false}
+                    className="text-accent-strong hover:underline"
+                  >
                     Learn more
                   </Link>
                 </p>
@@ -212,7 +216,7 @@ export function CookieConsent() {
                 onClick={() => setShowSettings(true)}
                 variant="outline"
                 size="sm"
-                className="flex-1 border-gray-600 bg-transparent text-gray-300 hover:bg-gray-800 md:flex-none"
+                className="border-border text-foreground hover:bg-muted flex-1 bg-transparent md:flex-none"
               >
                 Customize
               </Button>
@@ -220,14 +224,14 @@ export function CookieConsent() {
                 onClick={acceptNecessaryOnly}
                 variant="outline"
                 size="sm"
-                className="flex-1 border-gray-600 bg-transparent text-gray-300 hover:bg-gray-800 md:flex-none"
+                className="border-border text-foreground hover:bg-muted flex-1 bg-transparent md:flex-none"
               >
                 Necessary Only
               </Button>
               <Button
                 onClick={acceptAll}
                 size="sm"
-                className="flex-1 bg-[#c4703f] text-black hover:bg-[#c4703f]/90 md:flex-none"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent-strong/90 flex-1 md:flex-none"
               >
                 Accept All
               </Button>
@@ -238,12 +242,12 @@ export function CookieConsent() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-[#c4703f]" />
-                <h3 className="font-semibold text-white">Cookie Preferences</h3>
+                <Shield className="text-accent-strong h-5 w-5" />
+                <h3 className="text-foreground font-semibold">Cookie Preferences</h3>
               </div>
               <button
                 onClick={() => setShowSettings(false)}
-                className="text-gray-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -251,25 +255,25 @@ export function CookieConsent() {
 
             <div className="space-y-3">
               {/* Necessary Cookies */}
-              <div className="flex items-center justify-between rounded-lg bg-gray-800/50 p-3">
+              <div className="bg-muted/60 flex items-center justify-between rounded-lg p-3">
                 <div>
-                  <h4 className="text-sm font-medium text-white">Necessary Cookies</h4>
-                  <p className="text-xs text-gray-400">
+                  <h4 className="text-foreground text-sm font-medium">Necessary Cookies</h4>
+                  <p className="text-muted-foreground text-xs">
                     Required for the website to function. Cannot be disabled.
                   </p>
                 </div>
-                <div className="rounded bg-gray-600 px-3 py-1 text-xs text-gray-300">Always On</div>
+                <div className="bg-muted text-foreground rounded px-3 py-1 text-xs">Always On</div>
               </div>
 
               {/* Analytics Cookies */}
               <label
                 htmlFor="cookie-analytics"
                 aria-label="Analytics Cookies"
-                className="flex cursor-pointer items-center justify-between rounded-lg bg-gray-800/50 p-3"
+                className="bg-muted/60 flex cursor-pointer items-center justify-between rounded-lg p-3"
               >
                 <div>
-                  <h4 className="text-sm font-medium text-white">Analytics Cookies</h4>
-                  <p className="text-xs text-gray-400">
+                  <h4 className="text-foreground text-sm font-medium">Analytics Cookies</h4>
+                  <p className="text-muted-foreground text-xs">
                     Help us understand how visitors use our site.
                   </p>
                 </div>
@@ -278,7 +282,7 @@ export function CookieConsent() {
                   type="checkbox"
                   checked={preferences.analytics}
                   onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
-                  className="h-5 w-5 rounded border-gray-600 bg-gray-700 text-[#c4703f] focus:ring-[#c4703f] focus:ring-offset-gray-900"
+                  className="border-border bg-background text-accent-strong focus:ring-ring focus:ring-offset-card h-5 w-5 rounded"
                 />
               </label>
 
@@ -286,11 +290,11 @@ export function CookieConsent() {
               <label
                 htmlFor="cookie-functional"
                 aria-label="Functional Cookies"
-                className="flex cursor-pointer items-center justify-between rounded-lg bg-gray-800/50 p-3"
+                className="bg-muted/60 flex cursor-pointer items-center justify-between rounded-lg p-3"
               >
                 <div>
-                  <h4 className="text-sm font-medium text-white">Functional Cookies</h4>
-                  <p className="text-xs text-gray-400">
+                  <h4 className="text-foreground text-sm font-medium">Functional Cookies</h4>
+                  <p className="text-muted-foreground text-xs">
                     Enable personalized features and preferences.
                   </p>
                 </div>
@@ -299,7 +303,7 @@ export function CookieConsent() {
                   type="checkbox"
                   checked={preferences.functional}
                   onChange={(e) => setPreferences({ ...preferences, functional: e.target.checked })}
-                  className="h-5 w-5 rounded border-gray-600 bg-gray-700 text-[#c4703f] focus:ring-[#c4703f] focus:ring-offset-gray-900"
+                  className="border-border bg-background text-accent-strong focus:ring-ring focus:ring-offset-card h-5 w-5 rounded"
                 />
               </label>
             </div>
@@ -309,14 +313,14 @@ export function CookieConsent() {
                 onClick={acceptNecessaryOnly}
                 variant="outline"
                 size="sm"
-                className="border-gray-600 bg-transparent text-gray-300 hover:bg-gray-800"
+                className="border-border text-foreground hover:bg-muted bg-transparent"
               >
                 Reject All Optional
               </Button>
               <Button
                 onClick={saveCustomPreferences}
                 size="sm"
-                className="bg-[#c4703f] text-black hover:bg-[#c4703f]/90"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent-strong/90"
               >
                 Save Preferences
               </Button>
