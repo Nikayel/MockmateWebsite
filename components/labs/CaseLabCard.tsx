@@ -66,7 +66,7 @@ function DifficultyMeter({ difficulty }: { difficulty: string }) {
           />
         ))}
       </span>
-      <span className="text-[11px] font-medium text-[var(--wb-text-secondary)] capitalize">
+      <span className="text-xs font-medium text-[var(--wb-text-secondary)] capitalize">
         {difficulty}
       </span>
     </span>
@@ -94,7 +94,7 @@ export function CaseLabCard({ lab }: { lab: CaseLab }) {
 
       <p className="text-sm leading-relaxed text-[var(--wb-text-secondary)]">{lab.hook}</p>
 
-      <p className="text-[11px] leading-relaxed text-[var(--wb-text-secondary)]">
+      <p className="text-xs leading-relaxed text-[var(--wb-text-secondary)]">
         {lab.skills.join(" · ")}
       </p>
 

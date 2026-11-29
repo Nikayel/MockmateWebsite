@@ -10,7 +10,7 @@ export function LabsAssignmentCards({ tracks }: { tracks: LabsTrack[] }) {
         <li key={track.id}>
           <article className="border-border bg-card text-card-foreground flex h-full flex-col rounded-2xl border p-5 opacity-80 sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-accent-strong text-[11px] font-semibold tracking-[0.12em] uppercase">
+              <span className="text-accent-strong text-xs font-semibold tracking-[0.12em] uppercase">
                 {track.label} · {track.statusLabel}
               </span>
               <track.Icon className="text-accent-strong h-5 w-5 shrink-0" aria-hidden="true" />

@@ -141,7 +141,7 @@ export function PatternCoverage({ roadmap, companyTopPatterns = [] }: PatternCov
                     <div className="flex items-center gap-2">
                       <Layers className="text-muted-foreground h-3 w-3" />
                       <span className="text-xs font-medium">{cat.category}</span>
-                      <span className="text-muted-foreground text-[10px]">
+                      <span className="text-muted-foreground text-xs">
                         {cat.completed}/{cat.total}
                       </span>
                     </div>
@@ -156,7 +156,7 @@ export function PatternCoverage({ roadmap, companyTopPatterns = [] }: PatternCov
                           style={{ width: `${cat.avgProgress}%` }}
                         />
                       </div>
-                      <span className="text-muted-foreground w-6 text-right text-[10px]">
+                      <span className="text-muted-foreground w-6 text-right text-xs">
                         {cat.avgProgress}%
                       </span>
                       {expandedCategories[cat.category] ? (
@@ -215,7 +215,7 @@ export function PatternCoverage({ roadmap, companyTopPatterns = [] }: PatternCov
           {sortedCoverage.length > 6 && (
             <button
               onClick={() => setIsExpanded(true)}
-              className="text-primary mt-2 w-full text-[10px] hover:underline"
+              className="text-primary mt-2 w-full text-xs hover:underline"
             >
               +{sortedCoverage.length - 6} more patterns
             </button>
@@ -288,7 +288,7 @@ function PatternChip({
 
       {/* Content */}
       <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
-        <span className={cn("truncate text-[10px] font-medium", isComplete && "text-success")}>
+        <span className={cn("truncate text-xs font-medium", isComplete && "text-success")}>
           {displayName}
         </span>
         <div className="flex shrink-0 items-center gap-1">

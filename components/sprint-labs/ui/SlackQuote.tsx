@@ -29,7 +29,7 @@ export function SlackQuote({ body, channel, time, className }: SlackQuoteProps) 
       }
     >
       {meta && (
-        <p className="text-[11px] font-medium tracking-[0.02em] text-[var(--wb-text-secondary)]">
+        <p className="text-xs font-medium tracking-[0.02em] text-[var(--wb-text-secondary)]">
           {meta}
         </p>
       )}

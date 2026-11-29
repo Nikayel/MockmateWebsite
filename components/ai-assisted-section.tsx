@@ -205,10 +205,10 @@ export function AIAssistedSection() {
                       className="mx-auto mb-2 h-2 w-2 rounded-full"
                       style={{ backgroundColor: item.color }}
                     />
-                    <div className="text-muted-foreground text-[11px] leading-tight font-semibold tracking-wide">
+                    <div className="text-muted-foreground text-xs leading-tight font-semibold tracking-wide">
                       {item.label}
                     </div>
-                    <div className="text-muted-foreground/70 text-[10px] font-medium">
+                    <div className="text-muted-foreground/70 text-xs font-medium">
                       {item.percent}%
                     </div>
                   </div>

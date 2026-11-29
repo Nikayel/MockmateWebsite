@@ -100,7 +100,7 @@ export function RetroView({ workbookId, ticketKey, state }: RetroViewProps) {
       <section aria-labelledby="retro-diff-heading" className="flex flex-col gap-3">
         <h2
           id="retro-diff-heading"
-          className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+          className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
         >
           Diff
         </h2>
@@ -118,7 +118,7 @@ export function RetroView({ workbookId, ticketKey, state }: RetroViewProps) {
       <section aria-labelledby="retro-escaped-heading" className="flex flex-col gap-3">
         <h2
           id="retro-escaped-heading"
-          className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+          className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
         >
           What escaped
         </h2>
@@ -128,7 +128,7 @@ export function RetroView({ workbookId, ticketKey, state }: RetroViewProps) {
       <section aria-labelledby="retro-senior-heading" className="flex flex-col gap-3">
         <h2
           id="retro-senior-heading"
-          className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+          className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
         >
           What a senior would have done
         </h2>
@@ -141,7 +141,7 @@ export function RetroView({ workbookId, ticketKey, state }: RetroViewProps) {
         <section aria-labelledby="retro-moved-heading" className="flex flex-col gap-3">
           <h2
             id="retro-moved-heading"
-            className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+            className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
           >
             What this moved
           </h2>

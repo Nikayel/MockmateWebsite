@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
 import { getCompanyBrand } from "@/lib/labs/companies"
 
 const SIZES = {
-  sm: { tile: "h-5 w-5 text-[10px]", text: "text-[12px]" },
+  sm: { tile: "h-5 w-5 text-xs", text: "text-[12px]" },
   md: { tile: "h-7 w-7 text-[13px]", text: "text-[14px]" },
 } as const
 

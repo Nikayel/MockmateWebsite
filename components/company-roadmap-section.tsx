@@ -38,7 +38,7 @@ export function CompanyRoadmapSection() {
     >
       <div className="company-roadmap-panel relative isolate mx-auto max-w-[1120px] overflow-hidden rounded-[28px] px-5 pt-14 pb-8 sm:px-10 md:pt-20 md:pb-10">
         <div className="relative z-10 mx-auto max-w-[720px] text-center">
-          <p className="company-roadmap-chapter inline-flex rounded-full px-4 py-1.5 text-[11px] font-medium tracking-[0.08em] uppercase">
+          <p className="company-roadmap-chapter inline-flex rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.08em] uppercase">
             The plan
           </p>
           <h2
@@ -67,7 +67,7 @@ export function CompanyRoadmapSection() {
         </div>
 
         <div className="company-roadmap-footer relative z-10 mt-16 border-t pt-6 md:mt-20">
-          <p className="company-roadmap-footer-label mb-6 text-center text-[11px] font-medium tracking-[0.12em] uppercase">
+          <p className="company-roadmap-footer-label mb-6 text-center text-xs font-medium tracking-[0.12em] uppercase">
             Plans for interviews at
           </p>
           <div className="roadmap-logo-viewport" aria-label="Roadmap companies">

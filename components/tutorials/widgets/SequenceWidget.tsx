@@ -118,9 +118,7 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
                 {toggle.label}: {on.has(toggle.id) ? "on" : "off"}
               </button>
               {toggle.description && (
-                <span className="text-muted-foreground mt-0.5 text-[11px]">
-                  {toggle.description}
-                </span>
+                <span className="text-muted-foreground mt-0.5 text-xs">{toggle.description}</span>
               )}
             </span>
           ))}
@@ -133,7 +131,7 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
 
       {stateRow && (
         <div className="border-border/70 bg-muted/20 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-1.5">
-          <span className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+          <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
             State
           </span>
           {Object.entries(stateRow).map(([key, value]) => (
@@ -264,7 +262,7 @@ function SequenceSvg({
                 stroke={stroke}
                 strokeOpacity="0.5"
               />
-              <text x={x1} y={y + 2} textAnchor="middle" className="fill-current text-[10px]">
+              <text x={x1} y={y + 2} textAnchor="middle" className="fill-current text-xs">
                 {truncate(step.label, 18)}
               </text>
             </g>
@@ -301,7 +299,7 @@ function SequenceSvg({
               y={y - 6}
               textAnchor="middle"
               stroke="none"
-              className="fill-current text-[10px]"
+              className="fill-current text-xs"
             >
               {truncate(step.label, 30)}
               {step.status !== "ok" ? ` (${step.status})` : ""}

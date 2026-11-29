@@ -99,7 +99,7 @@ function StepsBody({ spec }: { spec: StepsSpec }) {
             {frame.rows.map((row, r) => (
               <div key={r} className="flex items-center gap-1.5">
                 {row.label !== undefined && (
-                  <span className="text-muted-foreground w-24 shrink-0 truncate text-right text-[11px]">
+                  <span className="text-muted-foreground w-24 shrink-0 truncate text-right text-xs">
                     {row.label}
                   </span>
                 )}

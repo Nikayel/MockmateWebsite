@@ -237,7 +237,7 @@ export default function SessionDetailPage() {
                   <div className="mb-2 flex items-center gap-2">
                     <h1 className="text-foreground text-xl font-semibold">{session.topic}</h1>
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] tracking-wider uppercase ${difficultyColorClass(session.difficulty, "badgeOnLight")}`}
+                      className={`rounded px-2 py-0.5 text-xs tracking-wider uppercase ${difficultyColorClass(session.difficulty, "badgeOnLight")}`}
                     >
                       {session.difficulty}
                     </span>
@@ -277,7 +277,7 @@ export default function SessionDetailPage() {
                     >
                       {Math.round(session.performance_score)}%
                     </div>
-                    <div className="text-muted-foreground text-[10px] tracking-wider uppercase">
+                    <div className="text-muted-foreground text-xs tracking-wider uppercase">
                       {session.is_guided_lab ? "Workspace checks" : "Score"}
                     </div>
                   </div>

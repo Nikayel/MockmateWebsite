@@ -110,7 +110,7 @@ export function HowACaseLabWorks() {
                     : "border-[var(--wb-border)] bg-[var(--wb-card)]"
                 )}
               >
-                <span className="text-[11px] font-semibold tracking-[0.08em] text-[var(--wb-accent-strong)] uppercase">
+                <span className="text-xs font-semibold tracking-[0.08em] text-[var(--wb-accent-strong)] uppercase">
                   Step {index + 1}
                 </span>
                 <span className="text-[15px] font-semibold text-[var(--wb-text)]">

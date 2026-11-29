@@ -446,7 +446,7 @@ export function CodeConsole({
       >
         {/* Optional info banner (e.g. guided-lab reveal signpost) */}
         {notice && (
-          <div className="border-accent/30 bg-accent/10 text-foreground mb-1 flex items-start gap-2 rounded border p-2 text-[11px]">
+          <div className="border-accent/30 bg-accent/10 text-foreground mb-1 flex items-start gap-2 rounded border p-2 text-xs">
             <span aria-hidden="true">💡</span>
             <span className="break-words">{notice}</span>
           </div>
@@ -506,7 +506,7 @@ export function CodeConsole({
                   <div className="flex-1">
                     <div className="mb-1 font-semibold">{errorInfo.title}</div>
                     {errorInfo.hint && (
-                      <div className="mb-2 text-[11px] text-[var(--console-warning)] italic">
+                      <div className="mb-2 text-xs text-[var(--console-warning)] italic">
                         💡 {errorInfo.hint}
                       </div>
                     )}

@@ -218,7 +218,7 @@ function InputRow({
         </div>
       )}
       {lockedHint && (
-        <p className="text-muted-foreground text-[11px]">Adjust the control above first.</p>
+        <p className="text-muted-foreground text-xs">Adjust the control above first.</p>
       )}
     </div>
   )

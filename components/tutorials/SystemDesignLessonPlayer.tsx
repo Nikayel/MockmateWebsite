@@ -392,11 +392,11 @@ export function SystemDesignLessonPlayer({
                     {designPhase === "apply" && practiceUnlocked && (
                       <div className="border-border bg-muted/30 flex flex-col gap-2 rounded-xl border p-4">
                         <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+                          <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                             Optional
                           </span>
                           {practiceAnswered && (
-                            <span className="text-success text-[11px] font-medium">Answered</span>
+                            <span className="text-success text-xs font-medium">Answered</span>
                           )}
                         </div>
                         <p className="text-foreground text-sm font-semibold">Push harder</p>

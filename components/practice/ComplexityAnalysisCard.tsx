@@ -86,7 +86,7 @@ export function ComplexityAnalysisCard({
         {codeAnalyzed.confidence && (
           <span
             className={cn(
-              "ml-auto rounded-full px-2 py-0.5 text-[10px]",
+              "ml-auto rounded-full px-2 py-0.5 text-xs",
               codeAnalyzed.confidence === "high"
                 ? "bg-success/20 text-success"
                 : codeAnalyzed.confidence === "medium"
@@ -102,7 +102,7 @@ export function ComplexityAnalysisCard({
       {/* Approach Used */}
       {approachUsed && (
         <div className="bg-muted/50 mb-3 rounded-lg px-3 py-2">
-          <span className="text-muted-foreground text-[10px]">Your Approach</span>
+          <span className="text-muted-foreground text-xs">Your Approach</span>
           <p className="text-foreground text-sm font-medium">{approachUsed}</p>
         </div>
       )}
@@ -200,7 +200,7 @@ export function ComplexityAnalysisCard({
             <p className={cn("text-xs font-medium", isAccurate ? "text-success" : "text-warning")}>
               {isAccurate ? "Correct Analysis!" : "Complexity Mismatch"}
             </p>
-            {feedback && <p className="text-muted-foreground mt-1 text-[11px]">{feedback}</p>}
+            {feedback && <p className="text-muted-foreground mt-1 text-xs">{feedback}</p>}
           </div>
         </div>
       )}
@@ -209,7 +209,7 @@ export function ComplexityAnalysisCard({
       {!hasUserStated && (
         <div className="bg-muted/50 mb-3 flex items-start gap-2 rounded-lg p-3">
           <Info className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
-          <p className="text-muted-foreground text-[11px]">
+          <p className="text-muted-foreground text-xs">
             You didn't discuss complexity during the interview. In real interviews, always state
             your time and space complexity after coding.
           </p>
@@ -219,13 +219,10 @@ export function ComplexityAnalysisCard({
       {/* Detected Patterns */}
       {codeAnalyzed.detectedPatterns && codeAnalyzed.detectedPatterns.length > 0 && (
         <div className="mb-3">
-          <span className="text-muted-foreground text-[10px]">Detected Patterns</span>
+          <span className="text-muted-foreground text-xs">Detected Patterns</span>
           <div className="mt-1 flex flex-wrap gap-1">
             {codeAnalyzed.detectedPatterns.map((pattern, i) => (
-              <span
-                key={i}
-                className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-[10px]"
-              >
+              <span key={i} className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs">
                 {pattern}
               </span>
             ))}
@@ -267,7 +264,7 @@ export function ComplexityAnalysisCard({
                       )}
                     </div>
                   </div>
-                  <div className="mt-2 flex gap-4 text-[10px]">
+                  <div className="mt-2 flex gap-4 text-xs">
                     <span className="text-muted-foreground">
                       Time:{" "}
                       <span className="text-muted-foreground font-mono">
@@ -281,7 +278,7 @@ export function ComplexityAnalysisCard({
                       </span>
                     </span>
                   </div>
-                  <p className="text-muted-foreground mt-2 text-[10px]">{approach.tradeOff}</p>
+                  <p className="text-muted-foreground mt-2 text-xs">{approach.tradeOff}</p>
                 </div>
               ))}
             </div>

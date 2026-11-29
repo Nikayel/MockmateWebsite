@@ -466,7 +466,7 @@ export default function DashboardPage() {
                 </span>
               </div>
               <Progress value={usagePercentage} className="bg-muted mt-2 h-1" />
-              <p className="text-muted-foreground mt-1.5 text-[10px]">
+              <p className="text-muted-foreground mt-1.5 text-xs">
                 Resets{" "}
                 {usage?.periodEnd
                   ? new Date(usage.periodEnd).toLocaleDateString("en-US", {
@@ -524,7 +524,7 @@ export default function DashboardPage() {
                     <span className="text-destructive text-2xl font-light sm:text-3xl">
                       {reviewStats.overdueCount}
                     </span>
-                    <p className="text-muted-foreground mt-1.5 text-[10px]">
+                    <p className="text-muted-foreground mt-1.5 text-xs">
                       {reviewStats.overdueCount === 1 ? "Problem overdue" : "Problems overdue"}
                     </p>
                   </>
@@ -533,19 +533,19 @@ export default function DashboardPage() {
                     <span className="text-warning text-2xl font-light sm:text-3xl">
                       {reviewStats.totalDue}
                     </span>
-                    <p className="text-muted-foreground mt-1.5 text-[10px]">Due today</p>
+                    <p className="text-muted-foreground mt-1.5 text-xs">Due today</p>
                   </>
                 ) : reviewStats.daysUntilNext !== null ? (
                   <>
                     <span className="text-foreground text-2xl font-light sm:text-3xl">
                       {reviewStats.daysUntilNext}d
                     </span>
-                    <p className="text-muted-foreground mt-1.5 text-[10px]">Until next review</p>
+                    <p className="text-muted-foreground mt-1.5 text-xs">Until next review</p>
                   </>
                 ) : (
                   <>
                     <span className="text-success text-2xl font-light sm:text-3xl">—</span>
-                    <p className="text-muted-foreground mt-1.5 text-[10px]">No reviews scheduled</p>
+                    <p className="text-muted-foreground mt-1.5 text-xs">No reviews scheduled</p>
                   </>
                 )}
               </Link>
@@ -569,7 +569,7 @@ export default function DashboardPage() {
                   value={Math.min(((practice?.weeklyCount ?? 0) / effectiveWeeklyGoal) * 100, 100)}
                   className="bg-muted mt-2 h-1"
                 />
-                <p className="text-muted-foreground mt-1.5 text-[10px]">
+                <p className="text-muted-foreground mt-1.5 text-xs">
                   {sessionsExhausted
                     ? "Keep going free on /learn"
                     : "Mocks, retries & /learn lessons"}
@@ -601,14 +601,14 @@ export default function DashboardPage() {
                   >
                     {formatMetricScore(metricsData.recentAverage)}
                   </span>
-                  <p className="text-muted-foreground mt-1.5 text-[10px]">
+                  <p className="text-muted-foreground mt-1.5 text-xs">
                     Last {metricsData.recentAverageCount} completed interviews
                   </p>
                 </>
               ) : (
                 <>
                   <span className="text-muted-foreground text-2xl font-light sm:text-3xl">—</span>
-                  <p className="text-muted-foreground mt-1.5 text-[10px]">
+                  <p className="text-muted-foreground mt-1.5 text-xs">
                     {metricsError
                       ? "Couldn't load metrics"
                       : metricsData
@@ -737,7 +737,7 @@ export default function DashboardPage() {
                                 {session.topic}
                               </span>
                               <span
-                                className={`text-[10px] tracking-wider uppercase ${difficultyColorClass(session.difficulty, "textOnLight")}`}
+                                className={`text-xs tracking-wider uppercase ${difficultyColorClass(session.difficulty, "textOnLight")}`}
                               >
                                 {session.difficulty}
                               </span>
@@ -750,17 +750,17 @@ export default function DashboardPage() {
                                 })}
                               </span>
                               {isEvaluating && (
-                                <Badge className="border-0 bg-blue-500/10 px-1.5 py-0 text-[10px] text-blue-400">
+                                <Badge className="border-0 bg-blue-500/10 px-1.5 py-0 text-xs text-blue-400">
                                   Evaluating
                                 </Badge>
                               )}
                               {isFeedbackFailed && (
-                                <Badge className="bg-destructive/10 text-destructive border-0 px-1.5 py-0 text-[10px]">
+                                <Badge className="bg-destructive/10 text-destructive border-0 px-1.5 py-0 text-xs">
                                   Feedback failed
                                 </Badge>
                               )}
                               {isInProgress && (
-                                <Badge className="bg-warning/10 text-warning border-0 px-1.5 py-0 text-[10px]">
+                                <Badge className="bg-warning/10 text-warning border-0 px-1.5 py-0 text-xs">
                                   {isPausedAttempt(session) ? "Paused" : "In Progress"}
                                 </Badge>
                               )}

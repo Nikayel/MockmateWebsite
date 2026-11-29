@@ -93,7 +93,7 @@ export function NotificationBell() {
           <motion.span
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="bg-accent-strong text-accent-foreground absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
+            className="bg-accent-strong text-accent-foreground absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-xs font-bold"
           >
             {unreadCount > 9 ? "9+" : unreadCount}
           </motion.span>
@@ -206,7 +206,7 @@ export function NotificationBell() {
                               {notification.body}
                             </p>
                           </motion.div>
-                          <p className="text-muted-foreground/80 mt-1 text-[10px]">
+                          <p className="text-muted-foreground/80 mt-1 text-xs">
                             {formatTime(notification.createdAt)}
                           </p>
                         </div>

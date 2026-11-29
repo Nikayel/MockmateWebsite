@@ -21,7 +21,7 @@ export function AiPolicyBadge({ policy, className }: { policy: AiPolicy; classNa
   return (
     <span
       className={
-        "inline-flex w-fit shrink-0 items-center rounded-full border border-[var(--wb-border)] bg-[var(--wb-panel)] px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-[var(--wb-text-secondary)] uppercase" +
+        "inline-flex w-fit shrink-0 items-center rounded-full border border-[var(--wb-border)] bg-[var(--wb-panel)] px-2 py-0.5 text-xs font-semibold tracking-[0.04em] text-[var(--wb-text-secondary)] uppercase" +
         (className ? ` ${className}` : "")
       }
     >

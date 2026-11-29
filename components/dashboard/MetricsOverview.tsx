@@ -284,7 +284,7 @@ export function MetricsOverview({
             }
             className="h-2"
           />
-          <div className="text-muted-foreground mt-1 text-[10px]">
+          <div className="text-muted-foreground mt-1 text-xs">
             {showOverallScore
               ? "Final feedback across completed interviews; includes communication."
               : "Objective metrics: test pass rate, time efficiency, independence"}
@@ -319,7 +319,7 @@ export function MetricsOverview({
                         {metrics.mastery.mastered}
                       </span>
                     </div>
-                    <div className="text-muted-foreground flex items-center justify-center text-[10px]">
+                    <div className="text-muted-foreground flex items-center justify-center text-xs">
                       Mastered
                       <ScoreInfoTooltip type="mastered" iconClassName="h-2.5 w-2.5" asSpan />
                     </div>
@@ -382,7 +382,7 @@ export function MetricsOverview({
                     {metrics.mastery.reviewing}
                   </span>
                 </div>
-                <div className="text-muted-foreground flex items-center justify-center text-[10px]">
+                <div className="text-muted-foreground flex items-center justify-center text-xs">
                   Reviewing
                   <ScoreInfoTooltip type="reviewing" iconClassName="h-2.5 w-2.5" />
                 </div>
@@ -394,7 +394,7 @@ export function MetricsOverview({
                     {metrics.mastery.learning}
                   </span>
                 </div>
-                <div className="text-muted-foreground flex items-center justify-center text-[10px]">
+                <div className="text-muted-foreground flex items-center justify-center text-xs">
                   Learning
                   <ScoreInfoTooltip type="learning" iconClassName="h-2.5 w-2.5" />
                 </div>

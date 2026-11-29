@@ -122,13 +122,13 @@ export function FeatureMatrix({ courses }: { courses: CourseLessonCounts }) {
                     </th>
                     <th scope="col" className="w-[88px] pb-3 text-center align-bottom sm:w-[104px]">
                       <span className="text-foreground block text-xs font-semibold">Free</span>
-                      <span className="text-muted-foreground text-[11px]">
+                      <span className="text-muted-foreground text-xs">
                         {PRICING_CONFIG.free.priceDisplay}
                       </span>
                     </th>
                     <th scope="col" className="w-[88px] pb-3 text-center align-bottom sm:w-[104px]">
                       <span className="text-accent-strong block text-xs font-semibold">Pro</span>
-                      <span className="text-accent-strong text-[11px]">
+                      <span className="text-accent-strong text-xs">
                         {`from ${yearly.priceDisplay}/mo`}
                       </span>
                     </th>

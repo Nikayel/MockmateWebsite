@@ -798,7 +798,7 @@ export default function RoadmapPage() {
                           <Calendar className="h-3 w-3" />
                           <span>{daysRemaining} days remaining</span>
                           {isIntern && (
-                            <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
+                            <span className="rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
                               Intern Track
                             </span>
                           )}
@@ -1069,7 +1069,7 @@ export default function RoadmapPage() {
                             )}
                           >
                             <p className="truncate text-xs font-medium">{milestone.name}</p>
-                            <p className="text-muted-foreground mt-0.5 text-[10px]">
+                            <p className="text-muted-foreground mt-0.5 text-xs">
                               {new Date(milestone.targetDate).toLocaleDateString("en-US", {
                                 month: "short",
                                 day: "numeric",

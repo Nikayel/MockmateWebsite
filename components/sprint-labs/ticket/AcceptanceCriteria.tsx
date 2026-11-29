@@ -24,7 +24,7 @@ export function AcceptanceCriteria({ criteria }: AcceptanceCriteriaProps) {
         >
           <span
             aria-hidden
-            className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--wb-border)] text-[11px] font-medium text-[var(--wb-text-secondary)]"
+            className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--wb-border)] text-xs font-medium text-[var(--wb-text-secondary)]"
           >
             {index + 1}
           </span>

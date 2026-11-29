@@ -77,7 +77,7 @@ export function WidgetFrame({
       className={cn("border-border bg-card/40 my-4 overflow-hidden rounded-lg border", className)}
     >
       <div className="border-border bg-muted/30 flex items-center justify-between gap-3 border-b px-3 py-1.5">
-        <span className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+        <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {label}
         </span>
         {onReset && (
@@ -86,7 +86,7 @@ export function WidgetFrame({
             variant="ghost"
             size="sm"
             onClick={onReset}
-            className="text-muted-foreground hover:text-foreground h-6 gap-1 px-2 text-[11px]"
+            className="text-muted-foreground hover:text-foreground h-6 gap-1 px-2 text-xs"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset

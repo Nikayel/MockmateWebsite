@@ -213,7 +213,7 @@ function TimeStrategyBanner({
       {/* Weekly Milestones Preview */}
       <div className="mt-3 grid grid-cols-2 gap-2">
         {strategy.weeklyMilestones.slice(0, 4).map((milestone, i) => (
-          <div key={i} className="text-muted-foreground flex items-center gap-2 text-[10px]">
+          <div key={i} className="text-muted-foreground flex items-center gap-2 text-xs">
             <Calendar className="h-3 w-3 shrink-0" />
             <span className="truncate">{milestone}</span>
           </div>
@@ -490,15 +490,11 @@ function PatternRow({
               <span className="text-foreground truncate text-sm font-medium">
                 {PATTERN_NAMES[pattern.pattern] || pattern.pattern}
               </span>
-              <span
-                className={cn("rounded px-1.5 py-0.5 text-[10px] font-medium", levelBadge.color)}
-              >
+              <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", levelBadge.color)}>
                 {levelBadge.text}
               </span>
             </div>
-            <p className="text-muted-foreground mt-0.5 line-clamp-1 text-[10px]">
-              {pattern.reasoning}
-            </p>
+            <p className="text-muted-foreground mt-0.5 line-clamp-1 text-xs">{pattern.reasoning}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -524,18 +520,18 @@ function PatternRow({
             className="overflow-hidden"
           >
             <div className="border-border/50 mt-2 border-t pt-2">
-              <p className="text-muted-foreground mb-1 text-[10px] font-medium">
+              <p className="text-muted-foreground mb-1 text-xs font-medium">
                 Tips for {PATTERN_NAMES[pattern.pattern] || pattern.pattern}:
               </p>
               <ul className="space-y-0.5">
                 {pattern.tips.slice(0, 3).map((tip, i) => (
-                  <li key={i} className="text-muted-foreground flex items-start gap-1 text-[10px]">
+                  <li key={i} className="text-muted-foreground flex items-start gap-1 text-xs">
                     <Lightbulb className="text-warning mt-0.5 h-2.5 w-2.5 shrink-0" />
                     {tip}
                   </li>
                 ))}
               </ul>
-              <p className="text-muted-foreground mt-1 text-[10px]">
+              <p className="text-muted-foreground mt-1 text-xs">
                 Estimated: ~{pattern.estimatedHoursToLearn}h to{" "}
                 {pattern.userLevel === "unknown" ? "learn" : "master"}
               </p>
@@ -597,7 +593,7 @@ function PersonalizedTipsCard({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-foreground text-xs">{tip.tip}</p>
-                <p className="text-muted-foreground mt-0.5 text-[10px] italic">{tip.reason}</p>
+                <p className="text-muted-foreground mt-0.5 text-xs italic">{tip.reason}</p>
               </div>
             </div>
           )
@@ -676,7 +672,7 @@ function CompanyInsightsCard({
             </h4>
             <ul className="space-y-1">
               {insights.hiddenExpectations.map((expectation, i) => (
-                <li key={i} className="text-foreground flex items-start gap-2 text-[11px]">
+                <li key={i} className="text-foreground flex items-start gap-2 text-xs">
                   <span className="text-warning">!</span>
                   {expectation}
                 </li>
@@ -719,7 +715,7 @@ function CollapsibleCard({
           <Icon className={cn("h-4 w-4", iconColor)} />
           <span className="text-foreground text-sm font-medium">{title}</span>
           {badge && (
-            <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-[10px]">
+            <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-xs">
               {badge}
             </span>
           )}
@@ -755,7 +751,7 @@ function StatBox({ label, value, color }: { label: string; value: number; color?
   return (
     <div className="bg-muted/50 rounded-lg p-2 text-center">
       <div className={cn("text-lg font-bold", color || "text-foreground")}>{value}</div>
-      <div className="text-muted-foreground text-[10px]">{label}</div>
+      <div className="text-muted-foreground text-xs">{label}</div>
     </div>
   )
 }

@@ -24,7 +24,7 @@ export default async function LabsChooserPage() {
       <main className="bg-background text-foreground relative min-h-[100svh] overflow-hidden">
         <div className="relative mx-auto flex max-w-6xl flex-col gap-8 px-4 pt-24 pb-16 sm:px-6 sm:pt-32 lg:px-8">
           <header className="flex max-w-3xl flex-col gap-4">
-            <span className="text-accent-strong text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <span className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
               CodeSparring Labs <span className="text-muted-foreground mx-2">/</span> Coming soon
             </span>
             <h1 className="font-heading text-foreground text-4xl leading-[1.08] font-semibold tracking-[-0.03em] sm:text-5xl">

@@ -14,7 +14,7 @@ export function DifficultyBadge({ difficulty, small = false }: DifficultyBadgePr
     <span
       className={cn(
         "rounded-full font-medium",
-        small ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs",
+        small ? "px-1.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs",
         difficulty === "easy" && "bg-success/10 text-success",
         difficulty === "medium" && "bg-warning/10 text-warning",
         difficulty === "hard" && "bg-destructive/10 text-destructive"

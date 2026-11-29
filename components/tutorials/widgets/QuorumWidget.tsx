@@ -142,7 +142,7 @@ function QuorumBody({ spec }: { spec: QuorumSpec }) {
               <span
                 key={i}
                 className={cn(
-                  "flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-semibold",
+                  "flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold",
                   i < n - killed
                     ? "border-success/60 bg-success/10 text-success"
                     : "border-border text-muted-foreground bg-transparent line-through"

@@ -150,31 +150,19 @@ export function EvidenceList({ loading, error, rows }: EvidenceListProps) {
           </caption>
           <thead>
             <tr className="text-muted-foreground text-left">
-              <th
-                scope="col"
-                className="pr-3 pb-1 text-[11px] font-medium tracking-wider uppercase"
-              >
+              <th scope="col" className="pr-3 pb-1 text-xs font-medium tracking-wider uppercase">
                 Date
               </th>
-              <th
-                scope="col"
-                className="pr-3 pb-1 text-[11px] font-medium tracking-wider uppercase"
-              >
+              <th scope="col" className="pr-3 pb-1 text-xs font-medium tracking-wider uppercase">
                 Score
               </th>
-              <th
-                scope="col"
-                className="pr-3 pb-1 text-[11px] font-medium tracking-wider uppercase"
-              >
+              <th scope="col" className="pr-3 pb-1 text-xs font-medium tracking-wider uppercase">
                 Predicted
               </th>
-              <th
-                scope="col"
-                className="pr-3 pb-1 text-[11px] font-medium tracking-wider uppercase"
-              >
+              <th scope="col" className="pr-3 pb-1 text-xs font-medium tracking-wider uppercase">
                 Outcome
               </th>
-              <th scope="col" className="pb-1 text-[11px] font-medium tracking-wider uppercase">
+              <th scope="col" className="pb-1 text-xs font-medium tracking-wider uppercase">
                 Interval
               </th>
             </tr>

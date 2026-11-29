@@ -87,7 +87,7 @@ export function AgentKnowledgePanel({
                     aria-label={muted ? "Unmute this entry" : "Mute this entry"}
                     onClick={() => onToggleMute(directive.id, !muted)}
                     className={cn(
-                      "shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap",
+                      "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap",
                       muted
                         ? "border-[var(--wb-border)] text-[var(--wb-faint)]"
                         : "border-[var(--wb-accent)] text-[var(--wb-accent-strong)]"
@@ -101,7 +101,7 @@ export function AgentKnowledgePanel({
           </ul>
         )}
 
-        <p className="text-[11px] leading-snug text-[var(--wb-faint)]">
+        <p className="text-xs leading-snug text-[var(--wb-faint)]">
           Muting is not recorded, not penalized, and not shown to the agent.
         </p>
       </DialogContent>

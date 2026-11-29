@@ -276,7 +276,7 @@ function ReplicaPanel({
   if (kind === "set" && state.elements.length) value = state.elements.join(", ")
   return (
     <div className="border-border/70 bg-muted/20 rounded-md border px-3 py-2">
-      <p className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+      <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
         Replica {side}
       </p>
       <p className="text-foreground mt-0.5 font-mono text-sm tabular-nums">{value}</p>

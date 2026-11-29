@@ -127,7 +127,7 @@ export function CompanyInterviewGuide({
           </div>
           <div className="text-left">
             <h3 className="text-foreground text-sm font-semibold">{company.name} Guide</h3>
-            <p className="text-muted-foreground text-[10px]">Interview prep & tips</p>
+            <p className="text-muted-foreground text-xs">Interview prep & tips</p>
           </div>
         </div>
         {isExpanded ? (
@@ -148,13 +148,13 @@ export function CompanyInterviewGuide({
           >
             {/* Quick actions */}
             <div className="border-border/50 flex justify-end gap-2 border-b px-3 py-2">
-              <button onClick={expandAll} className="text-primary text-[10px] hover:underline">
+              <button onClick={expandAll} className="text-primary text-xs hover:underline">
                 Expand All
               </button>
-              <span className="text-muted-foreground text-[10px]">|</span>
+              <span className="text-muted-foreground text-xs">|</span>
               <button
                 onClick={collapseAll}
-                className="text-muted-foreground hover:text-foreground text-[10px]"
+                className="text-muted-foreground hover:text-foreground text-xs"
               >
                 Collapse All
               </button>
@@ -193,7 +193,7 @@ export function CompanyInterviewGuide({
                 </div>
 
                 <div className="space-y-1.5">
-                  <h4 className="text-muted-foreground flex items-center gap-1 text-[10px] font-medium tracking-wide uppercase">
+                  <h4 className="text-muted-foreground flex items-center gap-1 text-xs font-medium tracking-wide uppercase">
                     <Lightbulb className="text-warning h-3 w-3" />
                     Unique Traits
                   </h4>
@@ -201,7 +201,7 @@ export function CompanyInterviewGuide({
                     {company.interviewStyle.uniqueTraits.slice(0, 3).map((trait, i) => (
                       <li
                         key={i}
-                        className="text-muted-foreground flex items-start gap-1.5 text-[11px]"
+                        className="text-muted-foreground flex items-start gap-1.5 text-xs"
                       >
                         <CheckCircle className="text-success mt-0.5 h-3 w-3 shrink-0" />
                         {trait}
@@ -213,7 +213,7 @@ export function CompanyInterviewGuide({
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 text-[10px] font-medium",
+                      "rounded px-1.5 py-0.5 text-xs font-medium",
                       company.interviewStyle.allowsPseudocode
                         ? "bg-success/10 text-success"
                         : "bg-warning/10 text-warning"
@@ -225,7 +225,7 @@ export function CompanyInterviewGuide({
                   </span>
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 text-[10px] font-medium",
+                      "rounded px-1.5 py-0.5 text-xs font-medium",
                       company.interviewStyle.providesHints
                         ? "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400"
                         : "bg-muted text-muted-foreground"
@@ -244,7 +244,7 @@ export function CompanyInterviewGuide({
                 onToggle={() => toggleSection("process")}
                 badge={`${company.interviewProcess.totalRounds} rounds`}
               >
-                <div className="text-muted-foreground mb-2 flex items-center gap-1 text-[10px]">
+                <div className="text-muted-foreground mb-2 flex items-center gap-1 text-xs">
                   <Clock className="h-3 w-3" />
                   Timeline: {company.interviewProcess.timeline}
                 </div>
@@ -253,16 +253,14 @@ export function CompanyInterviewGuide({
                   {company.interviewProcess.rounds.map((round, i) => (
                     <div key={i} className="bg-muted/50 flex items-start gap-2 rounded-md p-2">
                       <div className="bg-primary/10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
-                        <span className="text-primary text-[10px] font-semibold">{i + 1}</span>
+                        <span className="text-primary text-xs font-semibold">{i + 1}</span>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-foreground text-[11px] font-medium capitalize">
+                          <span className="text-foreground text-xs font-medium capitalize">
                             {round.type.replace("_", " ")}
                           </span>
-                          <span className="text-muted-foreground text-[10px]">
-                            ({round.duration}m)
-                          </span>
+                          <span className="text-muted-foreground text-xs">({round.duration}m)</span>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-0.5">
                           {round.focusAreas.slice(0, 3).map((area, j) => (
@@ -295,14 +293,14 @@ export function CompanyInterviewGuide({
                       className="border-warning/50 bg-warning/10 flex items-start gap-1.5 rounded-md border p-1.5"
                     >
                       <AlertCircle className="text-warning mt-0.5 h-3 w-3 shrink-0" />
-                      <p className="text-foreground text-[10px] leading-snug">{tip}</p>
+                      <p className="text-foreground text-xs leading-snug">{tip}</p>
                     </div>
                   ))}
                 </div>
 
                 {/* Difficulty distribution */}
                 <div className="bg-muted/50 mt-2 rounded-md p-2">
-                  <h4 className="text-muted-foreground mb-1.5 text-[10px] font-medium">
+                  <h4 className="text-muted-foreground mb-1.5 text-xs font-medium">
                     Difficulty Distribution
                   </h4>
                   <div className="flex items-center gap-1.5">
@@ -373,7 +371,7 @@ export function CompanyInterviewGuide({
                     {/* Intern-specific badge */}
                     <div className="mb-3 flex items-center gap-2 rounded-lg border border-blue-500/20 bg-gradient-to-r from-blue-500/10 to-purple-500/10 p-2">
                       <Star className="h-4 w-4 text-blue-500" />
-                      <p className="text-foreground text-[11px] font-medium">
+                      <p className="text-foreground text-xs font-medium">
                         Tailored tips for {company.name} internship interviews
                       </p>
                     </div>
@@ -386,19 +384,19 @@ export function CompanyInterviewGuide({
                           className="flex items-start gap-1.5 rounded-md border border-blue-200/50 bg-blue-50 p-2 dark:border-blue-800/30 dark:bg-blue-900/10"
                         >
                           <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-500" />
-                          <p className="text-foreground text-[11px] leading-snug">{tip}</p>
+                          <p className="text-foreground text-xs leading-snug">{tip}</p>
                         </div>
                       ))}
                     </div>
 
                     {/* Intern interview structure */}
                     <div className="bg-muted/50 mt-3 rounded-md p-2">
-                      <h4 className="text-muted-foreground mb-1.5 flex items-center gap-1 text-[10px] font-medium">
+                      <h4 className="text-muted-foreground mb-1.5 flex items-center gap-1 text-xs font-medium">
                         <Users className="h-3 w-3" />
                         Typical Intern Interview Structure
                       </h4>
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-[10px]">
+                        <div className="flex items-center gap-2 text-xs">
                           <span className="bg-primary/10 text-primary flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold">
                             1
                           </span>
@@ -406,7 +404,7 @@ export function CompanyInterviewGuide({
                             Recruiter Screen (15-30 min)
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-[10px]">
+                        <div className="flex items-center gap-2 text-xs">
                           <span className="bg-primary/10 text-primary flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold">
                             2
                           </span>
@@ -414,7 +412,7 @@ export function CompanyInterviewGuide({
                             Coding Interview(s) (45-60 min each)
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-[10px]">
+                        <div className="flex items-center gap-2 text-xs">
                           <span className="bg-primary/10 text-primary flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold">
                             3
                           </span>
@@ -460,7 +458,7 @@ function CollapsibleSection({
           <Icon className="text-primary h-3.5 w-3.5" />
           <span className="text-foreground text-xs font-medium">{title}</span>
           {badge && (
-            <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-[10px]">
+            <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-xs">
               {badge}
             </span>
           )}
@@ -499,7 +497,7 @@ function StatCard({
 }) {
   return (
     <div className="bg-muted/50 rounded-md p-2 text-center">
-      <p className="text-muted-foreground text-[10px]">{label}</p>
+      <p className="text-muted-foreground text-xs">{label}</p>
       <p className="text-foreground text-sm font-semibold capitalize">{value}</p>
       <p className="text-muted-foreground text-[9px]">{description}</p>
     </div>
@@ -509,7 +507,7 @@ function StatCard({
 function CompensationCard({ level, range }: { level: string; range: string }) {
   return (
     <div className="border-success/30 rounded-md border bg-gradient-to-br from-green-50 to-emerald-50 p-2.5 dark:from-green-900/20 dark:to-emerald-900/20">
-      <p className="text-muted-foreground text-[10px]">{level}</p>
+      <p className="text-muted-foreground text-xs">{level}</p>
       <p className="text-success mt-0.5 text-sm font-bold">{range}</p>
     </div>
   )

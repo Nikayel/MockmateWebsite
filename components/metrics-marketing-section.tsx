@@ -129,7 +129,7 @@ export function MetricsMarketingSection() {
                 </div>
               ))}
             </div>
-            <p className="text-muted-foreground/60 mt-3 text-[11px]">
+            <p className="text-muted-foreground/60 mt-3 text-xs">
               Bar = you · tick = FAANG average
             </p>
           </BentoCell>

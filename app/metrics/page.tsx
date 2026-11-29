@@ -200,7 +200,7 @@ function ScoreRing({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-foreground text-2xl font-bold">{formatMetricScore(score)}</span>
-        <span className="text-muted-foreground text-[10px] tracking-wider uppercase">{label}</span>
+        <span className="text-muted-foreground text-xs tracking-wider uppercase">{label}</span>
       </div>
     </div>
   )
@@ -606,7 +606,7 @@ export default function MetricsPage() {
                                   {(session.pattern || "unknown").replace(/-/g, " ")}
                                 </span>
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] tracking-wider uppercase ${session.difficulty === "easy" ? "text-success" : ""} ${session.difficulty === "medium" ? "text-warning" : ""} ${session.difficulty === "hard" ? "text-destructive" : ""} `}
+                                  className={`rounded px-1.5 py-0.5 text-xs tracking-wider uppercase ${session.difficulty === "easy" ? "text-success" : ""} ${session.difficulty === "medium" ? "text-warning" : ""} ${session.difficulty === "hard" ? "text-destructive" : ""} `}
                                 >
                                   {session.difficulty}
                                 </span>

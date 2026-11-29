@@ -397,7 +397,7 @@ export function ComparisonSection() {
                         </span>
                         <span
                           className={cn(
-                            "text-[11px]",
+                            "text-xs",
                             column.highlight ? "text-accent-strong" : "text-muted-foreground"
                           )}
                         >

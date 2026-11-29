@@ -35,7 +35,7 @@ export function RoadmapHeader({ roadmap }: RoadmapHeaderProps) {
             <h1 className="text-foreground truncate text-sm font-bold">{roadmap.companyName}</h1>
             <StatusBadge isOnTrack={roadmap.isOnTrack} daysAhead={roadmap.daysAhead} />
           </div>
-          <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-[10px]">
+          <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs">
             <Calendar className="h-2.5 w-2.5" />
             {interviewDate.toLocaleDateString("en-US", {
               weekday: "short",
@@ -110,7 +110,7 @@ export function RoadmapHeader({ roadmap }: RoadmapHeaderProps) {
 function StatusBadge({ isOnTrack, daysAhead }: { isOnTrack: boolean; daysAhead: number }) {
   if (daysAhead > 2) {
     return (
-      <span className="bg-success/10 text-success inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+      <span className="bg-success/10 text-success inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium">
         <TrendingUp className="h-2.5 w-2.5" />+{daysAhead}d
       </span>
     )
@@ -118,7 +118,7 @@ function StatusBadge({ isOnTrack, daysAhead }: { isOnTrack: boolean; daysAhead: 
 
   if (daysAhead < -2) {
     return (
-      <span className="bg-destructive/10 text-destructive inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+      <span className="bg-destructive/10 text-destructive inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium">
         <TrendingDown className="h-2.5 w-2.5" />
         {daysAhead}d
       </span>
@@ -126,7 +126,7 @@ function StatusBadge({ isOnTrack, daysAhead }: { isOnTrack: boolean; daysAhead: 
   }
 
   return (
-    <span className="bg-primary/10 text-primary inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+    <span className="bg-primary/10 text-primary inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium">
       <Minus className="h-2.5 w-2.5" />
       On track
     </span>

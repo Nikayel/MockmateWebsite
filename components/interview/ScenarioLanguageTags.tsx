@@ -22,16 +22,14 @@ export function ScenarioLanguageTags({
       {visibleLanguages.map((language) => (
         <span
           key={language}
-          className="border-border bg-muted/70 text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium"
+          className="border-border bg-muted/70 text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium"
         >
           {!compact && <Code2 className="h-3 w-3" aria-hidden="true" />}
           {SCENARIO_LANGUAGE_LABELS[language]}
         </span>
       ))}
       {compact && languages.length > 1 && (
-        <span className="text-muted-foreground text-[10px] font-medium">
-          +{languages.length - 1}
-        </span>
+        <span className="text-muted-foreground text-xs font-medium">+{languages.length - 1}</span>
       )}
     </span>
   )

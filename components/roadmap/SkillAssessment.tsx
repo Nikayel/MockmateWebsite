@@ -280,13 +280,13 @@ function ExperienceStep({
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold">{option.title}</h3>
                     {"badge" in option && option.badge && (
-                      <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+                      <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-xs font-medium">
                         {option.badge}
                       </span>
                     )}
                   </div>
                   <p className="text-muted-foreground text-xs">{option.description}</p>
-                  <p className="text-muted-foreground/70 mt-0.5 text-[10px]">{option.detail}</p>
+                  <p className="text-muted-foreground/70 mt-0.5 text-xs">{option.detail}</p>
                 </div>
               </div>
             </button>
@@ -356,7 +356,7 @@ function TrackStep({
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-semibold">{option.title}</h3>
                   <p className="text-muted-foreground text-xs">{option.description}</p>
-                  <p className="text-muted-foreground/70 mt-0.5 text-[10px]">{option.detail}</p>
+                  <p className="text-muted-foreground/70 mt-0.5 text-xs">{option.detail}</p>
                 </div>
               </div>
             </button>
@@ -462,13 +462,13 @@ function FocusStep({
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold">{option.title}</h3>
                     {option.badge && (
-                      <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+                      <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-xs font-medium">
                         {option.badge}
                       </span>
                     )}
                   </div>
                   <p className="text-muted-foreground text-xs">{option.description}</p>
-                  <p className="text-muted-foreground/70 mt-0.5 text-[10px]">{option.detail}</p>
+                  <p className="text-muted-foreground/70 mt-0.5 text-xs">{option.detail}</p>
                 </div>
               </div>
             </button>

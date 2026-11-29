@@ -46,7 +46,7 @@ function slugify(value: string): string {
     .replace(/(^-|-$)/g, "")
 }
 
-const HEADING_CLASS = "text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+const HEADING_CLASS = "text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
 
 export function ObjectiveList({
   objectives,

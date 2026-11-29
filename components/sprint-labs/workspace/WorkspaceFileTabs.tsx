@@ -48,7 +48,7 @@ export function WorkspaceFileTabs({
     <div className={cn("flex flex-col gap-3", className)}>
       {groups.map(({ group, files: groupFiles }) => (
         <div key={group} className="flex flex-col gap-1">
-          <span className="text-[10px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+          <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
             {group}
           </span>
           <div className="flex flex-col gap-0.5" role="tablist" aria-label={`${group} files`}>

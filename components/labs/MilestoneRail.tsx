@@ -69,7 +69,7 @@ export function MilestoneRail({ className }: { className?: string }) {
       className={cn("flex flex-col gap-3", className)}
     >
       <div className="flex flex-col gap-2">
-        <span className="text-[10px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+        <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
           Milestones
         </span>
         <div className="flex flex-col gap-1.5">
@@ -84,7 +84,7 @@ export function MilestoneRail({ className }: { className?: string }) {
               aria-valuemax={progress.total}
             />
           </div>
-          <span className="text-[11px] text-[var(--wb-faint)]">
+          <span className="text-xs text-[var(--wb-faint)]">
             {progress.completed} of {progress.total} complete
           </span>
         </div>
@@ -139,13 +139,13 @@ export function MilestoneRail({ className }: { className?: string }) {
                     </span>
                     {/* P3: the "why" line. For the next milestone, frame it as
                         what you'll do. */}
-                    <span className="text-[11px] leading-[1.4] text-[var(--wb-faint)]">
+                    <span className="text-xs leading-[1.4] text-[var(--wb-faint)]">
                       {isNext ? `Next: ${m.purpose}` : m.purpose}
                     </span>
                     {/* PF-09: name the real interview round, on the active row
                         only, so the rail stays calm. */}
                     {isCurrent && m.mapsToRound && (
-                      <span className="mt-0.5 text-[10px] font-medium text-[var(--wb-accent-strong)]">
+                      <span className="mt-0.5 text-xs font-medium text-[var(--wb-accent-strong)]">
                         {m.mapsToRound}
                       </span>
                     )}

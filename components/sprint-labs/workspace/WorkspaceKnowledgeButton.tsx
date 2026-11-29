@@ -19,7 +19,7 @@ export function WorkspaceKnowledgeButton({ onClick }: WorkspaceKnowledgeButtonPr
     <button
       type="button"
       onClick={onClick}
-      className="rounded-md px-2 py-1 text-[11px] font-medium text-[var(--wb-muted)] hover:text-[var(--wb-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
+      className="rounded-md px-2 py-1 text-xs font-medium text-[var(--wb-muted)] hover:text-[var(--wb-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
     >
       What the agent knows
     </button>

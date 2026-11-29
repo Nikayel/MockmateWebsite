@@ -25,7 +25,7 @@ export function GuidedInstruction({ body, aiRestraint }: { body: string; aiRestr
     <div className="border-accent/30 bg-accent/5 rounded-lg border p-3">
       <MarkdownRenderer content={body} className="text-foreground text-xs leading-relaxed" />
       {aiRestraint && (
-        <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-[11px] italic">
+        <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs italic">
           <Lightbulb className="h-3 w-3 shrink-0" aria-hidden="true" />
           Deliberate slow-down: try to find this yourself before asking the debugging partner.
         </p>

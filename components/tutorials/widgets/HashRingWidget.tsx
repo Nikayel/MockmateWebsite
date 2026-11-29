@@ -255,9 +255,7 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
                   consistent-hash ring
                 </button>
                 {unlocked < 2 && (
-                  <span className="text-muted-foreground text-[11px]">
-                    Add or remove a node first.
-                  </span>
+                  <span className="text-muted-foreground text-xs">Add or remove a node first.</span>
                 )}
               </div>
 
@@ -290,10 +288,10 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
                   {vnodesOn ? `on (${spec.vnodeFactor} per node)` : "off"}
                 </button>
                 {mode !== "ring" && unlocked >= 3 && (
-                  <span className="text-muted-foreground text-[11px]">Ring mode only.</span>
+                  <span className="text-muted-foreground text-xs">Ring mode only.</span>
                 )}
                 {unlocked < 3 && (
-                  <span className="text-muted-foreground text-[11px]">
+                  <span className="text-muted-foreground text-xs">
                     Try both assignment modes first.
                   </span>
                 )}
@@ -377,7 +375,7 @@ function RingSvg({
                 y={C + Math.sin(a) * (R + 26)}
                 textAnchor="middle"
                 dominantBaseline="central"
-                className="fill-current text-[11px] font-semibold"
+                className="fill-current text-xs font-semibold"
               >
                 {point.node}
               </text>
@@ -391,7 +389,7 @@ function RingSvg({
           y={C}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-current text-[11px] opacity-60"
+          className="fill-current text-xs opacity-60"
         >
           owner = hash(key) mod {nodes.length}
         </text>

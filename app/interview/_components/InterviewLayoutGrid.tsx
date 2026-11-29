@@ -264,7 +264,7 @@ export function InterviewLayoutGrid({
                 className="bg-card border-border text-muted-foreground hover:border-accent/50 hover:text-accent-strong absolute top-3 left-0 z-20 hidden flex-col items-center gap-2 rounded-r-md border border-l-0 py-3 pr-1 pl-0.5 transition-colors lg:flex"
               >
                 <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-                <span className="text-[10px] font-semibold tracking-widest [writing-mode:vertical-rl]">
+                <span className="text-xs font-semibold tracking-widest [writing-mode:vertical-rl]">
                   PROBLEM
                 </span>
               </button>
@@ -278,7 +278,7 @@ export function InterviewLayoutGrid({
                 className="bg-card border-border text-muted-foreground hover:border-accent/50 hover:text-accent-strong absolute top-3 right-0 z-20 hidden flex-col items-center gap-2 rounded-l-md border border-r-0 py-3 pr-0.5 pl-1 transition-colors lg:flex"
               >
                 <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
-                <span className="text-[10px] font-semibold tracking-widest [writing-mode:vertical-rl]">
+                <span className="text-xs font-semibold tracking-widest [writing-mode:vertical-rl]">
                   SABLE
                 </span>
               </button>

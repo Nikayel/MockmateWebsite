@@ -52,7 +52,7 @@ export function DebuggingFormatNavigation({
             {count}
           </span>
           {href === GUIDED_LABS_PATH && (
-            <span className="border-border text-muted-foreground rounded border px-1 text-[10px] leading-4">
+            <span className="border-border text-muted-foreground rounded border px-1 text-xs leading-4">
               Beta
             </span>
           )}

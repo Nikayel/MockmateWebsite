@@ -139,7 +139,7 @@ export function KnowledgeSummary({ model, now = Date.now() }: KnowledgeSummaryPr
           {hasEstimates && (
             <dl className="border-border mt-5 grid max-w-sm grid-cols-3 gap-4 border-t pt-4">
               <div>
-                <dt className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+                <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                   Tracked
                 </dt>
                 <dd className="text-foreground mt-0.5 text-xl font-semibold tabular-nums">
@@ -147,7 +147,7 @@ export function KnowledgeSummary({ model, now = Date.now() }: KnowledgeSummaryPr
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+                <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                   Reviews
                 </dt>
                 <dd className="text-foreground mt-0.5 text-xl font-semibold tabular-nums">
@@ -155,7 +155,7 @@ export function KnowledgeSummary({ model, now = Date.now() }: KnowledgeSummaryPr
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+                <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                   Slipping
                 </dt>
                 <dd

@@ -46,7 +46,7 @@ export function ReviewThread({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+      <h2 className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
         Review ({comments.length} comment{comments.length === 1 ? "" : "s"})
       </h2>
 

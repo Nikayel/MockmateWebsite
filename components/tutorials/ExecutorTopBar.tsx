@@ -49,7 +49,7 @@ export function ExecutorTopBar() {
         </span>
       </nav>
 
-      <span className="border-border text-muted-foreground ml-2 rounded-full border px-2 py-0.5 font-mono text-[11px] whitespace-nowrap">
+      <span className="border-border text-muted-foreground ml-2 rounded-full border px-2 py-0.5 font-mono text-xs whitespace-nowrap">
         Python 3.12
       </span>
 

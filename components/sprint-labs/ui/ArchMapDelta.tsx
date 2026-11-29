@@ -49,7 +49,7 @@ export function ArchMapDelta({ delta, sprintNumber }: ArchMapDeltaProps) {
     <dl className="flex flex-col gap-3">
       {sections.map((section) => (
         <div key={section.label}>
-          <dt className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+          <dt className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
             {section.label}
           </dt>
           <dd>

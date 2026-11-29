@@ -105,7 +105,7 @@ export function TicketView({ workbookId, ticket, status, escapedCount }: TicketV
               {ticket.labels.map((label) => (
                 <span
                   key={label}
-                  className="rounded-full border border-[var(--wb-border)] px-2 py-0.5 text-[11px] text-[var(--wb-text-secondary)]"
+                  className="rounded-full border border-[var(--wb-border)] px-2 py-0.5 text-xs text-[var(--wb-text-secondary)]"
                 >
                   {label}
                 </span>
@@ -124,7 +124,7 @@ export function TicketView({ workbookId, ticket, status, escapedCount }: TicketV
         <section aria-labelledby="ticket-acceptance-heading" className="flex flex-col gap-3">
           <h2
             id="ticket-acceptance-heading"
-            className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+            className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
           >
             Acceptance criteria
           </h2>
@@ -134,7 +134,7 @@ export function TicketView({ workbookId, ticket, status, escapedCount }: TicketV
         <section aria-labelledby="ticket-linked-heading" className="flex flex-col gap-3">
           <h2
             id="ticket-linked-heading"
-            className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+            className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
           >
             Linked
           </h2>
@@ -163,14 +163,14 @@ export function TicketView({ workbookId, ticket, status, escapedCount }: TicketV
 
       <aside className="flex flex-col gap-5 lg:col-start-2 lg:row-start-1">
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+          <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
             Points
           </span>
           <span className="text-lg font-semibold text-[var(--wb-text)]">{ticket.points}</span>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+          <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
             Policy
           </span>
           <AiPolicyBadge policy={ticket.aiPolicy} />
@@ -184,14 +184,14 @@ export function TicketView({ workbookId, ticket, status, escapedCount }: TicketV
               density="chip"
               objectives={objectives}
             />
-            <p className="text-[11px] text-[var(--wb-faint)]">
+            <p className="text-xs text-[var(--wb-faint)]">
               These are what this ticket is measuring.
             </p>
           </div>
         )}
 
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+          <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
             Adversary
           </span>
           <span className="text-sm text-[var(--wb-text)]">

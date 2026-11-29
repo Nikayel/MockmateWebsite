@@ -84,7 +84,7 @@ export function CaseLabIntro({
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="text-foreground text-sm font-medium">{milestone.title}</span>
                   {milestone.mapsToRound && (
-                    <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 text-[10px] font-medium">
+                    <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium">
                       {milestone.mapsToRound}
                     </span>
                   )}

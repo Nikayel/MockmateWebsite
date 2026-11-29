@@ -73,7 +73,7 @@ export function InterviewTrackCards({
                 {track.loop.map((phase) => (
                   <span
                     key={phase}
-                    className="border-accent/30 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                    className="border-accent/30 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-xs font-medium"
                   >
                     {phase}
                   </span>

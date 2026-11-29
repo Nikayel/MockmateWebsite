@@ -114,13 +114,13 @@ export const FeedbackSections = memo(function FeedbackSections({
             <MessageSquareOff className="h-4 w-4" />
             <span className="text-xs font-medium">Silent Solution Detected</span>
           </div>
-          <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
+          <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
             You solved the problem but didn&apos;t explain your approach. In real FAANG interviews,
             <span className="text-warning font-medium"> communication is required</span> —
             interviewers want to understand your thought process. Your Communication score was
             capped, limiting your overall grade.
           </p>
-          <p className="text-muted-foreground mt-2 text-[10px]">
+          <p className="text-muted-foreground mt-2 text-xs">
             💡 Tip: Talk through your approach before coding. Discuss trade-offs and complexity as
             you go.
           </p>
@@ -135,7 +135,7 @@ export const FeedbackSections = memo(function FeedbackSections({
               AI Copying Detected ({aiOverlapPercentage}% overlap)
             </span>
           </div>
-          <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
+          <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
             Your solution closely matches AI Partner suggestions. In real interviews,
             <span className="font-medium text-orange-400">
               {" "}
@@ -143,7 +143,7 @@ export const FeedbackSections = memo(function FeedbackSections({
             </span>
             , not copy them directly. Your Understanding score was reduced.
           </p>
-          <p className="text-muted-foreground mt-2 text-[10px]">
+          <p className="text-muted-foreground mt-2 text-xs">
             💡 Tip: Use AI as a collaborator, not a solution provider. Ask questions and build
             understanding.
           </p>
@@ -171,7 +171,7 @@ export const FeedbackSections = memo(function FeedbackSections({
               {masteryScore}%
             </span>
           </div>
-          <p className="text-muted-foreground mt-2 text-[10px]">
+          <p className="text-muted-foreground mt-2 text-xs">
             {masteryScore >= 80
               ? "Great! This problem won't repeat often in your practice queue."
               : masteryScore >= 60
@@ -256,7 +256,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                             sideOffset={5}
                           >
                             <FormattedText>{item}</FormattedText>
-                            <p className="text-muted-foreground mt-2 text-[10px]">
+                            <p className="text-muted-foreground mt-2 text-xs">
                               Click to expand inline
                             </p>
                           </TooltipContent>
@@ -336,7 +336,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                             sideOffset={5}
                           >
                             <FormattedText>{item}</FormattedText>
-                            <p className="text-muted-foreground mt-2 text-[10px]">
+                            <p className="text-muted-foreground mt-2 text-xs">
                               Click to expand inline
                             </p>
                           </TooltipContent>
@@ -368,14 +368,14 @@ export const FeedbackSections = memo(function FeedbackSections({
               </div>
               <div className="text-left">
                 <h3 className="text-foreground text-sm font-medium">Learning Opportunities</h3>
-                <p className="text-muted-foreground text-[10px]">
+                <p className="text-muted-foreground text-xs">
                   {sections.whatYouMissed.length} insight
                   {sections.whatYouMissed.length > 1 ? "s" : ""} from your session
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-violet-500/10 px-2.5 py-1 text-[10px] font-medium text-violet-400">
+              <span className="rounded-full bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-400">
                 Review
               </span>
               {showWhatYouMissed ? (
@@ -388,7 +388,7 @@ export const FeedbackSections = memo(function FeedbackSections({
 
           {showWhatYouMissed && (
             <div className="border-border/50 border-t p-4">
-              <p className="text-muted-foreground mb-4 text-[11px] leading-relaxed">
+              <p className="text-muted-foreground mb-4 text-xs leading-relaxed">
                 These are areas the interviewer noticed but didn&apos;t mention during the session.
                 Understanding these will help you improve for future interviews.
               </p>
@@ -396,7 +396,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                 {sections.whatYouMissed.slice(0, 5).map((item, i) => (
                   <div key={i} className="border-border/50 bg-muted/30 rounded-lg border p-3">
                     <div className="flex items-start gap-3">
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-[10px] font-medium text-violet-400">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-xs font-medium text-violet-400">
                         {i + 1}
                       </div>
                       <div className="text-muted-foreground flex-1 text-xs leading-relaxed">
@@ -406,7 +406,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                   </div>
                 ))}
               </div>
-              <p className="text-muted-foreground mt-4 text-[10px]">
+              <p className="text-muted-foreground mt-4 text-xs">
                 💡 Focus on one or two areas at a time in your next practice session.
               </p>
             </div>
@@ -424,12 +424,12 @@ export const FeedbackSections = memo(function FeedbackSections({
               </div>
               <div>
                 <h3 className="text-foreground text-sm font-medium">Clarifying Questions</h3>
-                <p className="text-muted-foreground text-[10px]">Real Interview Mode assessment</p>
+                <p className="text-muted-foreground text-xs">Real Interview Mode assessment</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <div
-                className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${
+                className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                   clarifyingQuestionsAssessment.score >= 70
                     ? "bg-success/10 text-success"
                     : clarifyingQuestionsAssessment.score >= 40
@@ -448,13 +448,13 @@ export const FeedbackSections = memo(function FeedbackSections({
               <div className="text-success text-lg font-semibold">
                 {clarifyingQuestionsAssessment.totalAsked}
               </div>
-              <div className="text-muted-foreground text-[10px]">Questions Asked</div>
+              <div className="text-muted-foreground text-xs">Questions Asked</div>
             </div>
             <div className="bg-muted/50 rounded-lg p-2.5 text-center">
               <div className="text-muted-foreground text-lg font-semibold">
                 {clarifyingQuestionsAssessment.totalExpected}
               </div>
-              <div className="text-muted-foreground text-[10px]">Expected</div>
+              <div className="text-muted-foreground text-xs">Expected</div>
             </div>
           </div>
 
@@ -463,7 +463,7 @@ export const FeedbackSections = memo(function FeedbackSections({
             <div className="mb-3">
               <div className="mb-2 flex items-center gap-1.5">
                 <CheckCircle className="text-success h-3 w-3" />
-                <span className="text-success text-[11px] font-medium">Questions You Asked</span>
+                <span className="text-success text-xs font-medium">Questions You Asked</span>
               </div>
               <div className="space-y-1.5">
                 {clarifyingQuestionsAssessment.results
@@ -475,7 +475,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                     >
                       <div className="text-muted-foreground text-xs">{r.question}</div>
                       {r.matchedPhrase && (
-                        <div className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-[10px]">
+                        <div className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs">
                           <span className="bg-muted rounded px-1.5 py-0.5">
                             &ldquo;{r.matchedPhrase}&rdquo;
                           </span>
@@ -493,7 +493,7 @@ export const FeedbackSections = memo(function FeedbackSections({
             <div>
               <div className="mb-2 flex items-center gap-1.5">
                 <AlertTriangle className="text-warning h-3 w-3" />
-                <span className="text-warning text-[11px] font-medium">Should Have Asked</span>
+                <span className="text-warning text-xs font-medium">Should Have Asked</span>
               </div>
               <div className="space-y-1.5">
                 {clarifyingQuestionsAssessment.results
@@ -510,7 +510,7 @@ export const FeedbackSections = memo(function FeedbackSections({
             </div>
           )}
 
-          <p className="bg-muted/30 text-muted-foreground mt-4 rounded-lg p-2.5 text-[10px] leading-relaxed">
+          <p className="bg-muted/30 text-muted-foreground mt-4 rounded-lg p-2.5 text-xs leading-relaxed">
             💡 In FAANG interviews, asking clarifying questions before coding demonstrates strong
             problem-solving and communication skills.
           </p>
@@ -562,7 +562,7 @@ export const FeedbackSections = memo(function FeedbackSections({
               <div className="flex items-center gap-2">
                 <BookOpen className="text-muted-foreground h-3.5 w-3.5" />
                 <span className="text-muted-foreground text-xs font-medium">Action Plan</span>
-                <span className="text-muted-foreground text-[10px]">
+                <span className="text-muted-foreground text-xs">
                   ({sections.actionPlan.length} steps)
                 </span>
               </div>
@@ -577,7 +577,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                 <ol className="space-y-2">
                   {sections.actionPlan.map((item, i) => (
                     <li key={i} className="text-muted-foreground flex items-start gap-2 text-xs">
-                      <span className="bg-muted text-muted-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-medium">
+                      <span className="bg-muted text-muted-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-medium">
                         {i + 1}
                       </span>
                       <FormattedText>{item}</FormattedText>
@@ -599,9 +599,7 @@ export const FeedbackSections = memo(function FeedbackSections({
               <div className="flex items-center gap-2">
                 <MessageCircle className="h-3.5 w-3.5 text-sky-400" />
                 <span className="text-muted-foreground text-xs font-medium">Chat History</span>
-                <span className="text-muted-foreground text-[10px]">
-                  ({totalMessages} messages)
-                </span>
+                <span className="text-muted-foreground text-xs">({totalMessages} messages)</span>
               </div>
               {showChatHistory ? (
                 <ChevronUp className="text-muted-foreground h-3.5 w-3.5" />
@@ -619,7 +617,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                       <span className="text-xs font-medium text-violet-400">
                         AI Partner Conversation
                       </span>
-                      <span className="text-muted-foreground text-[10px]">
+                      <span className="text-muted-foreground text-xs">
                         ({chatMessages.length} messages)
                       </span>
                     </div>
@@ -668,7 +666,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                       <span className="text-warning text-xs font-medium">
                         Interviewer Conversation
                       </span>
-                      <span className="text-muted-foreground text-[10px]">
+                      <span className="text-muted-foreground text-xs">
                         ({interviewerMessages.length} messages)
                       </span>
                     </div>
@@ -730,14 +728,14 @@ export const FeedbackSections = memo(function FeedbackSections({
                 </div>
                 <div className="text-left">
                   <h3 className="text-foreground text-sm font-medium">Grading Verified</h3>
-                  <p className="text-muted-foreground text-[10px]">
+                  <p className="text-muted-foreground text-xs">
                     Our AI double-checked this feedback for fairness
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 {constitutionalAICritique.scoreCritique && (
-                  <span className="bg-success/10 text-success rounded-full px-2.5 py-1 text-[10px] font-medium">
+                  <span className="bg-success/10 text-success rounded-full px-2.5 py-1 text-xs font-medium">
                     {constitutionalAICritique.scoreCritique.adjustedScores.overall -
                       constitutionalAICritique.scoreCritique.originalScores.overall >
                     0
@@ -765,7 +763,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                   const summary = scoreCritique?.userSummary || feedbackCritique?.userSummary
                   if (summary) {
                     return (
-                      <p className="text-muted-foreground mb-4 text-[11px] leading-relaxed">
+                      <p className="text-muted-foreground mb-4 text-xs leading-relaxed">
                         {summary}
                       </p>
                     )
@@ -776,7 +774,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                       scoreCritique.adjustedScores.overall - scoreCritique.originalScores.overall
                     if (delta !== 0) {
                       return (
-                        <p className="text-muted-foreground mb-4 text-[11px] leading-relaxed">
+                        <p className="text-muted-foreground mb-4 text-xs leading-relaxed">
                           {delta > 0
                             ? `We reviewed your grading and adjusted your score by +${delta} points to better reflect your performance.`
                             : `We reviewed your grading and made adjustments for accuracy.`}
@@ -795,14 +793,14 @@ export const FeedbackSections = memo(function FeedbackSections({
                         <div className="text-muted-foreground text-lg font-semibold line-through">
                           {constitutionalAICritique.scoreCritique.originalScores.overall}
                         </div>
-                        <div className="text-muted-foreground text-[10px]">Original</div>
+                        <div className="text-muted-foreground text-xs">Original</div>
                       </div>
                       <div className="text-muted-foreground">→</div>
                       <div className="text-center">
                         <div className="text-success text-lg font-semibold">
                           {constitutionalAICritique.scoreCritique.adjustedScores.overall}
                         </div>
-                        <div className="text-muted-foreground text-[10px]">Verified</div>
+                        <div className="text-muted-foreground text-xs">Verified</div>
                       </div>
                     </div>
 
@@ -870,7 +868,7 @@ export const FeedbackSections = memo(function FeedbackSections({
 
                       return (
                         <div className="space-y-2">
-                          <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+                          <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                             Score Adjustments
                           </p>
                           {changes.map((change: any, i: number) => (
@@ -882,7 +880,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                                 <span className="text-foreground text-xs font-medium">
                                   {change.category}
                                 </span>
-                                <div className="flex items-center gap-2 text-[11px]">
+                                <div className="flex items-center gap-2 text-xs">
                                   <span className="text-muted-foreground line-through">
                                     {change.original}
                                   </span>
@@ -897,13 +895,13 @@ export const FeedbackSections = memo(function FeedbackSections({
                                     {change.adjusted}
                                   </span>
                                   {change.adjusted > change.original && (
-                                    <span className="text-success text-[10px]">
+                                    <span className="text-success text-xs">
                                       +{change.adjusted - change.original}
                                     </span>
                                   )}
                                 </div>
                               </div>
-                              <p className="text-muted-foreground text-[11px] leading-relaxed">
+                              <p className="text-muted-foreground text-xs leading-relaxed">
                                 {change.reason}
                               </p>
                             </div>
@@ -922,13 +920,13 @@ export const FeedbackSections = memo(function FeedbackSections({
                         constitutionalAICritique.scoreCritique ? "border-border border-t pt-4" : ""
                       }
                     >
-                      <p className="text-muted-foreground text-[11px] leading-relaxed">
+                      <p className="text-muted-foreground text-xs leading-relaxed">
                         {constitutionalAICritique.feedbackCritique.userSummary}
                       </p>
                     </div>
                   )}
 
-                <p className="text-muted-foreground mt-4 text-[10px]">
+                <p className="text-muted-foreground mt-4 text-xs">
                   This verification helps ensure fair and accurate feedback for your interview
                   practice.
                 </p>
@@ -939,7 +937,7 @@ export const FeedbackSections = memo(function FeedbackSections({
       </div>
 
       {/* Footer */}
-      <p className="text-muted-foreground text-center text-[10px]">
+      <p className="text-muted-foreground text-center text-xs">
         {problemType === "system-design"
           ? "Graded like real FAANG system design interviews"
           : problemType === "bugfix"

@@ -52,7 +52,7 @@ function NotesTier({
     <div className={`flex min-h-0 flex-1 flex-col ${topBorder ? "border-border border-t" : ""}`}>
       <div className="flex shrink-0 items-baseline gap-2 px-3 pt-2.5 pb-1">
         <span className="text-foreground text-xs font-semibold">{label}</span>
-        <span className="text-muted-foreground text-[11px]">{sublabel}</span>
+        <span className="text-muted-foreground text-xs">{sublabel}</span>
       </div>
       <textarea
         value={value}

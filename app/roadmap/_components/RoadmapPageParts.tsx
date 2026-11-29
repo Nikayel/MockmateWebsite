@@ -71,7 +71,7 @@ export function QuickStat({
       >
         {value}
       </p>
-      <p className="text-muted-foreground text-[10px]">{label}</p>
+      <p className="text-muted-foreground text-xs">{label}</p>
     </div>
   )
 }
@@ -235,7 +235,7 @@ function RoadmapCard({
   const getStatusBadge = () => {
     if (isExpired) {
       return (
-        <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px] font-medium">
+        <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-xs font-medium">
           Expired
         </span>
       )
@@ -243,25 +243,25 @@ function RoadmapCard({
     switch (status) {
       case "active":
         return (
-          <span className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-xs font-medium">
             Active
           </span>
         )
       case "completed":
         return (
-          <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-xs font-medium">
             Completed
           </span>
         )
       case "archived":
         return (
-          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs font-medium">
             Archived
           </span>
         )
       case "abandoned":
         return (
-          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs font-medium">
             Replaced
           </span>
         )

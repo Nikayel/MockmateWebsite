@@ -174,7 +174,7 @@ export function PythonExecutorWorkspace() {
                     <Play className="h-3.5 w-3.5" />
                   )}
                   {warming ? "Starting…" : running ? "Running…" : "Run"}
-                  <kbd className="border-accent-foreground/30 ml-0.5 hidden rounded border px-1 font-mono text-[10px] opacity-80 sm:inline">
+                  <kbd className="border-accent-foreground/30 ml-0.5 hidden rounded border px-1 font-mono text-xs opacity-80 sm:inline">
                     {runHint}
                   </kbd>
                 </Button>

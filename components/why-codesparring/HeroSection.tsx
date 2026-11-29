@@ -87,12 +87,12 @@ export function HeroSection() {
             </div>
 
             {/* Caption */}
-            <span className="text-muted-foreground pointer-events-none absolute top-5 left-5 font-mono text-[11px] tracking-wide">
+            <span className="text-muted-foreground pointer-events-none absolute top-5 left-5 font-mono text-xs tracking-wide">
               Your recall, kept sharp
             </span>
 
             {/* Legend */}
-            <div className="text-muted-foreground pointer-events-none absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-4 text-[11px]">
+            <div className="text-muted-foreground pointer-events-none absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-4 text-xs">
               <span className="flex items-center gap-1.5">
                 <span className="bg-foreground/30 h-1.5 w-1.5 rounded-full" /> Fading
               </span>

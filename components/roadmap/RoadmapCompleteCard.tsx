@@ -305,7 +305,7 @@ function RecommendationCard({
             <div className="flex items-center gap-2">
               <span className="text-foreground text-sm font-medium">{recommendation.title}</span>
               {recommendation.priority === "high" && (
-                <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px] font-medium">
+                <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-xs font-medium">
                   Priority
                 </span>
               )}
@@ -383,7 +383,7 @@ function StatBadge({
         {icon}
         <span className="text-foreground text-lg font-bold">{value}</span>
       </div>
-      <p className="text-muted-foreground text-[10px]">{label}</p>
+      <p className="text-muted-foreground text-xs">{label}</p>
     </div>
   )
 }

@@ -86,7 +86,7 @@ export const ChatColumn = memo(function ChatColumn({
             </div>
             <div className="flex min-w-0 flex-col">
               <span className="text-foreground truncate leading-tight font-semibold">Sable</span>
-              <span className="text-muted-foreground flex items-center gap-1.5 text-[11px] leading-tight font-normal">
+              <span className="text-muted-foreground flex items-center gap-1.5 text-xs leading-tight font-normal">
                 Interviewer
               </span>
             </div>

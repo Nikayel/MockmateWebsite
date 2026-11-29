@@ -254,11 +254,11 @@ export function PartnerChat({
   return (
     <div className={cn("flex h-full flex-col gap-2.5", className)}>
       <div className="flex items-center gap-2">
-        <h2 className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+        <h2 className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
           {copy.header}
         </h2>
       </div>
-      <p className="text-[11px] leading-snug text-[var(--wb-text-secondary)]">{copy.capability}</p>
+      <p className="text-xs leading-snug text-[var(--wb-text-secondary)]">{copy.capability}</p>
 
       <div
         ref={scrollRef}

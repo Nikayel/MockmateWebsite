@@ -77,7 +77,7 @@ function CollapsibleSection({
         )}
         {Icon && <Icon className={`h-3 w-3 ${iconColor}`} />}
         <span className="text-muted-foreground">{title}</span>
-        <span className="bg-foreground/5 text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+        <span className="bg-foreground/5 text-muted-foreground rounded-full px-1.5 py-0.5 text-xs font-medium">
           {count}
         </span>
         {badge}
@@ -216,9 +216,7 @@ export function ReviewSections({
         icon={Zap}
         iconColor="text-purple-400"
         badge={
-          <span className="ml-1 text-[10px] font-normal text-purple-400 normal-case">
-            Review now
-          </span>
+          <span className="ml-1 text-xs font-normal text-purple-400 normal-case">Review now</span>
         }
       >
         <p className="text-muted-foreground -mt-1 mb-3 text-xs">
@@ -310,10 +308,10 @@ export function ReviewSections({
                 )}
                 <Archive className="text-muted-foreground h-3 w-3" />
                 <span className="text-muted-foreground">Later</span>
-                <span className="bg-foreground/5 text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+                <span className="bg-foreground/5 text-muted-foreground rounded-full px-1.5 py-0.5 text-xs font-medium">
                   {dueLater.length}
                 </span>
-                <span className="text-muted-foreground ml-1 text-[10px] font-normal normal-case">
+                <span className="text-muted-foreground ml-1 text-xs font-normal normal-case">
                   Beyond 7 days
                 </span>
                 <span className="flex-1" />

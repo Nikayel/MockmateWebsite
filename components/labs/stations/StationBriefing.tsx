@@ -25,7 +25,7 @@ import type { MilestoneGuidance, MilestoneKind } from "@/lib/labs/types"
 function GuidanceSection({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[10px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+      <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
         {label}
       </span>
       {children}
@@ -49,7 +49,7 @@ function HowToBody({ guidance }: { guidance: MilestoneGuidance }) {
               key={i}
               className="flex gap-2 text-[13px] leading-relaxed text-[var(--wb-text-secondary)]"
             >
-              <span className="mt-px shrink-0 text-[11px] font-semibold text-[var(--wb-accent-strong)] tabular-nums">
+              <span className="mt-px shrink-0 text-xs font-semibold text-[var(--wb-accent-strong)] tabular-nums">
                 {i + 1}.
               </span>
               <span>{step}</span>
@@ -75,7 +75,7 @@ function HowToBody({ guidance }: { guidance: MilestoneGuidance }) {
       <div className="border-warning/40 bg-warning/10 flex items-start gap-2 rounded-md border px-3 py-2">
         <AlertTriangle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-warning text-[10px] font-medium tracking-[0.08em] uppercase">
+          <span className="text-warning text-xs font-medium tracking-[0.08em] uppercase">
             Common trap
           </span>
           <span className="text-[13px] leading-relaxed text-[var(--wb-text-secondary)]">
@@ -109,7 +109,7 @@ export function StationBriefing({ kind, className }: { kind: MilestoneKind; clas
           aria-hidden
         />
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[10px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+          <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
             The interviewer asks
           </span>
           <p className="text-[13.5px] leading-relaxed font-medium text-[var(--wb-text)]">

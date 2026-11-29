@@ -252,7 +252,7 @@ export default function SprintLabStandupPage() {
           )}
 
           <div className="flex flex-col gap-2">
-            <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+            <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
               Sprint {sprint.number}
             </span>
             <h1 className="text-xl leading-snug font-bold text-[var(--wb-text)] sm:text-2xl">
@@ -265,7 +265,7 @@ export default function SprintLabStandupPage() {
           <section aria-labelledby="standup-goal-heading" className="flex flex-col gap-2">
             <h2
               id="standup-goal-heading"
-              className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+              className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
             >
               Sprint goal
             </h2>
@@ -275,7 +275,7 @@ export default function SprintLabStandupPage() {
           <section aria-labelledby="standup-archmap-heading" className="flex flex-col gap-3">
             <h2
               id="standup-archmap-heading"
-              className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
+              className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase"
             >
               What changed in the system
             </h2>

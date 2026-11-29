@@ -191,7 +191,7 @@ export function DayUnlockModal({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
-              className="text-muted-foreground mt-4 text-center text-[10px]"
+              className="text-muted-foreground mt-4 text-center text-xs"
             >
               <Sparkles className="mr-1 inline h-3 w-3" />
               Pro tip: Finish early to have buffer days for review before your interview!

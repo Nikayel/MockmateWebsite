@@ -32,7 +32,7 @@ export function VerticalRail({
     >
       <Chevron className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span
-        className="text-[11px] font-semibold tracking-wide uppercase"
+        className="text-xs font-semibold tracking-wide uppercase"
         style={{ writingMode: "vertical-rl" }}
       >
         {label}

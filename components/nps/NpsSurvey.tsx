@@ -101,7 +101,7 @@ export function NpsSurvey() {
               </button>
             ))}
           </div>
-          <div className="text-muted-foreground mt-1 flex justify-between text-[10px]">
+          <div className="text-muted-foreground mt-1 flex justify-between text-xs">
             <span>Not likely</span>
             <span>Very likely</span>
           </div>

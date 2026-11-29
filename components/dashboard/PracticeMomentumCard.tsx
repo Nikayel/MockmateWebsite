@@ -89,7 +89,7 @@ export function PracticeMomentumCard({
               </span>
             </div>
             <Progress value={dailyPct} className="bg-muted h-1.5" />
-            <p className="text-muted-foreground mt-1.5 text-[11px]">
+            <p className="text-muted-foreground mt-1.5 text-xs">
               {dailyDone ? "Daily goal complete" : "Finish 1 mock, retry, or /learn lesson"}
             </p>
           </div>
@@ -110,7 +110,7 @@ export function PracticeMomentumCard({
               </span>
             </div>
             <Progress value={weeklyPct} className="bg-muted h-1.5" />
-            <p className="text-muted-foreground mt-1.5 text-[11px]">
+            <p className="text-muted-foreground mt-1.5 text-xs">
               {weeklyDone
                 ? "Weekly target hit"
                 : `${safeWeeklyGoal - practice.weeklyCount} more to hit weekly target`}

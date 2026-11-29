@@ -246,27 +246,27 @@ export default function SessionsPage() {
                             {session.topic}
                           </span>
                           <span
-                            className={`text-[10px] tracking-wider uppercase ${difficultyColorClass(session.difficulty, "textOnLight")}`}
+                            className={`text-xs tracking-wider uppercase ${difficultyColorClass(session.difficulty, "textOnLight")}`}
                           >
                             {session.difficulty}
                           </span>
                           {isPostInterviewDiscussion && (
-                            <span className="rounded bg-purple-500/10 px-1.5 py-0.5 text-[10px] text-purple-400">
+                            <span className="rounded bg-purple-500/10 px-1.5 py-0.5 text-xs text-purple-400">
                               Post-Interview
                             </span>
                           )}
                           {isInProgress && !isPostInterviewDiscussion && (
-                            <span className="bg-warning/10 text-warning rounded px-1.5 py-0.5 text-[10px]">
+                            <span className="bg-warning/10 text-warning rounded px-1.5 py-0.5 text-xs">
                               {isPausedAttempt(session) ? "Paused" : "In Progress"}
                             </span>
                           )}
                           {isFeedbackPending && !isInProgress && (
-                            <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] text-blue-400">
+                            <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-xs text-blue-400">
                               {feedbackStatus === "queued" ? "Feedback pending" : "Scoring…"}
                             </span>
                           )}
                           {isFeedbackFailed && !isInProgress && (
-                            <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px]">
+                            <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-xs">
                               Feedback Failed
                             </span>
                           )}

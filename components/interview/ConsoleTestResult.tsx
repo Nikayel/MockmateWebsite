@@ -42,7 +42,7 @@ export function ConsoleTestResult({
             <span className="text-muted-foreground block break-words group-hover:underline">
               {result.description}
             </span>
-            <span className="text-foreground mt-0.5 flex items-start gap-1 text-[11px] break-words">
+            <span className="text-foreground mt-0.5 flex items-start gap-1 text-xs break-words">
               <ArrowUpRight className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words">{sourcePath}</span>
             </span>
@@ -52,7 +52,7 @@ export function ConsoleTestResult({
         )}
       </div>
       {!result.passed && (
-        <div className="mt-1 ml-5 space-y-0.5 text-[11px]">
+        <div className="mt-1 ml-5 space-y-0.5 text-xs">
           {result.isHidden ? (
             <span className="text-muted-foreground italic">
               This test case is hidden. The implementation failed to meet the required behavior.

@@ -56,7 +56,7 @@ export function SprintLabTopBar({
           <span className="truncate">{backLabel ?? workbookTitle}</span>
         </Link>
         {ticketKey && (
-          <span className="shrink-0 rounded-full bg-[var(--wb-panel)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--wb-text-secondary)]">
+          <span className="shrink-0 rounded-full bg-[var(--wb-panel)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--wb-text-secondary)]">
             {ticketKey}
           </span>
         )}

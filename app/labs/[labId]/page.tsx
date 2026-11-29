@@ -102,9 +102,7 @@ export default function CaseLabPlayPage() {
             </Link>
             <CompanyLogo company={lab.company} size="sm" className="shrink-0" />
             <h1 className="truncate text-[14px] font-medium text-[var(--wb-text)]">{lab.title}</h1>
-            <span className="shrink-0 text-[11px] text-[var(--wb-muted)] capitalize">
-              {lab.role}
-            </span>
+            <span className="shrink-0 text-xs text-[var(--wb-muted)] capitalize">{lab.role}</span>
           </div>
           <div className="flex shrink-0 items-center gap-3">
             {activeRun?.mode === "onsite" && (

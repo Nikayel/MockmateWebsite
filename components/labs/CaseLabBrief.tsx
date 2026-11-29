@@ -76,7 +76,7 @@ export function CaseLabBriefPanel({
         <div className="rounded-lg border border-[var(--wb-border)] bg-[var(--wb-field-bg)] px-4 py-3.5 text-[13px] leading-[1.7] text-[var(--wb-text-secondary)]">
           <p>{brief.situation}</p>
           <div className="mt-3 flex flex-col gap-1">
-            <span className="text-[10px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+            <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
               Your task
             </span>
             <p>{brief.task}</p>

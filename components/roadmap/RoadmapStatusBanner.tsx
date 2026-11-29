@@ -240,25 +240,19 @@ export function RoadmapStatusBanner({
                   >
                     {progress}%
                   </p>
-                  <p className="text-muted-foreground text-[10px] tracking-wide uppercase">
-                    Completed
-                  </p>
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">Completed</p>
                 </div>
                 <div className="bg-background/50 rounded-lg p-2.5 text-center">
                   <p className="text-foreground text-lg font-bold">
                     {roadmap.questionsCompleted}/{roadmap.totalQuestions}
                   </p>
-                  <p className="text-muted-foreground text-[10px] tracking-wide uppercase">
-                    Questions
-                  </p>
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">Questions</p>
                 </div>
                 <div className="bg-background/50 rounded-lg p-2.5 text-center">
                   <p className="text-foreground text-lg font-bold">
                     {Math.round(roadmap.actualHoursSpent || 0)}h
                   </p>
-                  <p className="text-muted-foreground text-[10px] tracking-wide uppercase">
-                    Studied
-                  </p>
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">Studied</p>
                 </div>
               </div>
 
@@ -409,7 +403,7 @@ export function ArchivedRoadmapItem({
   const getStatusBadge = () => {
     if (isExpired) {
       return (
-        <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px] font-medium">
+        <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-xs font-medium">
           Expired
         </span>
       )
@@ -417,19 +411,19 @@ export function ArchivedRoadmapItem({
     switch (roadmap.status) {
       case "completed":
         return (
-          <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-xs font-medium">
             Completed
           </span>
         )
       case "archived":
         return (
-          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs font-medium">
             Archived
           </span>
         )
       case "abandoned":
         return (
-          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs font-medium">
             Replaced
           </span>
         )
@@ -535,24 +529,24 @@ export function ArchivedRoadmapItem({
                   <p className="text-foreground text-xs font-medium">
                     {interviewDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </p>
-                  <p className="text-muted-foreground text-[10px]">Interview</p>
+                  <p className="text-muted-foreground text-xs">Interview</p>
                 </div>
                 <div className="bg-background/50 rounded-lg p-2 text-center">
                   <Clock className="text-muted-foreground mx-auto mb-1 h-3.5 w-3.5" />
                   <p className="text-foreground text-xs font-medium">
                     {Math.round(roadmap.actualHoursSpent || 0)}h
                   </p>
-                  <p className="text-muted-foreground text-[10px]">Studied</p>
+                  <p className="text-muted-foreground text-xs">Studied</p>
                 </div>
                 <div className="bg-background/50 rounded-lg p-2 text-center">
                   <CheckCircle2 className="text-success mx-auto mb-1 h-3.5 w-3.5" />
                   <p className="text-foreground text-xs font-medium">{completedQuestions.length}</p>
-                  <p className="text-muted-foreground text-[10px]">Completed</p>
+                  <p className="text-muted-foreground text-xs">Completed</p>
                 </div>
                 <div className="bg-background/50 rounded-lg p-2 text-center">
                   <SkipForward className="text-muted-foreground mx-auto mb-1 h-3.5 w-3.5" />
                   <p className="text-foreground text-xs font-medium">{skippedQuestions.length}</p>
-                  <p className="text-muted-foreground text-[10px]">Skipped</p>
+                  <p className="text-muted-foreground text-xs">Skipped</p>
                 </div>
               </div>
 
@@ -567,7 +561,7 @@ export function ArchivedRoadmapItem({
                     {roadmap.patternCoverage.slice(0, 6).map((pattern) => (
                       <span
                         key={pattern.pattern}
-                        className="bg-muted flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px]"
+                        className="bg-muted flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
                       >
                         <span className="text-foreground capitalize">
                           {pattern.pattern.replace(/-/g, " ")}
@@ -587,7 +581,7 @@ export function ArchivedRoadmapItem({
                       </span>
                     ))}
                     {roadmap.patternCoverage.length > 6 && (
-                      <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px]">
+                      <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">
                         +{roadmap.patternCoverage.length - 6} more
                       </span>
                     )}
@@ -620,14 +614,14 @@ export function ArchivedRoadmapItem({
                       </span>
                       <span
                         className={cn(
-                          "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium capitalize",
+                          "shrink-0 rounded px-1.5 py-0.5 text-xs font-medium capitalize",
                           getDifficultyColor(question.difficulty)
                         )}
                       >
                         {question.difficulty}
                       </span>
                       {question.score !== undefined && (
-                        <span className="text-muted-foreground shrink-0 text-[10px]">
+                        <span className="text-muted-foreground shrink-0 text-xs">
                           {question.score}%
                         </span>
                       )}

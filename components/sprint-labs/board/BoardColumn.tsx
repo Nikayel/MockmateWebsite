@@ -39,7 +39,7 @@ export function BoardColumn({
         >
           {title}
         </h3>
-        <span className="rounded-full bg-[var(--wb-track)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--wb-text-secondary)]">
+        <span className="rounded-full bg-[var(--wb-track)] px-1.5 py-0.5 text-xs font-medium text-[var(--wb-text-secondary)]">
           {tickets.length}
         </span>
       </div>

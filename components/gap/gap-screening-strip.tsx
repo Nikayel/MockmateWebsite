@@ -99,10 +99,10 @@ export function GapScreeningStrip() {
               <div className="grid gap-4 sm:grid-cols-[minmax(0,300px)_1fr]">
                 <div className="bg-editor-bg border-border overflow-hidden rounded-[6px] border">
                   <div className="border-border flex items-center justify-between border-b px-3 py-2">
-                    <span className="text-muted-foreground font-mono text-[11px]">
+                    <span className="text-muted-foreground font-mono text-xs">
                       {slide.filename}
                     </span>
-                    <span className="text-neural-strong text-[10px] font-semibold">✓ Accepted</span>
+                    <span className="text-neural-strong text-xs font-semibold">✓ Accepted</span>
                   </div>
                   <div className="h-[230px] overflow-auto">
                     <AnimatePresence mode="wait" initial={false}>
@@ -150,13 +150,13 @@ export function GapScreeningStrip() {
 
                 <div className="flex flex-col justify-center gap-3">
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-muted-foreground w-[85px] shrink-0 text-[11px] tracking-wide uppercase">
+                    <span className="text-muted-foreground w-[85px] shrink-0 text-xs tracking-wide uppercase">
                       your runtime
                     </span>
                     <span className="text-foreground font-mono text-sm font-semibold">0 ms</span>
                   </div>
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-muted-foreground w-[85px] shrink-0 text-[11px] tracking-wide uppercase">
+                    <span className="text-muted-foreground w-[85px] shrink-0 text-xs tracking-wide uppercase">
                       an LLM
                     </span>
                     <span className="text-foreground font-mono text-sm font-semibold">

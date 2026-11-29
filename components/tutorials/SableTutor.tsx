@@ -37,7 +37,7 @@ export function SableTutor({ onCollapse }: { onCollapse?: () => void }) {
           <p className="text-foreground text-sm font-semibold">Sable</p>
           <p className="text-muted-foreground text-xs">Your AI tutor</p>
         </div>
-        <span className="border-border text-muted-foreground ml-2 rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase">
+        <span className="border-border text-muted-foreground ml-2 rounded-full border px-2 py-0.5 text-xs font-medium tracking-wide uppercase">
           Soon
         </span>
         {onCollapse && (

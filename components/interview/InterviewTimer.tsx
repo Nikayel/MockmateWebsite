@@ -111,7 +111,7 @@ export function InterviewTimer({
         {isOvertime && "-"}
         {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
       </span>
-      {isStrictMode && <span className="ml-1 text-[10px] opacity-70">left</span>}
+      {isStrictMode && <span className="ml-1 text-xs opacity-70">left</span>}
     </Badge>
   )
 

@@ -125,12 +125,12 @@ export function SprintMap({ sprints, currentSprint }: SprintMapProps) {
               {isPro ? (
                 <Link
                   href="/pricing"
-                  className="shrink-0 rounded-full bg-[var(--wb-accent-soft)] px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-[var(--wb-accent-strong)] uppercase hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
+                  className="shrink-0 rounded-full bg-[var(--wb-accent-soft)] px-2 py-0.5 text-xs font-semibold tracking-[0.04em] text-[var(--wb-accent-strong)] uppercase hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
                 >
                   Pro
                 </Link>
               ) : (
-                <span className="shrink-0 rounded-full bg-[var(--wb-panel)] px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-[var(--wb-text-secondary)] uppercase">
+                <span className="shrink-0 rounded-full bg-[var(--wb-panel)] px-2 py-0.5 text-xs font-semibold tracking-[0.04em] text-[var(--wb-text-secondary)] uppercase">
                   Free
                 </span>
               )}

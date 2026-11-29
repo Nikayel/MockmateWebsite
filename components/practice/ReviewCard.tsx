@@ -219,7 +219,7 @@ function InfoTooltip({ text }: { text: string }) {
         }
       }}
     >
-      <span className="bg-muted/50 text-muted-foreground hover:bg-muted/50 hover:text-muted-foreground ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full text-[10px] transition-colors">
+      <span className="bg-muted/50 text-muted-foreground hover:bg-muted/50 hover:text-muted-foreground ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full text-xs transition-colors">
         ?
       </span>
       {isVisible && (

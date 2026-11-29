@@ -157,7 +157,7 @@ export function CardBeliefRow({
               idiom, the 11px uppercase used by the group h2s, the summary dt's and
               the evidence table headers.
             */}
-            <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+            <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
               {card.difficulty}
             </span>
           </div>

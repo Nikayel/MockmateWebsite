@@ -167,9 +167,7 @@ function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
                 {burstOn ? "on" : "off"}
               </button>
               {phase === "explore" && unlocked < 2 && (
-                <span className="text-muted-foreground text-[11px]">
-                  Try another algorithm first.
-                </span>
+                <span className="text-muted-foreground text-xs">Try another algorithm first.</span>
               )}
             </div>
           )}

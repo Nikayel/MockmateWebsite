@@ -221,7 +221,7 @@ function CacheSimBody({ spec }: { spec: CacheSimSpec }) {
                 phase === "explore" && unlocked >= 4 && stampede
               )}
               {!stampede && phase === "explore" && unlocked >= 4 && (
-                <span className="text-muted-foreground text-[11px]">Stage the stampede first.</span>
+                <span className="text-muted-foreground text-xs">Stage the stampede first.</span>
               )}
             </div>
           </div>

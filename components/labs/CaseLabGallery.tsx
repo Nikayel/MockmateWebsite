@@ -153,7 +153,7 @@ export function CaseLabGallery({ labs }: { labs: CaseLab[] }) {
                   </h3>
                   {/* Outside the heading on purpose: inside it, the accessible name became
                       "Debugging and re-engineering, 2 labs". */}
-                  <span className="rounded-full bg-[var(--wb-panel)] px-2 py-[3px] text-[11px] font-semibold tracking-[0.04em] text-[var(--wb-text-secondary)] uppercase">
+                  <span className="rounded-full bg-[var(--wb-panel)] px-2 py-[3px] text-xs font-semibold tracking-[0.04em] text-[var(--wb-text-secondary)] uppercase">
                     {groupLabs.length} {groupLabs.length === 1 ? "lab" : "labs"}
                   </span>
                 </div>

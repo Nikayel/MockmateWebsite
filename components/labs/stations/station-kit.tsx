@@ -30,7 +30,7 @@ export function StationHeader({
 }) {
   return (
     <header className="flex flex-col gap-1.5">
-      <span className="text-[10px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+      <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
         {tag}
       </span>
       <h2 id={titleId} className="text-[18px] leading-tight font-medium text-[var(--wb-text)]">
@@ -74,7 +74,7 @@ export function CollapsiblePanel({
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-3 px-3 pb-3">
-        {hint ? <p className="text-[11px] text-[var(--wb-faint)]">{hint}</p> : null}
+        {hint ? <p className="text-xs text-[var(--wb-faint)]">{hint}</p> : null}
         {children}
       </CollapsibleContent>
     </Collapsible>

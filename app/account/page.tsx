@@ -535,7 +535,7 @@ export default function AccountPage() {
             <div className="border-border/50 bg-card/50 rounded-xl border p-4">
               <div className="mb-1 flex items-center gap-2">
                 <BarChart3 className="text-muted-foreground h-3.5 w-3.5" />
-                <span className="text-muted-foreground text-[11px]">Sessions</span>
+                <span className="text-muted-foreground text-xs">Sessions</span>
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-foreground text-xl font-light">{usedSessions}</span>
@@ -547,7 +547,7 @@ export default function AccountPage() {
             <div className="border-border/50 bg-card/50 rounded-xl border p-4">
               <div className="mb-1 flex items-center gap-2">
                 <Calendar className="text-muted-foreground h-3.5 w-3.5" />
-                <span className="text-muted-foreground text-[11px]">Member Since</span>
+                <span className="text-muted-foreground text-xs">Member Since</span>
               </div>
               <span className="text-foreground text-sm">
                 {profile?.created_at
@@ -562,7 +562,7 @@ export default function AccountPage() {
             <div className="border-border/50 bg-card/50 col-span-2 rounded-xl border p-4 sm:col-span-1">
               <div className="mb-1 flex items-center gap-2">
                 <Crown className="text-muted-foreground h-3.5 w-3.5" />
-                <span className="text-muted-foreground text-[11px]">Subscription</span>
+                <span className="text-muted-foreground text-xs">Subscription</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className={`text-sm ${isPro ? "text-warning" : "text-muted-foreground"}`}>
@@ -572,7 +572,7 @@ export default function AccountPage() {
                   <Link href="/upgrade">
                     <Button
                       size="sm"
-                      className="bg-card text-foreground hover:bg-muted h-6 text-[10px]"
+                      className="bg-card text-foreground hover:bg-muted h-6 text-xs"
                     >
                       Upgrade
                     </Button>
@@ -692,11 +692,11 @@ export default function AccountPage() {
                   <Bell className="text-muted-foreground h-4 w-4" />
                   <span className="text-foreground text-sm font-medium">Notifications</span>
                   {notificationPrefs.email_notifications_enabled ? (
-                    <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-[10px]">
+                    <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-xs">
                       On
                     </span>
                   ) : (
-                    <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
+                    <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs">
                       Off
                     </span>
                   )}
@@ -755,7 +755,7 @@ export default function AccountPage() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <span className="text-foreground text-sm">Practice Reminders</span>
-                          <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] text-blue-400">
+                          <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-xs text-blue-400">
                             Recommended
                           </span>
                         </div>
@@ -780,7 +780,7 @@ export default function AccountPage() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <span className="text-foreground text-sm">Review Alerts</span>
-                          <span className="bg-warning/10 text-warning rounded px-1.5 py-0.5 text-[10px]">
+                          <span className="bg-warning/10 text-warning rounded px-1.5 py-0.5 text-xs">
                             High Impact
                           </span>
                         </div>
@@ -944,7 +944,7 @@ export default function AccountPage() {
                     </select>
                   </div>
 
-                  <p className="text-muted-foreground text-[10px]">
+                  <p className="text-muted-foreground text-xs">
                     When reviews exceed your daily limit, you&apos;ll see a &quot;Feeling
                     overwhelmed?&quot; option to defer low-priority items.
                   </p>
@@ -1024,7 +1024,7 @@ export default function AccountPage() {
                     <Receipt className="text-muted-foreground h-4 w-4" />
                     <span className="text-foreground text-sm font-medium">Payment History</span>
                     {paymentHistory.length > 0 && (
-                      <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
+                      <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-xs">
                         {paymentHistory.length}
                       </span>
                     )}
@@ -1051,7 +1051,7 @@ export default function AccountPage() {
                               <p className="text-foreground text-sm">
                                 {payment.description || "Subscription"}
                               </p>
-                              <p className="text-muted-foreground text-[11px]">
+                              <p className="text-muted-foreground text-xs">
                                 {new Date(payment.created_at).toLocaleDateString("en-US", {
                                   month: "short",
                                   day: "numeric",
@@ -1066,8 +1066,8 @@ export default function AccountPage() {
                               <Badge
                                 className={
                                   payment.status === "succeeded"
-                                    ? "bg-success/10 text-success border-0 text-[10px]"
-                                    : "bg-muted text-muted-foreground border-0 text-[10px]"
+                                    ? "bg-success/10 text-success border-0 text-xs"
+                                    : "bg-muted text-muted-foreground border-0 text-xs"
                                 }
                               >
                                 {payment.status === "succeeded" ? "Paid" : payment.status}

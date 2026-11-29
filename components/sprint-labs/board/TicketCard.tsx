@@ -60,7 +60,7 @@ export function TicketCard({ workbookId, ticket }: TicketCardProps) {
           {ticket.labels.map((label) => (
             <span
               key={label}
-              className="rounded-full border border-[var(--wb-border)] px-1.5 py-0.5 text-[10px] text-[var(--wb-text-secondary)]"
+              className="rounded-full border border-[var(--wb-border)] px-1.5 py-0.5 text-xs text-[var(--wb-text-secondary)]"
             >
               {label}
             </span>
@@ -72,7 +72,7 @@ export function TicketCard({ workbookId, ticket }: TicketCardProps) {
         <div className="flex flex-wrap items-center gap-1.5">
           <AiPolicyBadge policy={ticket.aiPolicy} />
           {ticket.playable === false && (
-            <span className="inline-flex w-fit shrink-0 items-center rounded-full border border-[var(--wb-border)] bg-[var(--wb-panel)] px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-[var(--wb-disabled)] uppercase">
+            <span className="inline-flex w-fit shrink-0 items-center rounded-full border border-[var(--wb-border)] bg-[var(--wb-panel)] px-2 py-0.5 text-xs font-semibold tracking-[0.04em] text-[var(--wb-disabled)] uppercase">
               Coming soon
             </span>
           )}
@@ -109,7 +109,7 @@ export function TicketCard({ workbookId, ticket }: TicketCardProps) {
         <div className="relative flex flex-col gap-1">
           <ObjectiveList density="chip" headingLevel="none" objectives={visibleObjectives} />
           {moreCount > 0 && (
-            <span className="relative w-fit text-[10px] font-medium text-[var(--wb-text-secondary)]">
+            <span className="relative w-fit text-xs font-medium text-[var(--wb-text-secondary)]">
               +{moreCount} more
             </span>
           )}

@@ -119,7 +119,7 @@ export function LevelSummaryRail({
       {/* Section-jump nav */}
       {path.sections.length > 0 && (
         <nav aria-label="Sections in this level">
-          <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wide uppercase">
+          <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
             Jump to
           </p>
           <ul className="flex flex-col gap-0.5">

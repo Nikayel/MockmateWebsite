@@ -102,7 +102,7 @@ export function CaseLabChat({ className }: { className?: string }) {
 
   return (
     <div className={cn("flex h-full flex-col gap-2.5", className)}>
-      <h2 className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+      <h2 className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
         Interviewer
       </h2>
 

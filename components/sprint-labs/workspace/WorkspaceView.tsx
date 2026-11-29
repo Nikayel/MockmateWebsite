@@ -367,7 +367,7 @@ export function WorkspaceView({
           </div>
 
           <div className="mt-auto flex flex-col gap-2 border-t border-[var(--wb-border)] pt-3">
-            <span className="text-[10px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+            <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
               Ticket
             </span>
             <span className="font-mono text-xs font-medium text-[var(--wb-text)]">{ticketKey}</span>
@@ -404,7 +404,7 @@ export function WorkspaceView({
         {/* Center: editor + run controls + console */}
         <div className="flex min-h-0 flex-col gap-2">
           {activeFile && (
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--wb-text-secondary)]">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--wb-text-secondary)]">
               {!activeFile.editable && <Lock className="h-3 w-3" aria-hidden />}
               <span className="truncate font-mono">{activeFile.path}</span>
             </div>
@@ -440,7 +440,7 @@ export function WorkspaceView({
           </div>
 
           {activeFile && !activeFile.editable && (
-            <p className="text-[11px] text-[var(--wb-text-secondary)]">
+            <p className="text-xs text-[var(--wb-text-secondary)]">
               Read only. This file is part of the brief.
             </p>
           )}
@@ -502,7 +502,7 @@ export function WorkspaceView({
             getPerTurnState={getPerTurnState}
             className="min-h-0 flex-1"
           />
-          <p className="flex items-start gap-1 text-[10px] leading-snug text-[var(--wb-faint)]">
+          <p className="flex items-start gap-1 text-xs leading-snug text-[var(--wb-faint)]">
             <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
             {SANDBOX_NOTICE}
           </p>

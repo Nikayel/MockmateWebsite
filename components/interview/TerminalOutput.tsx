@@ -51,7 +51,7 @@ export function TerminalOutput({
           every "line N", but a pack traceback already points at the real file. */}
       {!ran && (
         <div className="border-destructive/30 bg-destructive/10 rounded border p-2">
-          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--console-error)]">
+          <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--console-error)]">
             <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
             <span>The program crashed before producing output</span>
           </div>
@@ -73,7 +73,7 @@ export function TerminalOutput({
           )}
 
           {stdout.length > 0 && (
-            <div className="text-muted-foreground/60 font-mono text-[10px]">
+            <div className="text-muted-foreground/60 font-mono text-xs">
               {endsWithNewline
                 ? "⏎ output ends with a newline"
                 : "⚠ output does not end with a newline"}
@@ -83,7 +83,7 @@ export function TerminalOutput({
           {/* Verdict. Names the oracle; does not diff against it. */}
           <div
             className={cn(
-              "border-border/50 flex items-start gap-1.5 border-t pt-1.5 font-mono text-[11px]",
+              "border-border/50 flex items-start gap-1.5 border-t pt-1.5 font-mono text-xs",
               match ? "text-[var(--console-success)]" : "text-[var(--console-error)]"
             )}
           >
@@ -98,7 +98,7 @@ export function TerminalOutput({
               ) : (
                 <>
                   output does not match {oraclePath}
-                  <span className="text-muted-foreground/70 block text-[10px]">
+                  <span className="text-muted-foreground/70 block text-xs">
                     diff it yourself: the expected output is in task.md
                   </span>
                 </>

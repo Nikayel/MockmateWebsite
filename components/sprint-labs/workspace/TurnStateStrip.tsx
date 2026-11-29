@@ -36,7 +36,7 @@ export function TurnStateStrip({
 }: TurnStateStripProps) {
   if (status === "never-run") {
     return (
-      <p className={cn("text-[11px] text-[var(--wb-faint)]", className)} role="status">
+      <p className={cn("text-xs text-[var(--wb-faint)]", className)} role="status">
         Run the visible tests to refresh this
       </p>
     )
@@ -51,7 +51,7 @@ export function TurnStateStrip({
   if (typeof turnIndex === "number") parts.push(`turn ${turnIndex}`)
 
   return (
-    <p className={cn("text-[11px] text-[var(--wb-text-secondary)]", className)} role="status">
+    <p className={cn("text-xs text-[var(--wb-text-secondary)]", className)} role="status">
       {parts.join(" · ")}
       {status === "stale" && (
         <span className="ml-1 text-[var(--wb-faint)]" title="Edited since the last run">

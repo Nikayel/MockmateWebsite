@@ -52,7 +52,7 @@ function DiffPane({
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
+        <span className="text-xs font-medium tracking-[0.08em] text-[var(--wb-faint)] uppercase">
           {label}
         </span>
         {entry && (

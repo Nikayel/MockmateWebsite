@@ -74,7 +74,7 @@ export function LessonPathCard({ node }: { node: LessonPathNode }) {
   return (
     <Link href={href} className={cardClass} aria-current={isCurrent ? "step" : undefined}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase tabular-nums">
+        <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase tabular-nums">
           Lesson {String(index).padStart(2, "0")}
         </span>
         {/*
@@ -84,7 +84,7 @@ export function LessonPathCard({ node }: { node: LessonPathNode }) {
           read as a warning about the lesson rather than a pointer to it.
         */}
         {isCurrent && (
-          <span className="border-accent/40 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
+          <span className="border-accent/40 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-xs font-semibold tracking-wide uppercase">
             Up next
           </span>
         )}
@@ -107,7 +107,7 @@ export function LessonPathCard({ node }: { node: LessonPathNode }) {
       </p>
 
       <div className="mt-3 flex items-center justify-between gap-2 pt-0.5">
-        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-[11px]">
+        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
           <span
             className={cn("h-1.5 w-1.5 rounded-full", DIFFICULTY_DOT[item.difficulty])}
             aria-hidden="true"

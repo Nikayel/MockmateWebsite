@@ -145,7 +145,7 @@ function TodayFocusCard({ items }: { items: DueItem[] }) {
             </div>
             <span
               className={cn(
-                "ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
+                "ml-2 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium uppercase",
                 item.difficulty?.toLowerCase() === "hard" && "bg-destructive/20 text-destructive",
                 item.difficulty?.toLowerCase() === "medium" && "bg-warning/20 text-warning",
                 item.difficulty?.toLowerCase() === "easy" && "bg-success/20 text-success"
@@ -179,7 +179,7 @@ function SelectedDayPanel({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+          <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
             {isToday ? "Today" : isFuture ? "Scheduled" : "Past Due"}
           </span>
           <h3 className="text-foreground text-sm font-semibold">
@@ -213,7 +213,7 @@ function SelectedDayPanel({
               </div>
               <span
                 className={cn(
-                  "ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
+                  "ml-2 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium uppercase",
                   item.difficulty?.toLowerCase() === "hard" && "bg-destructive/20 text-destructive",
                   item.difficulty?.toLowerCase() === "medium" && "bg-warning/20 text-warning",
                   item.difficulty?.toLowerCase() === "easy" && "bg-success/20 text-success"
@@ -328,7 +328,7 @@ export function ReviewCalendar({
           <Brain className="h-4 w-4 text-indigo-400" />
           <h2 className="text-foreground text-base font-semibold">Review Schedule</h2>
         </div>
-        <div className="text-muted-foreground flex items-center gap-3 text-[10px]">
+        <div className="text-muted-foreground flex items-center gap-3 text-xs">
           <div className="flex items-center gap-1">
             <div className="bg-success h-1.5 w-1.5 rounded-full" />
             <span>Easy</span>
@@ -373,7 +373,7 @@ export function ReviewCalendar({
               {DAYS_OF_WEEK.map((day, idx) => (
                 <div
                   key={idx}
-                  className="text-muted-foreground flex h-6 items-center justify-center text-[10px] font-medium"
+                  className="text-muted-foreground flex h-6 items-center justify-center text-xs font-medium"
                 >
                   {day}
                 </div>
@@ -393,7 +393,7 @@ export function ReviewCalendar({
             </div>
 
             {/* Stats footer */}
-            <div className="border-border text-muted-foreground mt-2 flex items-center justify-center gap-3 border-t pt-2 text-[10px]">
+            <div className="border-border text-muted-foreground mt-2 flex items-center justify-center gap-3 border-t pt-2 text-xs">
               <div className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 <span>{monthStats.daysWithReviews} days scheduled</span>
@@ -414,7 +414,7 @@ export function ReviewCalendar({
                 {showTodayPanel ? "Today's Review" : showSelectedPanel ? "Selected Day" : "Reviews"}
               </span>
               {(showTodayPanel || showSelectedPanel) && (
-                <span className="ml-auto rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-medium text-indigo-400">
+                <span className="ml-auto rounded bg-indigo-500/20 px-1.5 py-0.5 text-xs font-medium text-indigo-400">
                   {showTodayPanel ? todayItems.length : selectedItems.length}
                 </span>
               )}
@@ -435,7 +435,7 @@ export function ReviewCalendar({
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <Calendar className="text-muted-foreground mb-2 h-8 w-8" />
                 <p className="text-muted-foreground text-xs">No reviews due today</p>
-                <p className="text-muted-foreground mt-1 text-[10px]">
+                <p className="text-muted-foreground mt-1 text-xs">
                   Click a date to see scheduled reviews
                 </p>
               </div>

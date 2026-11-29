@@ -266,7 +266,7 @@ export const EditorColumn = memo(function EditorColumn({
                       <span className="text-foreground truncate text-xs">
                         {activeWorkspaceFile.path}
                       </span>
-                      <span className="border-border text-muted-foreground hidden shrink-0 rounded border px-1.5 py-0.5 text-[11px] leading-none xl:inline">
+                      <span className="border-border text-muted-foreground hidden shrink-0 rounded border px-1.5 py-0.5 text-xs leading-none xl:inline">
                         {activeRoleStyle.label}
                       </span>
                       {hasWorkspaceFileEdits(activeWorkspaceFile) && (
