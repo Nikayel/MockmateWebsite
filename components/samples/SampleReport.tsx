@@ -4,7 +4,7 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import PracticeFeedback from "@/components/PracticeFeedback"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { SAMPLE_NOTE, type SampleFeedbackProps } from "./feedback-samples"
+import { SAMPLE_NOTE, type SampleFeedbackProps } from "@/lib/samples/feedback-samples"
 
 /** A public sample: the real feedback report, fed by a fixture, with an honesty note on top. */
 export function SampleReport({ report }: { report: SampleFeedbackProps }) {
