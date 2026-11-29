@@ -51,13 +51,12 @@ export default function SamplesPage() {
               Sample Feedback Reports
             </Badge>
             <h1 className="font-heading text-foreground mb-6 text-4xl font-bold md:text-6xl">
-              Real Interview
-              <span className="text-gradient"> Feedback Examples</span>
+              Example
+              <span className="text-gradient"> feedback reports</span>
             </h1>
             <p className="text-muted-foreground mx-auto mb-8 max-w-3xl text-xl">
-              Explore detailed feedback reports from actual CodeSparring interview sessions. See how
-              our AI analyzes performance, identifies improvement areas, and provides actionable
-              insights.
+              Three written examples of what a report covers, at three levels: a strong round, a
+              good one, and one that needs work. They are illustrations, not real sessions.
             </p>
           </div>
         </div>

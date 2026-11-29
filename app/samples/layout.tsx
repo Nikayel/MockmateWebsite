@@ -6,7 +6,7 @@ import { LenisProvider } from "@/components/providers/LenisProvider"
 export const metadata: Metadata = {
   title: "Sample Interview Feedback Reports",
   description: truncateForDescription(
-    "See real AI interview feedback. Browse sample coding sessions graded A+ to C, including Two Sum, Binary Tree, and Dynamic Programming problems."
+    "Example AI interview feedback reports for Two Sum, a binary tree traversal, and a dynamic programming problem, at three levels of performance."
   ),
   alternates: {
     canonical: "/samples",
