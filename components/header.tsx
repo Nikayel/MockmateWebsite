@@ -142,6 +142,14 @@ const APP_NAV: AppNavItem[] = [
 // the homepage's primary practice CTAs and signed-in app nav retain defaults.
 const MARKETING_NAV: MarketingNavItem[] = [
   {
+    // The DSA and Debugging rounds are the product a visitor can use today, so they get
+    // the first slot. Labs stays out of this list while every lab is Coming soon; the
+    // footer still links the catalog.
+    label: "Interview",
+    href: "/interview",
+    isActive: (pathname) => pathname.startsWith("/interview"),
+  },
+  {
     label: "How it works",
     href: "/why-codesparring",
     isActive: (pathname) => pathname.startsWith("/why-codesparring"),
@@ -154,11 +162,6 @@ const MARKETING_NAV: MarketingNavItem[] = [
     // here does not drag the multi-megabyte curriculum registries into the client bundle.
     href: LEARN_HUB_PATH,
     isActive: isLearnPath,
-  },
-  {
-    label: "Labs",
-    href: "/labs/choose",
-    isActive: labsNavIsActive,
   },
   {
     label: "Pricing",
