@@ -24,7 +24,10 @@ export function ScenarioConceptNote({ conceptId }: { conceptId: ScenarioConceptI
       <p className="text-foreground mt-1 text-sm leading-relaxed">{concept.summary}</p>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="link" className="text-accent-strong mt-1 min-h-11 px-0 text-sm">
+          <Button
+            variant="link"
+            className="text-accent-strong mt-1 h-auto min-h-11 px-0 text-left text-sm whitespace-normal"
+          >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             {concept.title}: quick explanation
           </Button>

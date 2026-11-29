@@ -106,7 +106,9 @@ export const ProblemColumn = memo(function ProblemColumn({ ctx }: ProblemColumnP
   // The explorer only earns its own region when there is a real codebase behind it.
   // Upload-style scenarios keep the inline uploader at the foot of the brief.
   const showFileTree = isWorkspaceScenario(selectedScenario) && workspaceContext.length > 0
-  const initialBriefSize = taskFile && !guidedLab ? 48 : 62
+  // The brief gets most of the column: at 48% the incident text showed about two lines before the
+  // file tree, which needs only a handful of rows. The handle still lets anyone drag it back.
+  const initialBriefSize = taskFile && !guidedLab ? 65 : 70
 
   return (
     <>
