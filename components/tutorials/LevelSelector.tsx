@@ -66,7 +66,7 @@ export function LevelSelector({ levels }: { levels: PathLevelSummary<PythonLevel
   if (!selected) return null
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[1fr_minmax(360px,420px)]">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_minmax(360px,420px)]">
       <ol className="relative">
         {levels.map((level, i) => {
           const lessonCount = lessonCountFor(level)
@@ -99,7 +99,7 @@ export function LevelSelector({ levels }: { levels: PathLevelSummary<PythonLevel
                 )}
               </div>
 
-              <div className="flex-1 pb-5">
+              <div className="min-w-0 flex-1 pb-5">
                 <Reveal delayMs={i * 70}>
                   <LevelCard
                     level={level}

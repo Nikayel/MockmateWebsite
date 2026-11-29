@@ -66,7 +66,7 @@ export function LevelPreviewPanel({
 
       {/* Phase strip: every level runs Read/Apply/Practice; L3/L4 add Files, so only the Files chip
           dims on Levels 1-2. */}
-      <div className="flex items-center gap-1.5" aria-label="Lesson loop for this level">
+      <div className="flex flex-wrap items-center gap-1.5" aria-label="Lesson loop for this level">
         {ALL_PHASES.map((phase, i) => {
           const active = i < activePhases
           return (
