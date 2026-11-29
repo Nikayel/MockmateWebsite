@@ -57,10 +57,10 @@ const statusConfig = {
   },
   archived: {
     icon: Archive,
-    iconBg: "bg-slate-500/10",
-    iconColor: "text-slate-500 dark:text-slate-400",
-    borderColor: "border-slate-500/30",
-    bgColor: "bg-slate-500/5",
+    iconBg: "bg-muted-foreground/10",
+    iconColor: "text-muted-foreground",
+    borderColor: "border-border",
+    bgColor: "bg-muted-foreground/5",
     title: "Roadmap Archived",
     expandedTitle: "This roadmap was ended early",
   },
@@ -75,10 +75,10 @@ const statusConfig = {
   },
   abandoned: {
     icon: XCircle,
-    iconBg: "bg-slate-500/10",
-    iconColor: "text-slate-500 dark:text-slate-400",
-    borderColor: "border-slate-500/30",
-    bgColor: "bg-slate-500/5",
+    iconBg: "bg-muted-foreground/10",
+    iconColor: "text-muted-foreground",
+    borderColor: "border-border",
+    bgColor: "bg-muted-foreground/5",
     title: "Roadmap Replaced",
     expandedTitle: "This roadmap was replaced by a new one",
   },
@@ -398,11 +398,11 @@ export function ArchivedRoadmapItem({
       case "completed":
         return <Trophy className="text-success h-3 w-3" />
       case "archived":
-        return <Archive className="h-3 w-3 text-slate-500" />
+        return <Archive className="text-muted-foreground h-3 w-3" />
       case "abandoned":
-        return <XCircle className="h-3 w-3 text-slate-500" />
+        return <XCircle className="text-muted-foreground h-3 w-3" />
       default:
-        return <Target className="h-3 w-3 text-slate-500" />
+        return <Target className="text-muted-foreground h-3 w-3" />
     }
   }
 
@@ -423,13 +423,13 @@ export function ArchivedRoadmapItem({
         )
       case "archived":
         return (
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
             Archived
           </span>
         )
       case "abandoned":
         return (
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+          <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
             Replaced
           </span>
         )
@@ -446,7 +446,7 @@ export function ArchivedRoadmapItem({
       case "completed":
         return <CheckCircle2 className="text-success h-3.5 w-3.5" />
       case "skipped":
-        return <SkipForward className="h-3.5 w-3.5 text-slate-400" />
+        return <SkipForward className="text-muted-foreground h-3.5 w-3.5" />
       default:
         return <Circle className="text-muted-foreground h-3.5 w-3.5" />
     }
@@ -550,7 +550,7 @@ export function ArchivedRoadmapItem({
                   <p className="text-muted-foreground text-[10px]">Completed</p>
                 </div>
                 <div className="bg-background/50 rounded-lg p-2 text-center">
-                  <SkipForward className="mx-auto mb-1 h-3.5 w-3.5 text-slate-400" />
+                  <SkipForward className="text-muted-foreground mx-auto mb-1 h-3.5 w-3.5" />
                   <p className="text-foreground text-xs font-medium">{skippedQuestions.length}</p>
                   <p className="text-muted-foreground text-[10px]">Skipped</p>
                 </div>

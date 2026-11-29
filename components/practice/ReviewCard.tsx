@@ -226,7 +226,7 @@ function InfoTooltip({ text }: { text: string }) {
         <span className="border-border bg-muted text-muted-foreground absolute bottom-full left-1/2 z-50 mb-2 w-64 -translate-x-1/2 rounded-lg border p-3 text-xs leading-relaxed shadow-xl">
           <span className="text-foreground mb-1 block font-medium">Why this interval?</span>
           {text}
-          <span className="absolute top-full left-1/2 h-0 w-0 -translate-x-1/2 border-t-[6px] border-r-[6px] border-l-[6px] border-t-gray-700 border-r-transparent border-l-transparent" />
+          <span className="border-t-muted absolute top-full left-1/2 h-0 w-0 -translate-x-1/2 border-t-[6px] border-r-[6px] border-l-[6px] border-r-transparent border-l-transparent" />
         </span>
       )}
     </span>

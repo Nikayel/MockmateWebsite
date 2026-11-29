@@ -143,7 +143,7 @@ export function SubscriptionStatusBanner({ profile }: SubscriptionStatusBannerPr
           <Icon className={`mt-0.5 h-5 w-5 flex-shrink-0 ${config.color}`} />
           <div>
             <p className={`text-sm font-medium ${config.color}`}>{config.label}</p>
-            <p className="mt-0.5 text-xs text-zinc-400">{description}</p>
+            <p className="text-muted-foreground mt-0.5 text-xs">{description}</p>
           </div>
         </div>
         {showPortalButton && (
@@ -152,7 +152,7 @@ export function SubscriptionStatusBanner({ profile }: SubscriptionStatusBannerPr
             variant="outline"
             onClick={handleManageSubscription}
             loading={isOpeningPortal}
-            className="w-full border-zinc-700 sm:w-auto"
+            className="border-border w-full sm:w-auto"
           >
             {!isOpeningPortal && <CreditCard className="mr-1.5 h-3.5 w-3.5" />}
             Update payment

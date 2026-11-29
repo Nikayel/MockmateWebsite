@@ -232,7 +232,7 @@ export function SignupPrompt({
               className="border-border text-muted-foreground hover:bg-muted h-10 w-full bg-transparent text-sm font-medium"
             >
               {isLoading && authProvider === "google" ? (
-                <div className="border-border h-4 w-4 animate-spin rounded-full border-2 border-t-zinc-300" />
+                <div className="border-border border-t-foreground h-4 w-4 animate-spin rounded-full border-2" />
               ) : (
                 <>
                   <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">

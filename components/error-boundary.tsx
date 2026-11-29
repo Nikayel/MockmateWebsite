@@ -43,10 +43,10 @@ export class ErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-black p-4">
-          <div className="w-full max-w-md rounded-lg border border-gray-700 bg-gray-900 p-6 text-center">
+          <div className="border-border bg-card w-full max-w-md rounded-lg border p-6 text-center">
             <AlertCircle className="text-destructive mx-auto mb-4 h-12 w-12" />
             <h1 className="mb-2 text-2xl font-bold text-white">Something went wrong</h1>
-            <p className="mb-6 text-gray-300">
+            <p className="text-foreground mb-6">
               An unexpected error occurred. Please try refreshing the page.
             </p>
             <div className="flex justify-center gap-3">
@@ -55,14 +55,14 @@ export class ErrorBoundary extends React.Component<
                   this.setState({ hasError: false, error: null })
                   window.location.href = "/"
                 }}
-                className="bg-[#c4703f] text-white hover:bg-[#c4703f]/80"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent-strong/90"
               >
                 Go Home
               </Button>
               <Button
                 onClick={() => window.location.reload()}
                 variant="outline"
-                className="border-gray-600 text-gray-300 hover:bg-gray-800"
+                className="border-border text-foreground hover:bg-muted"
               >
                 Reload Page
               </Button>

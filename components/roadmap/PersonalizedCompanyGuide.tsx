@@ -362,7 +362,7 @@ function WhyTheseQuestionsCard({
               label="Low"
               count={rationale.byPriority.low}
               total={rationale.totalQuestions}
-              color="bg-slate-400"
+              color="bg-muted-foreground"
             />
           </div>
         </div>
@@ -454,7 +454,7 @@ function PatternRow({
     critical: "border-l-purple-500 bg-purple-500/5",
     high: "border-l-indigo-500 bg-indigo-500/5",
     medium: "border-l-sky-500 bg-sky-500/5",
-    low: "border-l-slate-400 bg-slate-500/5",
+    low: "border-l-muted-foreground/50 bg-muted-foreground/5",
   }
 
   // Level badges use a distinct pink/rose/violet/teal spectrum

@@ -63,17 +63,17 @@ export function NpsSurvey() {
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 w-[min(92vw,22rem)] rounded-xl border border-gray-800 bg-gray-900 p-4 shadow-xl">
+    <div className="border-border bg-card fixed right-4 bottom-4 z-50 w-[min(92vw,22rem)] rounded-xl border p-4 shadow-xl">
       <button
         onClick={() => setDismissed(true)}
         aria-label="Dismiss survey"
-        className="absolute top-2 right-2 text-gray-500 hover:text-gray-300"
+        className="text-muted-foreground hover:text-foreground absolute top-2 right-2"
       >
         <X className="h-4 w-4" />
       </button>
 
       {submitted ? (
-        <p className="py-2 text-sm text-gray-200">Thanks for the feedback!</p>
+        <p className="text-foreground py-2 text-sm">Thanks for the feedback!</p>
       ) : (
         <>
           <p className="pr-4 text-sm font-medium text-white">
@@ -93,15 +93,15 @@ export function NpsSurvey() {
                 aria-label={String(n)}
                 className={`rounded py-1 text-xs font-medium transition-colors ${
                   score === n
-                    ? "bg-[#c4703f] text-black"
-                    : "bg-gray-800 text-gray-300 hover:bg-gray-700"
+                    ? "bg-accent-strong text-accent-foreground"
+                    : "bg-muted text-foreground hover:bg-border"
                 }`}
               >
                 {n}
               </button>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-gray-500">
+          <div className="text-muted-foreground mt-1 flex justify-between text-[10px]">
             <span>Not likely</span>
             <span>Very likely</span>
           </div>
@@ -113,7 +113,7 @@ export function NpsSurvey() {
                 onChange={(e) => setFeedback(e.target.value)}
                 placeholder="What is the main reason for your score? (optional)"
                 rows={2}
-                className="mt-3 w-full resize-none rounded-lg border border-gray-800 bg-gray-950 p-2 text-sm text-gray-200 placeholder:text-gray-600 focus:border-[#c4703f] focus:outline-none"
+                className="border-border bg-card text-foreground placeholder:text-muted-foreground focus:border-ring mt-3 w-full resize-none rounded-lg border p-2 text-sm focus:outline-none"
               />
               <button
                 onClick={submit}

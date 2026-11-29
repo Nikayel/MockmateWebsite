@@ -97,7 +97,7 @@ export const getWorkspaceFileRoleStyle = (
         description: "Documentation file",
         iconColorActive: "text-foreground",
         iconColorIdle: "text-muted-foreground",
-        activeBorderClass: "border-b-gray-400",
+        activeBorderClass: "border-b-muted-foreground",
         badgeClass: "border-border/30 bg-muted/10 text-muted-foreground",
       }
     case "editable":

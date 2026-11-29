@@ -360,7 +360,7 @@ export const PatternBrowser = memo(function PatternBrowser({
             <Card
               key={group.name}
               // No background or border override here on purpose. Every one of the seventeen groups
-              // used to carry an identical `bg-slate-900/60` + `border-slate-700/70`, which painted
+              // used to carry an identical dark slate fill and border, which painted
               // a near-black slab over the `Card` primitive's own `bg-card` in BOTH themes. In dark
               // mode that reads as a slightly darker card and looks deliberate; in light mode it
               // puts this card's `text-foreground` heading, its muted sub-text and its chevron,

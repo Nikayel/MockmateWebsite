@@ -228,7 +228,7 @@ export function CompanyInterviewGuide({
                       "rounded px-1.5 py-0.5 text-[10px] font-medium",
                       company.interviewStyle.providesHints
                         ? "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400"
-                        : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                        : "bg-muted text-muted-foreground"
                     )}
                   >
                     {company.interviewStyle.providesHints ? "Hints given" : "Few hints"}

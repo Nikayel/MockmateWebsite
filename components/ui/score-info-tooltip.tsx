@@ -127,7 +127,7 @@ export function ScoreInfoTooltip({
 }: ScoreInfoTooltipProps) {
   const info = SCORE_EXPLANATIONS[type]
 
-  const triggerClassName = `ml-1 rounded text-zinc-500 transition-colors hover:text-zinc-400 focus:ring-1 focus:ring-zinc-500 focus:outline-none ${className}`
+  const triggerClassName = `ml-1 rounded text-muted-foreground transition-colors hover:text-foreground focus:ring-1 focus:ring-ring focus:outline-none ${className}`
 
   return (
     <TooltipProvider>
@@ -152,9 +152,9 @@ export function ScoreInfoTooltip({
             </button>
           )}
         </TooltipTrigger>
-        <TooltipContent className="max-w-xs border-zinc-800 bg-zinc-900" side="top" sideOffset={5}>
-          <p className="text-sm font-medium text-white">{info.title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-zinc-400">{info.description}</p>
+        <TooltipContent className="border-border bg-card max-w-xs" side="top" sideOffset={5}>
+          <p className="text-foreground text-sm font-medium">{info.title}</p>
+          <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{info.description}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
