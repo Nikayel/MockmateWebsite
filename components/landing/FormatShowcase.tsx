@@ -102,7 +102,7 @@ export function FormatShowcase({ formats = PRODUCT_FORMATS }: { formats?: Produc
                     <span className="relative flex items-baseline justify-between gap-4">
                       <span
                         className={cn(
-                          "text-[15px] font-semibold whitespace-nowrap transition-colors",
+                          "text-[15px] font-semibold whitespace-nowrap transition-colors lg:whitespace-normal",
                           isActive
                             ? "text-foreground"
                             : "text-muted-foreground hover:text-foreground"
