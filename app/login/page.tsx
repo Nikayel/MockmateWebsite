@@ -133,16 +133,6 @@ function LoginPageContent() {
     router.push(getStoredRedirectPath() ?? safeRedirect)
   }, [router, safeRedirect, firebaseUser, initialized])
 
-  useEffect(() => {
-    if (redirect) {
-      toast.info("Please sign in to continue", {
-        // Show the resolved destination, never the raw parameter, so a hostile
-        // link cannot render arbitrary text inside our own toast.
-        description: `You'll be redirected to ${safeRedirect} after login`,
-      })
-    }
-  }, [redirect, safeRedirect])
-
   // Listen for auth state changes to redirect after successful login
   // Use the auth context instead of duplicate listener
   useEffect(() => {
