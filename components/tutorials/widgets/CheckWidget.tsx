@@ -225,6 +225,7 @@ function ClassifyBody({ spec }: { spec: CheckSpec }) {
   const resultsRef = useRef<HTMLDivElement>(null)
   const retryIndex = useRef(0)
   const shownAt = useRef(Date.now())
+  const hintId = useId()
 
   useEffect(() => {
     if (committed) resultsRef.current?.focus()
@@ -236,6 +237,7 @@ function ClassifyBody({ spec }: { spec: CheckSpec }) {
   }
 
   const allAssigned = assignments.every((b) => b !== null)
+  const unassignedCount = assignments.filter((b) => b === null).length
   const rightCount = items.filter((item, i) => assignments[i] === item.bucket).length
   const allCorrect = rightCount === items.length
 
@@ -315,9 +317,24 @@ function ClassifyBody({ spec }: { spec: CheckSpec }) {
       </div>
 
       {!committed ? (
-        <Button type="button" size="sm" className="mt-3" disabled={!allAssigned} onClick={commit}>
-          Check answers
-        </Button>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            size="sm"
+            disabled={!allAssigned}
+            aria-describedby={allAssigned ? undefined : hintId}
+            onClick={commit}
+          >
+            Check answers
+          </Button>
+          {/* A disabled button with no reason reads as broken; say what is left to do. */}
+          {!allAssigned && (
+            <p id={hintId} className="text-muted-foreground text-xs" aria-live="polite">
+              Sort {unassignedCount === 1 ? "1 more item" : `${unassignedCount} more items`} to
+              check
+            </p>
+          )}
+        </div>
       ) : (
         <div
           ref={resultsRef}
