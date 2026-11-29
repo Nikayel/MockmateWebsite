@@ -51,7 +51,9 @@ export function CompanyPicker({
   hasFuzzyMode = false,
   lockedCompany,
 }: CompanyPickerProps) {
-  const [selected, setSelected] = useState<InterviewTargetCompany>(lockedCompany ?? null)
+  // Defaults to general practice so Start works on the first click. Picking a company is an
+  // option, not a gate: most people opening a problem have not come to name one.
+  const [selected, setSelected] = useState<InterviewTargetCompany>(lockedCompany ?? "freeball")
   const [realInterviewMode, setRealInterviewMode] = useState(false)
   // The Start button used to be disabled with pointer-events-none, so a
   // click with nothing selected vanished into the footer div (observed as
@@ -189,7 +191,7 @@ export function CompanyPicker({
                   onClick={() => setSelected("freeball")}
                 >
                   <Sparkles className="h-4 w-4" />
-                  Freeballing (just practicing)
+                  Just practice
                 </Button>
               </div>
             )}
@@ -214,9 +216,8 @@ export function CompanyPicker({
             {!isLocked && selected === "freeball" && (
               <div className="bg-muted/50 rounded-lg p-3 text-sm">
                 <p className="text-muted-foreground">
-                  You&apos;ll get{" "}
-                  <span className="text-foreground font-medium">generic feedback</span> without
-                  company-specific context. Good for general practice!
+                  Feedback is general, without a company&apos;s interview style. Pick a company
+                  above to tailor it.
                 </p>
               </div>
             )}

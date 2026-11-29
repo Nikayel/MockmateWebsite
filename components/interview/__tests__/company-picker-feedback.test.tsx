@@ -31,13 +31,12 @@ function renderPicker(overrides: Record<string, unknown> = {}) {
 }
 
 describe("CompanyPicker start button", () => {
-  it("explains what is missing instead of silently swallowing the click", () => {
+  it("starts general practice on the first click, with no company required", () => {
     const { onSelect } = renderPicker()
 
     fireEvent.click(screen.getByRole("button", { name: /start interview/i }))
 
-    expect(onSelect).not.toHaveBeenCalled()
-    expect(screen.getByText(/pick a company or general practice/i)).toBeTruthy()
+    expect(onSelect).toHaveBeenCalledWith("freeball", false, null)
   })
 })
 
