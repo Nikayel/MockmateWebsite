@@ -210,20 +210,6 @@
   }
 }
 
-/* The blog uses a separate [data-blog-theme] system (not the .dark class on
-   <html>), so its toggle doesn't ride the root View Transition. Give that
-   subtree a lightweight, scoped color crossfade — confined to blog content, so
-   far cheaper than the old universal rule. (Reduced-motion is already
-   neutralized by the global * !important rule further down this file.) */
-[data-blog-theme],
-[data-blog-theme] *,
-[data-blog-theme] *::before,
-[data-blog-theme] *::after {
-  transition-property: background-color, border-color, color;
-  transition-duration: 0.3s;
-  transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
 .dark.calm {
   /* Even calmer background with slight blue tint for relaxation */
   --background: oklch(0.15 0.008 240);

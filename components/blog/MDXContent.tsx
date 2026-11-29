@@ -5,10 +5,9 @@ import remarkGfm from "remark-gfm"
 
 interface MDXContentProps {
   content: string
-  isLight?: boolean
 }
 
-export function MDXContent({ content, isLight = false }: MDXContentProps) {
+export function MDXContent({ content }: MDXContentProps) {
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
@@ -19,11 +18,7 @@ export function MDXContent({ content, isLight = false }: MDXContentProps) {
           if (isInline) {
             return (
               <code
-                className={`px-1.5 py-0.5 rounded text-sm ${
-                  isLight
-                    ? "bg-gray-100 text-blue-600 border border-gray-200"
-                    : "bg-gray-800 text-blue-400"
-                }`}
+                className="bg-secondary text-accent-strong border-border rounded border px-1.5 py-0.5 text-sm"
                 {...props}
               >
                 {children}
@@ -39,35 +34,21 @@ export function MDXContent({ content, isLight = false }: MDXContentProps) {
         // Custom table styling
         table({ children }) {
           return (
-            <div className="overflow-x-auto my-6">
-              <table className="w-full text-sm border-collapse">{children}</table>
+            <div className="my-6 overflow-x-auto">
+              <table className="w-full border-collapse text-sm">{children}</table>
             </div>
           )
         },
         th({ children }) {
           return (
-            <th
-              className={`text-left px-4 py-3 font-medium text-sm ${
-                isLight
-                  ? "border-b border-gray-200 text-gray-500"
-                  : "border-b border-gray-700 text-gray-400"
-              }`}
-            >
+            <th className="border-border text-muted-foreground border-b px-4 py-3 text-left text-sm font-medium">
               {children}
             </th>
           )
         },
         td({ children }) {
           return (
-            <td
-              className={`px-4 py-3 ${
-                isLight
-                  ? "border-b border-gray-100 text-gray-600"
-                  : "border-b border-gray-800 text-gray-300"
-              }`}
-            >
-              {children}
-            </td>
+            <td className="border-border text-muted-foreground border-b px-4 py-3">{children}</td>
           )
         },
         // Styled links
@@ -76,7 +57,7 @@ export function MDXContent({ content, isLight = false }: MDXContentProps) {
           return (
             <a
               href={href}
-              className={`hover:underline ${isLight ? "text-blue-600" : "text-blue-400"}`}
+              className="text-accent-strong hover:underline"
               {...(!isInternal && { target: "_blank", rel: "noopener noreferrer" })}
             >
               {children}
@@ -85,66 +66,30 @@ export function MDXContent({ content, isLight = false }: MDXContentProps) {
         },
         // Headings
         h2({ children }) {
-          return (
-            <h2
-              className={`text-2xl font-bold mt-12 mb-4 ${
-                isLight ? "text-gray-900" : "text-white"
-              }`}
-            >
-              {children}
-            </h2>
-          )
+          return <h2 className="text-foreground mt-12 mb-4 text-2xl font-bold">{children}</h2>
         },
         h3({ children }) {
-          return (
-            <h3
-              className={`text-xl font-semibold mt-8 mb-3 ${
-                isLight ? "text-gray-900" : "text-white"
-              }`}
-            >
-              {children}
-            </h3>
-          )
+          return <h3 className="text-foreground mt-8 mb-3 text-xl font-semibold">{children}</h3>
         },
         // Paragraphs
         p({ children }) {
-          return (
-            <p
-              className={`leading-relaxed mb-6 ${
-                isLight ? "text-gray-600" : "text-gray-300"
-              }`}
-            >
-              {children}
-            </p>
-          )
+          return <p className="text-muted-foreground mb-6 leading-relaxed">{children}</p>
         },
         // Strong text
         strong({ children }) {
-          return (
-            <strong className={`font-semibold ${isLight ? "text-gray-900" : "text-white"}`}>
-              {children}
-            </strong>
-          )
+          return <strong className="text-foreground font-semibold">{children}</strong>
         },
         // Lists
         ul({ children }) {
           return (
-            <ul
-              className={`list-disc list-outside ml-6 mb-6 space-y-2 ${
-                isLight ? "text-gray-600" : "text-gray-300"
-              }`}
-            >
+            <ul className="text-muted-foreground mb-6 ml-6 list-outside list-disc space-y-2">
               {children}
             </ul>
           )
         },
         ol({ children }) {
           return (
-            <ol
-              className={`list-decimal list-outside ml-6 mb-6 space-y-2 ${
-                isLight ? "text-gray-600" : "text-gray-300"
-              }`}
-            >
+            <ol className="text-muted-foreground mb-6 ml-6 list-outside list-decimal space-y-2">
               {children}
             </ol>
           )
@@ -156,13 +101,7 @@ export function MDXContent({ content, isLight = false }: MDXContentProps) {
         // Blockquote
         blockquote({ children }) {
           return (
-            <blockquote
-              className={`border-l-4 pl-6 my-6 italic ${
-                isLight
-                  ? "border-blue-500 text-gray-600"
-                  : "border-blue-400 text-gray-400"
-              }`}
-            >
+            <blockquote className="border-accent text-muted-foreground my-6 border-l-4 pl-6 italic">
               {children}
             </blockquote>
           )
@@ -170,24 +109,14 @@ export function MDXContent({ content, isLight = false }: MDXContentProps) {
         // Pre/code blocks
         pre({ children }) {
           return (
-            <pre
-              className={`rounded-xl p-5 overflow-x-auto my-6 text-sm ${
-                isLight
-                  ? "bg-gray-900 text-gray-100"
-                  : "bg-gray-900 text-gray-100 border border-gray-800"
-              }`}
-            >
+            <pre className="bg-card text-foreground border-border my-6 overflow-x-auto rounded-xl border p-5 text-sm">
               {children}
             </pre>
           )
         },
         // Horizontal rule
         hr() {
-          return (
-            <hr
-              className={`my-8 ${isLight ? "border-gray-200" : "border-gray-800"}`}
-            />
-          )
+          return <hr className="border-border my-8" />
         },
       }}
     >

@@ -1,50 +1,24 @@
-/* Blog theme styles.
-   Values mirror the platform palette in app/globals.css (warm neutrals + clay
-   accent) as literals, not var() references: the blog keeps its own
-   light/dark toggle via [data-blog-theme], which must not be overridden by
-   the site-level theme the CSS variables would resolve against. If the
-   platform palette changes, update these to match. */
-
-/* Light theme variables */
-[data-blog-theme="light"] {
-  --blog-bg: #f9f8f5;
-  --blog-bg-secondary: #f3f2ee;
-  --blog-text: #26241f;
-  --blog-text-secondary: #6c685f;
-  --blog-text-tertiary: #8f8a7e;
-  --blog-border: rgba(38, 36, 31, 0.12);
-  --blog-card-bg: #fdfcfa;
-  --blog-card-border: rgba(38, 36, 31, 0.08);
-  --blog-accent: #a3522a;
-  --blog-accent-hover: #bd6a39;
-  --blog-code-bg: #f3f2ee;
-  --blog-code-border: rgba(38, 36, 31, 0.08);
-  --blog-pre-bg: #26241f;
-  --blog-pre-text: #f3f2ee;
-  --blog-tag-bg: #f3f2ee;
-  --blog-tag-text: #6c685f;
-  --blog-link: #a3522a;
-}
-
-/* Dark theme variables */
-[data-blog-theme="dark"] {
-  --blog-bg: #1a1917;
-  --blog-bg-secondary: #232220;
-  --blog-text: #ece9e1;
-  --blog-text-secondary: #b3afa4;
-  --blog-text-tertiary: #8a857a;
-  --blog-border: rgba(236, 233, 225, 0.14);
-  --blog-card-bg: #232220;
-  --blog-card-border: rgba(236, 233, 225, 0.1);
-  --blog-accent: #d0824f;
-  --blog-accent-hover: #dd9666;
-  --blog-code-bg: #2a2926;
-  --blog-code-border: rgba(236, 233, 225, 0.1);
-  --blog-pre-bg: #232220;
-  --blog-pre-text: #ece9e1;
-  --blog-tag-bg: #2a2926;
-  --blog-tag-text: #b3afa4;
-  --blog-link: #d0824f;
+/* Blog styles. The blog follows the site-wide theme (next-themes `.dark` on
+   <html>): every --blog-* variable aliases a token from app/globals.css, so
+   there is no separate light/dark system here. */
+.blog-container {
+  --blog-bg: var(--background);
+  --blog-bg-secondary: var(--secondary);
+  --blog-text: var(--foreground);
+  --blog-text-secondary: var(--muted-foreground);
+  --blog-text-tertiary: var(--muted-foreground);
+  --blog-border: var(--border);
+  --blog-card-bg: var(--card);
+  --blog-card-border: var(--border);
+  --blog-accent: var(--accent);
+  --blog-accent-hover: var(--accent-strong);
+  --blog-code-bg: var(--secondary);
+  --blog-code-border: var(--border);
+  --blog-pre-bg: var(--card);
+  --blog-pre-text: var(--foreground);
+  --blog-tag-bg: var(--secondary);
+  --blog-tag-text: var(--muted-foreground);
+  --blog-link: var(--accent-strong);
 }
 
 /* Base blog styles */
@@ -88,7 +62,7 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
-[data-blog-theme="dark"] .blog-card:hover {
+.dark .blog-card:hover {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 

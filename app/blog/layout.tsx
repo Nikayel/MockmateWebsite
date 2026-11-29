@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { BlogThemeProvider } from "@/components/blog/BlogThemeProvider"
 import { LenisProvider } from "@/components/providers/LenisProvider"
 
 export const metadata: Metadata = {
@@ -18,9 +17,5 @@ export const metadata: Metadata = {
 }
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <LenisProvider>
-      <BlogThemeProvider>{children}</BlogThemeProvider>
-    </LenisProvider>
-  )
+  return <LenisProvider>{children}</LenisProvider>
 }

@@ -1,65 +1,44 @@
 "use client"
 
-import { useBlogTheme } from "@/components/blog/BlogThemeProvider"
-import { BlogThemeToggle } from "@/components/blog/BlogThemeToggle"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { MDXContent } from "@/components/blog/MDXContent"
 import { Calendar, Clock, ArrowLeft, ArrowRight, User } from "lucide-react"
 import Link from "next/link"
-import { blogCategoryBadgeColor, categoryLabels, type BlogPost } from "@/lib/blog-types"
+import { categoryLabels, type BlogPost } from "@/lib/blog-types"
 import "@/app/blog/blog.css"
 
 export function BlogPostLayout({ post }: { post: BlogPost }) {
-  const { resolvedTheme } = useBlogTheme()
-  const isLight = resolvedTheme === "light"
-  const badgeColor = blogCategoryBadgeColor(post.category)
-
   return (
     <div className="blog-container">
       <Header />
 
-      <article className={`pt-24 pb-16 ${isLight ? "bg-white" : "bg-black"}`}>
+      <article className="bg-background pt-24 pb-16">
         <div className="container mx-auto px-4">
           <div className="mx-auto max-w-3xl">
-            {/* Navigation and Theme Toggle */}
-            <div className="mb-8 flex items-center justify-between">
+            {/* Navigation */}
+            <div className="mb-8">
               <Link
                 href="/blog"
-                className={`inline-flex items-center gap-2 transition-colors ${
-                  isLight ? "text-gray-500 hover:text-gray-900" : "text-gray-400 hover:text-white"
-                }`}
+                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Blog
               </Link>
-              <BlogThemeToggle />
             </div>
 
             {/* Category Badge */}
-            <span
-              className={`mb-6 inline-block rounded-full px-3 py-1 text-xs font-medium ${
-                isLight ? badgeColor.light : badgeColor.dark
-              }`}
-            >
+            <span className="bg-accent/10 text-accent-strong mb-6 inline-block rounded-full px-3 py-1 text-xs font-medium">
               {categoryLabels[post.category]}
             </span>
 
             {/* Title */}
-            <h1
-              className={`mb-6 text-4xl leading-tight font-bold tracking-tight md:text-5xl ${
-                isLight ? "text-gray-900" : "text-white"
-              }`}
-            >
+            <h1 className="text-foreground mb-6 text-4xl leading-tight font-bold tracking-tight md:text-5xl">
               {post.title}
             </h1>
 
             {/* Meta Info */}
-            <div
-              className={`mb-8 flex flex-wrap items-center gap-4 border-b pb-8 text-sm ${
-                isLight ? "border-gray-200 text-gray-500" : "border-gray-800 text-gray-400"
-              }`}
-            >
+            <div className="border-border text-muted-foreground mb-8 flex flex-wrap items-center gap-4 border-b pb-8 text-sm">
               <span className="flex items-center gap-2">
                 <User className="h-4 w-4" />
                 {post.author}
@@ -80,23 +59,17 @@ export function BlogPostLayout({ post }: { post: BlogPost }) {
 
             {/* Content */}
             <div className="blog-content">
-              <MDXContent content={post.content} isLight={isLight} />
+              <MDXContent content={post.content} />
             </div>
 
             {/* Tags */}
-            <div
-              className={`mt-12 border-t pt-8 ${isLight ? "border-gray-200" : "border-gray-800"}`}
-            >
-              <h4 className={`mb-3 text-sm ${isLight ? "text-gray-500" : "text-gray-500"}`}>
-                Tags
-              </h4>
+            <div className="border-border mt-12 border-t pt-8">
+              <h4 className="text-muted-foreground mb-3 text-sm">Tags</h4>
               <div className="flex flex-wrap gap-2">
                 {post.tags.map((tag) => (
                   <span
                     key={tag}
-                    className={`rounded-full px-3 py-1 text-sm ${
-                      isLight ? "bg-gray-100 text-gray-600" : "bg-gray-800 text-gray-300"
-                    }`}
+                    className="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-sm"
                   >
                     #{tag}
                   </span>
@@ -108,27 +81,15 @@ export function BlogPostLayout({ post }: { post: BlogPost }) {
       </article>
 
       {/* CTA Section */}
-      <section
-        className={`border-t py-20 ${
-          isLight
-            ? "border-gray-200 bg-gradient-to-b from-gray-50 to-white"
-            : "border-gray-800 bg-gradient-to-b from-gray-950 to-black"
-        }`}
-      >
+      <section className="border-border from-secondary to-background border-t bg-gradient-to-b py-20">
         <div className="container mx-auto px-4 text-center">
-          <h2 className={`mb-4 text-3xl font-bold ${isLight ? "text-gray-900" : "text-white"}`}>
-            Ready to Practice?
-          </h2>
-          <p className={`mx-auto mb-8 max-w-md ${isLight ? "text-gray-600" : "text-gray-400"}`}>
+          <h2 className="text-foreground mb-4 text-3xl font-bold">Ready to Practice?</h2>
+          <p className="text-muted-foreground mx-auto mb-8 max-w-md">
             Apply these concepts with AI-powered mock interviews.
           </p>
           <Link
             href="/interview"
-            className={`inline-flex items-center gap-2 rounded-full px-8 py-4 font-semibold transition-all ${
-              isLight
-                ? "bg-gray-900 text-white hover:bg-gray-800"
-                : "bg-white text-black hover:bg-gray-100"
-            }`}
+            className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-full px-8 py-4 font-semibold transition-all hover:opacity-90"
           >
             Start Free
             <ArrowRight className="h-5 w-5" />
