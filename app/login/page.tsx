@@ -28,6 +28,20 @@ import { SparraLoader } from "@/components/brand/SparraLoader"
 import { guestDebriefResumePath } from "@/lib/interview/guest-debrief-resume"
 import { PRICING_CONFIG } from "@/lib/config"
 import { getLoginCopy } from "@/lib/login-copy"
+import { ThemedShot } from "@/components/landing/ProductFrame"
+import { PRODUCT_FORMATS } from "@/lib/landing/format-showcase"
+
+const countOf = (unit: string, group?: string) =>
+  PRODUCT_FORMATS.filter((f) => f.unit === unit && (!group || f.group === group)).reduce(
+    (sum, f) => sum + f.count,
+    0
+  )
+
+const LOGIN_FACTS = [
+  { value: countOf("rounds"), label: "debugging rounds" },
+  { value: countOf("problems"), label: "DSA problems" },
+  { value: countOf("lessons", "Free courses"), label: "free lessons" },
+]
 
 function getLoginErrorMessage(error: unknown): string {
   if (!(error instanceof Error)) return "Please try again."
@@ -449,38 +463,31 @@ function LoginPageContent() {
             </span>
           </Link>
 
-          {/* quote */}
-          <div className="relative z-10 max-w-md">
-            <blockquote className="text-foreground text-3xl leading-snug font-semibold tracking-tight">
-              &ldquo;Walked into the Palantir onsite and the bug-fix round felt like a
-              warm-up.&rdquo;
-            </blockquote>
-            <div className="mt-6 flex items-center gap-3">
-              <div className="bg-accent/15 text-accent flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold">
-                MR
-              </div>
-              <div>
-                <div className="text-foreground text-sm font-medium">Maya R.</div>
-                <div className="text-muted-foreground text-xs">New-grad SWE · now at Palantir</div>
-              </div>
+          {/* a real capture of the product, not a testimonial: the page every new account sees makes no claim we cannot back */}
+          <div className="relative z-10 flex max-w-xl flex-col gap-6">
+            <p className="text-foreground text-3xl leading-snug font-semibold tracking-tight">
+              Your first round works without an account.
+            </p>
+            <div className="border-border relative aspect-[16/10] overflow-hidden rounded-lg border shadow-sm">
+              <ThemedShot
+                name="workspace"
+                alt="A debugging round in CodeSparring: the incident, the code, the console, and the interviewer"
+                sizes="(min-width: 1024px) 40vw, 0px"
+              />
             </div>
           </div>
 
-          {/* stats */}
-          <div className="relative z-10 flex gap-10">
-            <div>
-              <div className="text-foreground text-2xl font-semibold">4</div>
-              <div className="text-muted-foreground text-xs">scored beats</div>
-            </div>
-            <div>
-              <div className="text-foreground text-2xl font-semibold">24/7</div>
-              <div className="text-muted-foreground text-xs">interviewer</div>
-            </div>
-            <div>
-              <div className="text-foreground text-2xl font-semibold">∞</div>
-              <div className="text-muted-foreground text-xs">follow-ups</div>
-            </div>
-          </div>
+          {/* what is in the product, counted by format-showcase.test.ts against the registries */}
+          <dl className="relative z-10 flex gap-10">
+            {LOGIN_FACTS.map((fact) => (
+              <div key={fact.label} className="flex flex-col-reverse">
+                <dt className="text-muted-foreground text-xs">{fact.label}</dt>
+                <dd className="text-foreground text-2xl font-semibold tabular-nums">
+                  {fact.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         {/* Right — sign-in pane */}
