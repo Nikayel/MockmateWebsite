@@ -56,7 +56,7 @@ export function RoundsPageClient() {
       <section className="relative z-10 pb-24">
         <div className="mx-auto max-w-[1280px] px-6">
           <ProductTour />
-          <div className="mt-14 text-center">
+          <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/interview?track=debugging"
               onClick={() =>
@@ -69,6 +69,12 @@ export function RoundsPageClient() {
             >
               Try this round free
               <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              href="/rounds/debugging"
+              className="border-border text-foreground hover:bg-muted inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition-colors"
+            >
+              Browse all debugging rounds
             </Link>
           </div>
         </div>

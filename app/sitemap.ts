@@ -53,6 +53,11 @@ import {
   publicLessonPath,
   trackPath,
 } from "@/lib/tutorials/lesson-routes"
+import {
+  DEBUGGING_ROUNDS_HUB_PATH,
+  listPublicRounds,
+  publicRoundPath,
+} from "@/lib/seo/public-round"
 
 /**
  * Public Learn URLs: the hub, each track, each level, each lesson.
@@ -100,6 +105,29 @@ function buildLearnPages(): MetadataRoute.Sitemap {
   )
 
   return [...hub, ...tracks, ...levels, ...lessons]
+}
+
+/**
+ * Public debugging and feature-addition rounds: the hub plus every individual round page.
+ * Derived from `lib/seo/public-round.ts`, so DSA problems never appear here and newly added
+ * debugging rounds are submitted automatically.
+ */
+function buildDebuggingRoundPages(): MetadataRoute.Sitemap {
+  const hub: MetadataRoute.Sitemap = [
+    {
+      url: absoluteUrl(DEBUGGING_ROUNDS_HUB_PATH),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+  ]
+
+  const rounds: MetadataRoute.Sitemap = listPublicRounds().map((round) => ({
+    url: absoluteUrl(publicRoundPath(round.id)),
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }))
+
+  return [...hub, ...rounds]
 }
 
 export const revalidate = 300
@@ -329,6 +357,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...caseLabPages,
     ...sprintLabPages,
     ...secondaryPages,
+    ...buildDebuggingRoundPages(),
     ...buildLearnPages(),
   ]
 }

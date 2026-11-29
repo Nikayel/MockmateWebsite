@@ -41,6 +41,12 @@ import {
 import { getAllBlogPosts } from "@/lib/mdx"
 import { listCaseLabs } from "@/lib/labs/case-labs"
 import { isLabsPathComingSoon } from "@/components/labs/labs-tracks"
+import {
+  DEBUGGING_ROUNDS_HUB_PATH,
+  listPublicRounds,
+  publicRoundPath,
+} from "@/lib/seo/public-round"
+import { scenarios as allScenarios } from "@/lib/scenarios"
 
 /**
  * Hand-listed non-Learn pages in `app/sitemap.ts`: marketing, guides, comparisons, the roadmap
@@ -148,16 +154,38 @@ describe("sitemap", () => {
     expect(unexpected).toEqual([])
   })
 
-  it("totals catalog size plus levels plus tracks plus the static pages", () => {
+  it("totals catalog size plus levels plus tracks plus debugging rounds plus the static pages", () => {
     // 2 = the hub plus the flat /learn/all lesson index.
     const expectedLearn = 2 + COURSE_IDS.length + listAllCourseLevels().length
     const expectedLessons = listAllCatalogEntries().length
+    // 1 = the /rounds/debugging hub plus every debugging/add-functionality round page.
+    const expectedDebuggingRounds = 1 + listPublicRounds().length
     const availableCaseLabs = listCaseLabs().filter(
       (lab) => !isLabsPathComingSoon(`/labs/${lab.id}`)
     )
     const expectedStatic = STATIC_PAGE_COUNT + getAllBlogPosts().length + availableCaseLabs.length
 
-    expect(urls.length).toBe(expectedLearn + expectedLessons + expectedStatic)
+    expect(urls.length).toBe(
+      expectedLearn + expectedLessons + expectedDebuggingRounds + expectedStatic
+    )
+  })
+
+  it("lists the debugging rounds hub and every debugging round, and never lists DSA problems", () => {
+    const present = new Set(urls)
+    expect(present).toContain(`${SITE_ORIGIN}${DEBUGGING_ROUNDS_HUB_PATH}`)
+
+    const expectedRounds = listPublicRounds().map(
+      (round) => `${SITE_ORIGIN}${publicRoundPath(round.id)}`
+    )
+    expect(expectedRounds.length).toBeGreaterThanOrEqual(32)
+    const missing = expectedRounds.filter((url) => !present.has(url))
+    expect(missing).toEqual([])
+
+    const dsaUrls = allScenarios
+      .filter((scenario) => scenario.type === "dsa")
+      .map((scenario) => `${SITE_ORIGIN}${publicRoundPath(scenario.id)}`)
+      .filter((url) => present.has(url))
+    expect(dsaUrls).toEqual([])
   })
 
   it("lists the public product pages that were previously missing", () => {

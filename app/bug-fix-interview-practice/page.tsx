@@ -2,6 +2,22 @@ import { Metadata } from "next"
 import Link from "next/link"
 import { interviewTrackPath } from "@/components/interview/interview-tracks"
 import { LandingPageTemplate } from "@/components/seo/LandingPageTemplate"
+import {
+  DEBUGGING_ROUNDS_HUB_PATH,
+  getPublicRoundById,
+  listPublicRounds,
+  publicRoundPath,
+  type PublicRound,
+} from "@/lib/seo/public-round"
+
+const FEATURED_BROWSE_ROUND_IDS = [
+  "bugfix-onboarding",
+  "stripe-webhook-idempotency",
+  "generic-cache-eviction-mutation",
+  "bugfix-comment-thread-merge",
+  "bugfix-billing-webhook-idempotency",
+  "add-feature-support-ticket-search",
+] as const
 
 /**
  * Highest-intent acquisition page: through early October it was the most common ChatGPT landing
@@ -23,6 +39,11 @@ export const metadata: Metadata = {
 }
 
 export default function BugFixInterviewPracticePage() {
+  const totalPublicRounds = listPublicRounds().length
+  const featuredRounds = FEATURED_BROWSE_ROUND_IDS.map((id) => getPublicRoundById(id)).filter(
+    (round): round is PublicRound => Boolean(round)
+  )
+
   const contentSections = [
     {
       heading: "What is a bug-fix interview?",
@@ -125,6 +146,32 @@ export default function BugFixInterviewPracticePage() {
             </Link>
             . Preview upcoming multi-part <Link href="/labs">case labs (coming soon)</Link>, or
             compare formats on the <Link href="/rounds">rounds page</Link>.
+          </p>
+        </>
+      ),
+    },
+    {
+      heading: "Browse all rounds",
+      content: (
+        <>
+          <p>
+            Every debugging and feature-addition round has a public brief showing the incident,
+            workspace file list, difficulty, and assessment criteria before you open the editor.
+            Examples include:
+          </p>
+          <ul className="list-disc space-y-2 pl-6">
+            {featuredRounds.map((round) => (
+              <li key={round.id}>
+                <Link href={publicRoundPath(round.id)}>{round.title}</Link> ({round.language},{" "}
+                {round.difficulty}, {round.estimatedMinutes} min)
+              </li>
+            ))}
+          </ul>
+          <p>
+            <Link href={DEBUGGING_ROUNDS_HUB_PATH}>
+              Browse all {totalPublicRounds} debugging rounds
+            </Link>{" "}
+            grouped by difficulty.
           </p>
         </>
       ),
