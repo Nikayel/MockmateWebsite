@@ -401,7 +401,6 @@ export function useInterviewSessionStart(opts: UseInterviewSessionStartOptions) 
           timestamp: Date.now() + 2,
         })
       }
-      toast.success(`Loaded ${contextFiles.length} codebase file(s) for review`)
     } else if (scenario.type === "bugfix") {
       activeLanguage = getBugfixScenarioLanguage(scenario, opts.selectedLanguage)
       if (activeLanguage !== opts.selectedLanguage) {
@@ -419,7 +418,6 @@ export function useInterviewSessionStart(opts: UseInterviewSessionStartOptions) 
       if (codebaseFiles.length > 0) {
         const contextFiles = toWorkspaceContextFiles(codebaseFiles)
         opts.setWorkspaceContext(contextFiles)
-        toast.success(`Loaded ${contextFiles.length} codebase file(s) for review`)
       }
     } else if (scenario.type === "add-functionality") {
       // For Add Functionality scenarios, load existing code to extend
@@ -432,9 +430,6 @@ export function useInterviewSessionStart(opts: UseInterviewSessionStartOptions) 
       if (codebaseFiles.length > 0) {
         const contextFiles = toWorkspaceContextFiles(codebaseFiles)
         opts.setWorkspaceContext(contextFiles)
-        toast.success(
-          `Loaded ${contextFiles.length} codebase file(s) - review them to understand the existing code`
-        )
       }
     } else if (scenario.type === "system-design") {
       // For system design, provide a design notes template
