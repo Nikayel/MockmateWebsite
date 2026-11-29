@@ -45,6 +45,12 @@
   --border: #e6e2d8;
   --input: #ddd9d0;
   --ring: #bd6a39;
+  /* Product frames on marketing pages: a contact line, a near shadow, and a long soft one, so a
+     capture reads as an object resting above the page. */
+  --shadow-product:
+    0 0 0 1px rgb(38 36 31 / 0.06), 0 2px 4px rgb(38 36 31 / 0.04),
+    0 18px 36px -14px rgb(38 36 31 / 0.16), 0 56px 110px -30px rgb(38 36 31 / 0.26);
+  --product-glow: rgb(189 106 57 / 0.18);
   --chart-1: oklch(0.73 0.134 210.86);
   /* Cyan */
   --chart-2: oklch(0.87 0.184 157.04);
@@ -135,6 +141,10 @@
   --border: #38362f;
   --input: #45423a;
   --ring: #d0824f;
+  --shadow-product:
+    0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 4px rgb(0 0 0 / 0.3),
+    0 18px 36px -14px rgb(0 0 0 / 0.55), 0 56px 110px -30px rgb(0 0 0 / 0.7);
+  --product-glow: rgb(208 130 79 / 0.16);
 
   /* Editor-specific colors - slightly lighter than background per research */
   --editor-bg: oklch(0.16 0.003 260);
