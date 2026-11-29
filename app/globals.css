@@ -40,8 +40,14 @@
      clears it at 4.99 / 5.30 while still reading as the same success green.
      Use it for green TEXT; --neural stays the fill/indicator value. */
   --neural-strong: #157a5a;
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Status colors. Each measures at least 4.5:1 as text on --background and --card, and white
+     measures at least 4.5:1 on each, so text, tinted and solid uses all pass AA. */
+  --destructive: #c0322b;
   --destructive-foreground: #ffffff;
+  --success: #1f7a4a;
+  --success-foreground: #ffffff;
+  --warning: #8a5a00;
+  --warning-foreground: #ffffff;
   --border: #e6e2d8;
   --input: #ddd9d0;
   --ring: #bd6a39;
@@ -135,9 +141,14 @@
      background), so the strong variant collapses onto it, exactly as
      --accent-strong does. */
   --neural-strong: #4cc79b;
-  --destructive: oklch(0.62 0.16 15);
-  /* Calmer Error #d96666 */
-  --destructive-foreground: #ece9e1;
+  /* Status colors: light on the dark page (6.6:1 or better on --card), dark text on the fill.
+     The old oklch(0.62 0.16 15) error measured 4.0:1 on cards and 3.3:1 under its own label. */
+  --destructive: #ef8a80;
+  --destructive-foreground: #1a1917;
+  --success: #6cc08e;
+  --success-foreground: #1a1917;
+  --warning: #e0b45a;
+  --warning-foreground: #1a1917;
   --border: #38362f;
   --input: #45423a;
   --ring: #d0824f;
@@ -494,6 +505,10 @@
   --color-neural-strong: var(--neural-strong);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
