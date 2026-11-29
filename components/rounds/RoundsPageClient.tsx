@@ -54,7 +54,7 @@ export function RoundsPageClient() {
       </section>
 
       <section className="relative z-10 pb-24">
-        <div className="mx-auto max-w-[1080px] px-6">
+        <div className="mx-auto max-w-[1280px] px-6">
           <ProductTour />
           <div className="mt-14 text-center">
             <Link
