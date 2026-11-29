@@ -49,18 +49,22 @@ export function RelevanceGapSection() {
 
         <ScrollReveal delay={0.15}>
           <div className="mt-14 text-center">
+            {/* Case labs are Coming soon, so this line names what a visitor can open today. */}
             <p className="text-muted-foreground mx-auto max-w-xl text-lg leading-relaxed">
-              So we drill both: puzzles out loud, and the round the copilot can&apos;t sit through
-              for you.
+              Case labs open soon. Today you can practice puzzles out loud and debug real code with
+              an interviewer asking why.
             </p>
             <Link
-              href="/interview"
+              href="/interview?track=debugging"
               onClick={() =>
-                trackEvent("cta_click", { location: "gap_closing", destination: "/interview" })
+                trackEvent("cta_click", {
+                  location: "gap_closing",
+                  destination: "/interview?track=debugging",
+                })
               }
               className="text-accent-strong group mt-4 inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
             >
-              Try a free round
+              Try a free debugging round
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
