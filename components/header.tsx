@@ -150,7 +150,9 @@ const MARKETING_NAV: MarketingNavItem[] = [
     isActive: (pathname) => pathname.startsWith("/interview"),
   },
   {
-    label: "How it works",
+    // The page argues for the method (the problem, the learning science, the research). It does not
+    // walk through the product, so "How it works" promised something it did not deliver.
+    label: "Why it works",
     href: "/why-codesparring",
     isActive: (pathname) => pathname.startsWith("/why-codesparring"),
   },

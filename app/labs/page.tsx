@@ -140,10 +140,8 @@ export default async function CaseLabsGalleryPage() {
                     middle-click should open it where a link would. Smooth scrolling and its
                     reduced-motion override are both already global in `app/globals.css`.
 
-                    NOT labelled "How it works": the global header already has a link by that
-                    exact name pointing at /why-codesparring, and two links with one accessible
-                    name going to two places is precisely what a screen reader's link list makes
-                    unusable. This one is named after the section it lands on. */}
+                    Named after the section it lands on, so its accessible name never collides
+                    with a header link that goes somewhere else. */}
                 <a
                   href="#how-it-works"
                   className="inline-flex h-11 items-center gap-1.5 rounded-md border border-[var(--wb-border)] px-4 text-sm font-medium text-[var(--wb-text)] transition-colors hover:border-[var(--wb-accent)] hover:text-[var(--wb-accent-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wb-accent)]"
