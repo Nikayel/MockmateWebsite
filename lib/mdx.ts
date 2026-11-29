@@ -80,4 +80,4 @@ export function getPostsByCategory(category: BlogPostMeta["category"]): BlogPost
 }
 
 // Re-export constants for convenience
-export { categoryLabels, categoryColors } from "./blog-types"
+export { categoryLabels } from "./blog-types"
