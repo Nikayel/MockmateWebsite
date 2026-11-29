@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react"
 import Link from "next/link"
 import { Check, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { ThemeToggle } from "@/components/ThemeToggle"
+import { Header } from "@/components/header"
 import { LevelSummaryRail } from "./LevelSummaryRail"
 import { LessonPathCard } from "./LessonPathCard"
 import { useCompletedLessons } from "./useCompletedLessons"
@@ -59,46 +59,42 @@ export function LevelPathView({
 
   return (
     <div className="min-h-screen">
-      {/* Slim breadcrumb bar — no full site nav */}
-      <header className="border-border bg-background/85 sticky top-0 z-30 border-b backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-            <Link
-              href="/"
-              className="text-muted-foreground hover:text-foreground hidden shrink-0 transition-colors sm:inline"
-            >
-              CodeSparring
-            </Link>
-            <ChevronRight
-              className="text-muted-foreground/50 hidden h-3.5 w-3.5 shrink-0 sm:inline"
-              aria-hidden="true"
-            />
-            <Link
-              href={basePath}
-              className="text-muted-foreground hover:text-foreground shrink-0 transition-colors"
-            >
-              {courseLabel}
-            </Link>
-            <ChevronRight
-              className="text-muted-foreground/50 h-3.5 w-3.5 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-foreground truncate font-medium" aria-current="page">
-              Level {model.id}
-            </span>
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <Link
-              href={basePath}
-              className="text-muted-foreground hover:text-foreground hidden text-sm transition-colors sm:inline"
-            >
-              All levels
-            </Link>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+      {/* The full site header, then the course breadcrumb, so a learner is never cut off from
+          Interview or Pricing. The summary rail's lg:top-20 clears the fixed header. */}
+      <Header />
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 pt-20 sm:px-6">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+          <Link
+            href="/learn"
+            className="text-muted-foreground hover:text-foreground hidden shrink-0 transition-colors sm:inline"
+          >
+            Learn
+          </Link>
+          <ChevronRight
+            className="text-muted-foreground/50 hidden h-3.5 w-3.5 shrink-0 sm:inline"
+            aria-hidden="true"
+          />
+          <Link
+            href={basePath}
+            className="text-muted-foreground hover:text-foreground shrink-0 transition-colors"
+          >
+            {courseLabel}
+          </Link>
+          <ChevronRight
+            className="text-muted-foreground/50 h-3.5 w-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          <span className="text-foreground truncate font-medium" aria-current="page">
+            Level {model.id}
+          </span>
+        </nav>
+        <Link
+          href={basePath}
+          className="text-muted-foreground hover:text-foreground hidden shrink-0 text-sm transition-colors sm:inline"
+        >
+          All levels
+        </Link>
+      </div>
 
       <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:py-10">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[280px_1fr] lg:gap-11">
