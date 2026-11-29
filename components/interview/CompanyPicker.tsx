@@ -92,12 +92,12 @@ export function CompanyPicker({
             <DialogTitle className="flex items-center gap-2">
               {isLocked ? (
                 <>
-                  <MessageSquareMore className="h-5 w-5 text-[#c4703f]" />
+                  <MessageSquareMore className="text-accent-strong h-5 w-5" />
                   Real Interview Mode Available
                 </>
               ) : (
                 <>
-                  <Target className="h-5 w-5 text-[#c4703f]" />
+                  <Target className="text-accent-strong h-5 w-5" />
                   Which company are you targeting?
                 </>
               )}
@@ -120,7 +120,7 @@ export function CompanyPicker({
                   <Button
                     variant="default"
                     size="sm"
-                    className="cursor-default gap-2 bg-[#c4703f] text-white hover:bg-[#c4703f]"
+                    className="bg-accent-strong text-accent-foreground hover:bg-accent-strong cursor-default gap-2"
                     disabled
                   >
                     <Building2 className="h-4 w-4" />
@@ -166,7 +166,7 @@ export function CompanyPicker({
                         key={companyId}
                         variant={isSelected ? "default" : "outline"}
                         size="sm"
-                        className={`gap-2 ${isSelected ? "bg-[#c4703f] text-white hover:bg-[#c4703f]/90" : ""}`}
+                        className={`gap-2 ${isSelected ? "bg-accent-strong text-accent-foreground hover:bg-accent-strong/90" : ""}`}
                         onClick={() => setSelected(companyId)}
                       >
                         <Building2 className="h-4 w-4" />
@@ -309,7 +309,7 @@ export function CompanyPicker({
                 handleConfirm()
               }}
               aria-disabled={!selected}
-              className={`bg-[#c4703f] text-white hover:bg-[#c4703f]/90 ${
+              className={`bg-accent-strong text-accent-foreground hover:bg-accent-strong/90 ${
                 selected ? "" : "opacity-60"
               }`}
             >

@@ -482,7 +482,7 @@ export const PatternBrowser = memo(function PatternBrowser({
                               className={`${
                                 isCompleted
                                   ? "bg-muted hover:bg-muted text-muted-foreground"
-                                  : "bg-[#c4703f] text-white hover:bg-[#c4703f]/80"
+                                  : "bg-accent-strong text-accent-foreground hover:bg-accent-strong/90"
                               }`}
                             >
                               <Play className="mr-1 h-3 w-3" />

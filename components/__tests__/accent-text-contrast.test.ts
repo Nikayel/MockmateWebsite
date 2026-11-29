@@ -33,4 +33,9 @@ describe("accent text contrast", () => {
     })
     expect(offenders).toEqual([])
   })
+
+  it("uses the accent tokens, never the hard-coded #c4703f, so both themes stay in step", () => {
+    const offenders = files.filter((f) => /\[#c4703f\]/i.test(readFileSync(f, "utf8")))
+    expect(offenders).toEqual([])
+  })
 })

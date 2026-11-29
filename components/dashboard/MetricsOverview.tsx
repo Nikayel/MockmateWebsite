@@ -172,7 +172,10 @@ export function MetricsOverview({
               Complete an interview to see interview insights. Guided practice is shown separately.
             </p>
             <Link href="/interview">
-              <Button size="sm" className="bg-[#c4703f] text-white hover:bg-[#c4703f]/80">
+              <Button
+                size="sm"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent-strong/90"
+              >
                 Begin Practice
               </Button>
             </Link>
@@ -207,7 +210,7 @@ export function MetricsOverview({
             <Button
               variant="ghost"
               size="sm"
-              className="hover:text-foreground h-6 px-2 text-[#c4703f]"
+              className="hover:text-foreground text-accent-strong h-6 px-2"
             >
               View All
               <ArrowRight className="ml-1 h-3 w-3" />
@@ -258,10 +261,10 @@ export function MetricsOverview({
                       showOverallScore ? "Switch to Technical Score" : "Switch to Interview Score"
                     }
                     onClick={() => setShowOverallScore(!showOverallScore)}
-                    className="text-muted-foreground transition-colors hover:text-[#c4703f]"
+                    className="text-muted-foreground hover:text-accent-strong transition-colors"
                   >
                     {showOverallScore ? (
-                      <ToggleRight className="h-4 w-4 text-[#c4703f]" />
+                      <ToggleRight className="text-accent-strong h-4 w-4" />
                     ) : (
                       <ToggleLeft className="h-4 w-4" />
                     )}

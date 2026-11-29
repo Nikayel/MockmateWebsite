@@ -118,7 +118,7 @@ export function NpsSurvey() {
               <button
                 onClick={submit}
                 disabled={submitting}
-                className="mt-2 w-full rounded-lg bg-[#c4703f] py-2 text-sm font-semibold text-black hover:bg-[#c4703f]/90 disabled:opacity-60"
+                className="bg-accent-strong text-accent-foreground hover:bg-accent-strong/90 mt-2 w-full rounded-lg py-2 text-sm font-semibold disabled:opacity-60"
               >
                 {submitting ? "Submitting..." : "Submit"}
               </button>
