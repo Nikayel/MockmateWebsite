@@ -27,6 +27,7 @@ import { reportFunnelEvent } from "@/lib/metrics/funnel-client"
 import { SparraLoader } from "@/components/brand/SparraLoader"
 import { guestDebriefResumePath } from "@/lib/interview/guest-debrief-resume"
 import { PRICING_CONFIG } from "@/lib/config"
+import { getLoginCopy } from "@/lib/login-copy"
 
 function getLoginErrorMessage(error: unknown): string {
   if (!(error instanceof Error)) return "Please try again."
@@ -85,6 +86,13 @@ function LoginPageContent() {
   const safeRedirect = resolveSafeRedirect(redirect)
   // Sent by useSessionReopen when a guest's free trial is exhausted
   const isTrialUsed = searchParams.get("message") === "trial-used"
+  // This page is also sign-up, so the copy must not assume a returning user, and it names
+  // the post-login destination in words rather than echoing the path.
+  const loginCopy = getLoginCopy({
+    trialUsed: isTrialUsed,
+    redirectPath: redirect ? safeRedirect : null,
+    freeSessionsPerMonth: PRICING_CONFIG.free.sessionsPerMonth,
+  })
 
   // Check if user is already logged in and redirect them
   // Use useAuth hook instead of duplicate listener to avoid conflicts
@@ -517,13 +525,9 @@ function LoginPageContent() {
             {/* Headline */}
             <motion.div variants={staggerItem} className="mb-8">
               <h1 className="text-foreground mb-2 text-3xl font-bold tracking-tight">
-                {isTrialUsed ? "Your free session is done" : "Welcome back"}
+                {loginCopy.heading}
               </h1>
-              <p className="text-muted-foreground text-sm">
-                {isTrialUsed
-                  ? `Create a free account to see your score and full report: ${PRICING_CONFIG.free.sessionsPerMonth} full AI sessions a month, no card required.`
-                  : "Sign in to sit your next round."}
-              </p>
+              <p className="text-muted-foreground text-sm">{loginCopy.subheading}</p>
             </motion.div>
 
             {/* OAuth buttons */}
