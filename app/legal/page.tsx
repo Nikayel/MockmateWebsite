@@ -249,12 +249,10 @@ export default function LegalPage() {
                     <li>Session history from other users</li>
                   </ul>
                   <p className="text-warning text-sm">
-                    <strong>
-                      Third-party AI providers do NOT use your data to train their models.
-                    </strong>{" "}
-                    We send them your data only to generate your interview responses and feedback in
-                    real-time. CodeSparring itself may use practice-session data to improve our own
-                    models, as described under &quot;How We Use Your Information&quot; below.
+                    We send your data to these providers to generate your interview responses and
+                    feedback in real time. CodeSparring itself may use practice-session data to
+                    improve our own models, as described under &quot;How We Use Your
+                    Information&quot; below.
                   </p>
                 </div>
 
@@ -445,8 +443,7 @@ export default function LegalPage() {
                       test runs, and how you work in the practice codebase (for example, which files
                       you open and the order of your steps). When we use it to train or evaluate
                       models, we first de-identify it by removing account details such as your name
-                      and email. We do not give it to third-party AI providers for their own
-                      training. Sessions from before November 29, 2026 are not used for model
+                      and email. Sessions from before November 29, 2026 are not used for model
                       training. To opt out, email privacy@codesparring.dev and we will stop using
                       your data this way.
                     </li>
@@ -476,9 +473,6 @@ export default function LegalPage() {
                     <li>We do NOT sell your personal data to anyone</li>
                     <li>We do NOT share your data with advertisers</li>
                     <li>We do NOT use sessions from before November 29, 2026 to train AI models</li>
-                    <li>
-                      We do NOT give your data to third-party AI providers for their own training
-                    </li>
                     <li>
                       We do NOT use your code for any purpose other than providing and improving our
                       service, as described above
