@@ -69,14 +69,14 @@ export default function NotFound() {
         <div className="border-border mt-12 border-t pt-8">
           <p className="text-muted-foreground text-sm">Looking for something specific?</p>
           <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm">
+            <Link href="/interview" className="text-primary hover:underline">
+              Interview
+            </Link>
+            <Link href="/learn" className="text-primary hover:underline">
+              Learn
+            </Link>
             <Link href="/pricing" className="text-primary hover:underline">
               Pricing
-            </Link>
-            <Link href="/dashboard" className="text-primary hover:underline">
-              Dashboard
-            </Link>
-            <Link href="/roadmap" className="text-primary hover:underline">
-              Roadmap
             </Link>
             <Link href="/docs" className="text-primary hover:underline">
               Documentation
