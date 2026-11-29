@@ -55,6 +55,7 @@ interface Announcement {
   type: "banner" | "modal" | "toast" | "page"
   priority: "info" | "warning" | "critical" | "success"
   targetAudience: "all" | "free" | "pro" | "enterprise" | "specific"
+  showToGuests?: boolean
   startDate: string
   endDate?: string
   dismissible: boolean
@@ -145,6 +146,7 @@ interface AnnouncementFormData {
   priority: "info" | "warning" | "critical" | "success"
   targetAudience: "all" | "free" | "pro" | "enterprise" | "specific"
   targetUserIds: string
+  showToGuests: boolean
   startDate: string
   endDate: string
   dismissible: boolean
@@ -162,6 +164,7 @@ function makeDefaultFormData(): AnnouncementFormData {
     priority: "info",
     targetAudience: "all",
     targetUserIds: "",
+    showToGuests: false,
     startDate: toDatetimeLocalValue(new Date()),
     endDate: "",
     dismissible: true,
@@ -232,6 +235,7 @@ export default function AnnouncementsPage() {
       priority: announcement.priority || "info",
       targetAudience: announcement.targetAudience || "all",
       targetUserIds: (announcement as any).targetUserIds?.join(", ") || "",
+      showToGuests: announcement.showToGuests === true,
       // Stored dates are ISO instants; render them as the admin's local time.
       startDate: announcement.startDate
         ? toDatetimeLocalValue(new Date(announcement.startDate))
@@ -827,6 +831,26 @@ export default function AnnouncementsPage() {
                 <p className="text-muted-foreground text-xs">
                   Comma-separated list of Firebase user IDs to target
                 </p>
+              </div>
+            )}
+
+            {/* Guests only ever see "all" announcements that opt in. */}
+            {formData.targetAudience === "all" && (
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Signed-out visitors</Label>
+                <div className="border-input bg-background flex min-h-10 items-center gap-3 rounded-md border px-3 py-2">
+                  <Switch
+                    checked={formData.showToGuests}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, showToGuests: checked })
+                    }
+                  />
+                  <span className="text-muted-foreground text-sm">
+                    {formData.showToGuests
+                      ? "Also shown to people who are not signed in"
+                      : "Signed-in users only. Leave off for product updates and bug notices."}
+                  </span>
+                </div>
               </div>
             )}
 
