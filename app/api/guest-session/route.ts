@@ -13,6 +13,7 @@ import { serializeCheckpoint } from "@/lib/interview/session-lifecycle/checkpoin
 
 import { NextRequest, NextResponse } from "next/server"
 import { adminDb } from "@/lib/firebase-admin"
+import { buildSessionProvenance } from "@/lib/sessions/provenance"
 import { logger } from "@/lib/logger"
 import { guestApiRateLimit, guestSessionRateLimit } from "@/lib/rate-limiting"
 import { SESSION } from "@/lib/constants"
@@ -348,6 +349,7 @@ export async function PUT(request: NextRequest) {
     if (performanceScore !== undefined) {
       updateData.performance_score = performanceScore
       updateData.completed_at = new Date().toISOString()
+      updateData.provenance = await buildSessionProvenance(sessionData?.scenario_id)
       // The completed doc is the withheld score's only copy, and the trial
       // cookie plus the "see your score" promises run 30 days — so the doc
       // must outlive them. Abandoned sessions keep the 7-day clock.

@@ -34,6 +34,7 @@ import {
 import { resolvePersistAction } from "@/lib/feedback/persist-guard"
 import { recordRecommendationCompletion } from "@/lib/agents/recommendations/decision-outcomes.server"
 import { persistFinalSession } from "@/lib/user-metrics/persist-final"
+import { buildSessionProvenance, MEASUREMENT_VERSION } from "@/lib/sessions/provenance"
 import { prepareTranscriptForStorage } from "@/lib/feedback/transcript-storage"
 import { verifyFeedbackInternalRequest } from "@/lib/feedback/internal-auth"
 
@@ -134,7 +135,8 @@ export async function POST(request: NextRequest) {
             communicationScore: scores.communication,
             overallScore: scores.overall,
           },
-          measurement_version: 2,
+          measurement_version: MEASUREMENT_VERSION,
+          provenance: await buildSessionProvenance(sessionSnapshot.get("scenario_id")),
           feedback_score_snapshot: scores,
           feedback_score_frozen: true,
           feedback_status: "queued",
@@ -480,7 +482,7 @@ export async function POST(request: NextRequest) {
         performance_score: isGuidedLabRun ? masteryScore : scores.overall,
       }),
       mastery_score: masteryScore,
-      measurement_version: 2,
+      measurement_version: MEASUREMENT_VERSION,
       technical_score: isGuidedLabRun ? null : technicalScore,
       efficiency_score: isGuidedLabRun ? null : FieldValue.delete(),
       estimated_time_efficiency_score: masteryResult.components.timeEfficiencyScore,

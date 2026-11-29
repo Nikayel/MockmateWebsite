@@ -2,6 +2,7 @@ import { recordRecommendationCompletion } from "@/lib/agents/recommendations/dec
 import { adminDb } from "@/lib/firebase-admin"
 import { resolvePersistAction, type PersistSource } from "@/lib/feedback/persist-guard"
 import { FieldValue } from "firebase-admin/firestore"
+import { buildSessionProvenance } from "@/lib/sessions/provenance"
 
 /** Final result and cache invalidation must commit together. */
 export async function persistFinalSession(
@@ -25,7 +26,10 @@ export async function persistFinalSession(
       ) === "skip"
     )
       return false
-    const fields = { ...update }
+    const fields: Record<string, unknown> = {
+      ...update,
+      provenance: await buildSessionProvenance(current.get("scenario_id")),
+    }
     if (current.get("feedback_score_frozen") === true) {
       delete fields.performance_score
       delete fields.score_breakdown
