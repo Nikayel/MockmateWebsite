@@ -113,7 +113,7 @@ function CacheSimBody({ spec }: { spec: CacheSimSpec }) {
         enabled && "hover:bg-muted/50 cursor-pointer",
         on &&
           (warn
-            ? "border-amber-500/60 bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300"
+            ? "border-warning/60 bg-warning/10 text-warning font-semibold"
             : "border-accent/60 bg-accent/10 text-accent-strong font-semibold")
       )}
     >
@@ -275,7 +275,7 @@ function CacheSimBody({ spec }: { spec: CacheSimSpec }) {
               className={cn(
                 "mt-0.5",
                 result.maxConcurrentRebuilds > 1
-                  ? "font-semibold text-amber-700 dark:text-amber-300"
+                  ? "text-warning font-semibold"
                   : "text-muted-foreground"
               )}
             >

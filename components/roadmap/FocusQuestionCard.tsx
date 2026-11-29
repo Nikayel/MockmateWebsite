@@ -49,8 +49,7 @@ export function QuestionCard({
         isFirst && !isSkipped && !isEvaluating
           ? "bg-primary/5 border-primary/30 shadow-sm"
           : "bg-background border-border hover:border-primary/30 hover:shadow-sm",
-        isSkipped &&
-          "border-yellow-200 bg-yellow-50/50 dark:border-yellow-800/30 dark:bg-yellow-900/10",
+        isSkipped && "border-warning/30 bg-warning/50",
         isInProgress && "ring-primary/50 ring-2",
         isEvaluating && "border-blue-200 bg-blue-50/50 dark:border-blue-800/30 dark:bg-blue-900/10"
       )}
@@ -63,7 +62,7 @@ export function QuestionCard({
             isFirst && !isSkipped && !isEvaluating
               ? "bg-primary text-primary-foreground"
               : isSkipped
-                ? "bg-yellow-200 text-yellow-700 dark:bg-yellow-800/50 dark:text-yellow-300"
+                ? "bg-warning/20 text-warning"
                 : isEvaluating
                   ? "bg-blue-200 text-blue-700 dark:bg-blue-800/50 dark:text-blue-300"
                   : isInProgress
@@ -150,7 +149,7 @@ export function QuestionCard({
                 isFirst && !isSkipped
                   ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
                   : isSkipped
-                    ? "bg-yellow-500 text-white hover:bg-yellow-600"
+                    ? "bg-warning text-warning-foreground hover:bg-warning/90"
                     : "bg-muted hover:bg-primary hover:text-primary-foreground"
               )}
             >

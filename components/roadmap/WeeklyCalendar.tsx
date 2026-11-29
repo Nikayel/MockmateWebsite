@@ -164,7 +164,7 @@ export function WeeklyCalendar({ dailyPlans, selectedDayIndex, onSelectDay }: We
       {/* Legend */}
       <div className="text-muted-foreground mt-4 flex flex-wrap justify-center gap-4 text-xs">
         <div className="flex items-center gap-1">
-          <div className="h-3 w-3 rounded-full bg-green-500" />
+          <div className="bg-success h-3 w-3 rounded-full" />
           <span>Complete</span>
         </div>
         <div className="flex items-center gap-1">
@@ -221,9 +221,9 @@ function DayCell({
       className={cn(
         "relative cursor-pointer rounded-lg p-2 text-center transition-all",
         isSelected && "ring-primary bg-primary/5 ring-2 ring-offset-2",
-        allComplete && !isSelected && "bg-green-100",
+        allComplete && !isSelected && "bg-success/10",
         isToday && !allComplete && !isSelected && "bg-primary/10",
-        isPast && !allComplete && !isSelected && "bg-yellow-50",
+        isPast && !allComplete && !isSelected && "bg-warning/10",
         !isToday && !isPast && !allComplete && !isSelected && "bg-muted/50 hover:bg-muted"
       )}
     >
@@ -236,7 +236,7 @@ function DayCell({
       <p
         className={cn(
           "text-lg font-bold",
-          allComplete && "text-green-600",
+          allComplete && "text-success",
           isToday && !allComplete && "text-primary"
         )}
       >
@@ -248,7 +248,7 @@ function DayCell({
         {totalCount === 0 ? (
           <span className="text-muted-foreground text-xs">Rest</span>
         ) : allComplete ? (
-          <Check className="h-4 w-4 text-green-500" />
+          <Check className="text-success h-4 w-4" />
         ) : (
           <div className="flex items-center gap-0.5">
             {Array.from({ length: Math.min(totalCount, 5) }).map((_, i) => (

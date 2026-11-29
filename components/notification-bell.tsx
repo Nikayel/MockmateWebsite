@@ -44,14 +44,14 @@ export function NotificationBell() {
   // Get icon and color for notification type
   const getNotificationColor = (type: string) => {
     const colors: Record<string, string> = {
-      welcome: "text-emerald-600 dark:text-emerald-400",
+      welcome: "text-success",
       spaced_repetition_review: "text-accent-strong",
-      pattern_decay_alert: "text-red-600 dark:text-red-400",
+      pattern_decay_alert: "text-destructive",
       daily_practice_reminder: "text-blue-600 dark:text-blue-400",
       streak_maintenance: "text-orange-600 dark:text-orange-400",
       interview_countdown: "text-purple-600 dark:text-purple-400",
-      milestone_celebration: "text-amber-600 dark:text-amber-400",
-      weak_pattern_focus: "text-red-600 dark:text-red-400",
+      milestone_celebration: "text-warning",
+      weak_pattern_focus: "text-destructive",
       roadmap_behind: "text-orange-600 dark:text-orange-400",
       optimal_review_time: "text-neural-strong",
       rest_reminder: "text-indigo-600 dark:text-indigo-400",

@@ -17,20 +17,20 @@ interface RoadmapHeaderProps {
 
 export function RoadmapHeader({ totalCompleted, totalProblems }: RoadmapHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3">
-        <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
-          <GitBranch className="h-5 w-5 text-emerald-500" />
+        <h2 className="text-foreground flex items-center gap-2 text-xl font-semibold">
+          <GitBranch className="text-success h-5 w-5" />
           DSA Skill Tree
         </h2>
         {/* Inline mini-legend */}
-        <div className="hidden sm:flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="text-muted-foreground hidden items-center gap-3 text-xs sm:flex">
           <span className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-full bg-muted"></div>
+            <div className="bg-muted h-2 w-2 rounded-full"></div>
             Ready
           </span>
           <span className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+            <div className="bg-success h-2 w-2 rounded-full"></div>
             Done
           </span>
           <span className="flex items-center gap-1">
@@ -40,10 +40,11 @@ export function RoadmapHeader({ totalCompleted, totalProblems }: RoadmapHeaderPr
         </div>
       </div>
       <div className="flex items-center gap-4">
-        <div className="text-sm text-muted-foreground">
-          <span className="text-foreground font-medium">{totalCompleted}</span>/{totalProblems} solved
+        <div className="text-muted-foreground text-sm">
+          <span className="text-foreground font-medium">{totalCompleted}</span>/{totalProblems}{" "}
+          solved
         </div>
-        <Progress value={(totalCompleted / totalProblems) * 100} className="w-24 h-1.5 bg-muted" />
+        <Progress value={(totalCompleted / totalProblems) * 100} className="bg-muted h-1.5 w-24" />
       </div>
     </div>
   )

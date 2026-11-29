@@ -22,9 +22,9 @@ import type { DifficultyLevel, SystemDesignScenario } from "@/lib/scenarios/type
  * two vocabularies are free to diverge.
  */
 const DIFFICULTY_CLASS: Record<DifficultyLevel, string> = {
-  easy: "border-emerald-500/30 text-emerald-800 dark:text-emerald-400",
-  medium: "border-amber-500/30 text-amber-800 dark:text-amber-400",
-  hard: "border-rose-500/30 text-rose-800 dark:text-rose-400",
+  easy: "border-success/30 text-success",
+  medium: "border-warning/30 text-warning",
+  hard: "border-destructive/30 text-destructive",
 }
 
 /** Presentation order only. Registry order breaks ties, so the ramp is stable across builds. */

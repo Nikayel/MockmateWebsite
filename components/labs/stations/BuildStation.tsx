@@ -139,9 +139,9 @@ function Workspace({
       {curveball && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs"
+          className="border-warning/40 bg-warning/10 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+          <AlertTriangle className="text-warning mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-foreground font-semibold">{curveball.title}</span>
             <span className="text-muted-foreground">{curveball.prompt}</span>
@@ -231,10 +231,7 @@ function Workspace({
                 className="border-border flex items-start gap-2 rounded-md border px-2 py-1.5 text-xs"
               >
                 {result.passed ? (
-                  <CheckCircle2
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500"
-                    aria-hidden
-                  />
+                  <CheckCircle2 className="text-success mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                 ) : (
                   <XCircle className="text-destructive mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                 )}

@@ -66,16 +66,16 @@ const typeConfig: Record<RateLimitType, TypeConfigItem> = {
   rate_limit: {
     icon: Clock,
     title: "Request limit reached",
-    color: "text-amber-500",
-    bgColor: "bg-amber-500/10",
-    borderColor: "border-amber-500/20",
+    color: "text-warning",
+    bgColor: "bg-warning/10",
+    borderColor: "border-warning/20",
   },
   budget_exceeded: {
     icon: AlertCircle,
     title: "Monthly budget reached",
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
-    borderColor: "border-red-500/20",
+    color: "text-destructive",
+    bgColor: "bg-destructive/10",
+    borderColor: "border-destructive/20",
   },
   concurrent_limit: {
     icon: Zap,
@@ -320,7 +320,7 @@ export function RateLimitNotification({
                 )}
 
                 {feedbackSubmitted && (
-                  <span className="ml-auto flex items-center gap-1 text-xs text-green-500">
+                  <span className="text-success ml-auto flex items-center gap-1 text-xs">
                     <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
                       <path
                         fillRule="evenodd"
@@ -590,7 +590,7 @@ export function RateLimitBanner({
               animate={{ opacity: 1 }}
               className="px-4 pt-0 pb-3"
             >
-              <span className="flex items-center gap-1 text-xs text-green-500">
+              <span className="text-success flex items-center gap-1 text-xs">
                 <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"

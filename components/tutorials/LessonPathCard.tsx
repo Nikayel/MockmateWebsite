@@ -9,9 +9,9 @@ import type { LessonPathNode } from "@/lib/tutorials/level-path"
  * so the 500 shades stay: their job is hue separation, and amber sits 48deg off rose.
  */
 const DIFFICULTY_DOT: Record<DifficultyLevel, string> = {
-  easy: "bg-emerald-500",
-  medium: "bg-amber-500",
-  hard: "bg-rose-500",
+  easy: "bg-success",
+  medium: "bg-warning",
+  hard: "bg-destructive",
 }
 /**
  * The label beside the dot IS text, so it needs contrast. The 700 shades measured
@@ -20,9 +20,9 @@ const DIFFICULTY_DOT: Record<DifficultyLevel, string> = {
  * difficulty reads the same in both places.
  */
 const DIFFICULTY_LABEL: Record<DifficultyLevel, string> = {
-  easy: "text-emerald-800 dark:text-emerald-400",
-  medium: "text-amber-800 dark:text-amber-400",
-  hard: "text-rose-800 dark:text-rose-400",
+  easy: "text-success",
+  medium: "text-warning",
+  hard: "text-destructive",
 }
 
 /** The leading status indicator — a real, four-state affordance, not a decorative circle. */

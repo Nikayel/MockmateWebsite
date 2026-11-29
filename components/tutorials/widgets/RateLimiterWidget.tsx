@@ -161,8 +161,7 @@ function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
                 className={cn(
                   "border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-medium",
                   phase === "explore" && unlocked >= 2 && "hover:bg-muted/50 cursor-pointer",
-                  burstOn &&
-                    "border-amber-500/60 bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300"
+                  burstOn && "border-warning/60 bg-warning/10 text-warning font-semibold"
                 )}
               >
                 {burstOn ? "on" : "off"}
@@ -185,9 +184,7 @@ function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
             <p
               className={cn(
                 "mt-0.5",
-                worst > spec.limit
-                  ? "font-semibold text-amber-700 dark:text-amber-300"
-                  : "text-muted-foreground"
+                worst > spec.limit ? "text-warning font-semibold" : "text-muted-foreground"
               )}
             >
               Worst {spec.windowSize}-tick window: {worst} admitted (limit {spec.limit})

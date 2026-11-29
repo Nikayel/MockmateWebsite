@@ -179,7 +179,7 @@ function MiniTable({
                   // Non-color cues alongside the tint: current row = inset ring, matched
                   // row = a left edge bar, so scan/match state survives loss of color (WCAG 1.4.1).
                   isCurrent && "bg-accent/15 ring-accent/50 ring-1 ring-inset",
-                  !isCurrent && isMatch && "border-l-2 border-l-emerald-500 bg-emerald-500/10"
+                  !isCurrent && isMatch && "border-l-success bg-success/10 border-l-2"
                 )}
               >
                 {row.map((cell, c) => (

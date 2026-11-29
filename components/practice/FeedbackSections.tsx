@@ -109,14 +109,14 @@ export const FeedbackSections = memo(function FeedbackSections({
     <div className="w-full space-y-4">
       {/* Warning Banners - Show important feedback penalties */}
       {silentSolution && (
-        <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
-          <div className="flex items-center gap-2 text-yellow-400">
+        <div className="border-warning/30 bg-warning/10 rounded-xl border p-4">
+          <div className="text-warning flex items-center gap-2">
             <MessageSquareOff className="h-4 w-4" />
             <span className="text-xs font-medium">Silent Solution Detected</span>
           </div>
           <p className="text-muted-foreground mt-2 text-[11px] leading-relaxed">
             You solved the problem but didn&apos;t explain your approach. In real FAANG interviews,
-            <span className="font-medium text-yellow-400"> communication is required</span> —
+            <span className="text-warning font-medium"> communication is required</span> —
             interviewers want to understand your thought process. Your Communication score was
             capped, limiting your overall grade.
           </p>
@@ -162,10 +162,10 @@ export const FeedbackSections = memo(function FeedbackSections({
             <span
               className={`font-mono text-sm ${
                 masteryScore >= 80
-                  ? "text-emerald-400"
+                  ? "text-success"
                   : masteryScore >= 60
-                    ? "text-amber-400"
-                    : "text-red-400"
+                    ? "text-warning"
+                    : "text-destructive"
               }`}
             >
               {masteryScore}%
@@ -193,8 +193,8 @@ export const FeedbackSections = memo(function FeedbackSections({
         {/* What Worked */}
         <div className="border-border/50 bg-card/50 rounded-xl border p-4">
           <div className="mb-3 flex items-center gap-1.5">
-            <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="text-xs font-medium text-emerald-400">What Worked</span>
+            <TrendingUp className="text-success h-3.5 w-3.5" />
+            <span className="text-success text-xs font-medium">What Worked</span>
           </div>
           <ul className="space-y-2">
             {sections.whatWorked.length > 0 ? (
@@ -204,14 +204,14 @@ export const FeedbackSections = memo(function FeedbackSections({
 
                 return (
                   <li key={i} className="text-muted-foreground flex items-start gap-2 text-xs">
-                    <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <CheckCircle className="text-success mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <TooltipProvider>
                       <Tooltip delayDuration={300}>
                         <TooltipTrigger asChild>
                           <span
                             role="button"
                             tabIndex={0}
-                            className={`cursor-pointer transition-colors hover:text-emerald-300 ${
+                            className={`hover:text-success cursor-pointer transition-colors ${
                               isExpanded ? "" : "line-clamp-2"
                             }`}
                             onClick={() => {
@@ -275,8 +275,8 @@ export const FeedbackSections = memo(function FeedbackSections({
         {/* To Improve */}
         <div className="border-border/50 bg-card/50 rounded-xl border p-4">
           <div className="mb-3 flex items-center gap-1.5">
-            <Target className="h-3.5 w-3.5 text-amber-400" />
-            <span className="text-xs font-medium text-amber-400">To Improve</span>
+            <Target className="text-warning h-3.5 w-3.5" />
+            <span className="text-warning text-xs font-medium">To Improve</span>
           </div>
           <ul className="space-y-2">
             {sections.fixNext.length > 0 ? (
@@ -286,14 +286,14 @@ export const FeedbackSections = memo(function FeedbackSections({
 
                 return (
                   <li key={i} className="text-muted-foreground flex items-start gap-2 text-xs">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    <AlertTriangle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <TooltipProvider>
                       <Tooltip delayDuration={300}>
                         <TooltipTrigger asChild>
                           <span
                             role="button"
                             tabIndex={0}
-                            className={`cursor-pointer transition-colors hover:text-amber-300 ${
+                            className={`hover:text-warning cursor-pointer transition-colors ${
                               isExpanded ? "" : "line-clamp-2"
                             }`}
                             onClick={() => {
@@ -431,10 +431,10 @@ export const FeedbackSections = memo(function FeedbackSections({
               <div
                 className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${
                   clarifyingQuestionsAssessment.score >= 70
-                    ? "bg-emerald-500/10 text-emerald-400"
+                    ? "bg-success/10 text-success"
                     : clarifyingQuestionsAssessment.score >= 40
-                      ? "bg-amber-500/10 text-amber-400"
-                      : "bg-rose-500/10 text-rose-400"
+                      ? "bg-warning/10 text-warning"
+                      : "bg-destructive/10 text-destructive"
                 }`}
               >
                 {clarifyingQuestionsAssessment.score}/100
@@ -445,7 +445,7 @@ export const FeedbackSections = memo(function FeedbackSections({
           {/* Summary stats */}
           <div className="mb-4 grid grid-cols-2 gap-2">
             <div className="bg-muted/50 rounded-lg p-2.5 text-center">
-              <div className="text-lg font-semibold text-emerald-400">
+              <div className="text-success text-lg font-semibold">
                 {clarifyingQuestionsAssessment.totalAsked}
               </div>
               <div className="text-muted-foreground text-[10px]">Questions Asked</div>
@@ -462,10 +462,8 @@ export const FeedbackSections = memo(function FeedbackSections({
           {clarifyingQuestionsAssessment.results.filter((r) => r.asked).length > 0 && (
             <div className="mb-3">
               <div className="mb-2 flex items-center gap-1.5">
-                <CheckCircle className="h-3 w-3 text-emerald-500" />
-                <span className="text-[11px] font-medium text-emerald-400">
-                  Questions You Asked
-                </span>
+                <CheckCircle className="text-success h-3 w-3" />
+                <span className="text-success text-[11px] font-medium">Questions You Asked</span>
               </div>
               <div className="space-y-1.5">
                 {clarifyingQuestionsAssessment.results
@@ -473,7 +471,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                   .map((r, i) => (
                     <div
                       key={i}
-                      className="rounded-lg border border-emerald-900/20 bg-emerald-950/20 p-2.5"
+                      className="border-success/20 bg-success/20 rounded-lg border p-2.5"
                     >
                       <div className="text-muted-foreground text-xs">{r.question}</div>
                       {r.matchedPhrase && (
@@ -494,8 +492,8 @@ export const FeedbackSections = memo(function FeedbackSections({
             0 && (
             <div>
               <div className="mb-2 flex items-center gap-1.5">
-                <AlertTriangle className="h-3 w-3 text-amber-500" />
-                <span className="text-[11px] font-medium text-amber-400">Should Have Asked</span>
+                <AlertTriangle className="text-warning h-3 w-3" />
+                <span className="text-warning text-[11px] font-medium">Should Have Asked</span>
               </div>
               <div className="space-y-1.5">
                 {clarifyingQuestionsAssessment.results
@@ -503,7 +501,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                   .map((r, i) => (
                     <div
                       key={i}
-                      className="rounded-lg border border-amber-900/20 bg-amber-950/20 p-2.5"
+                      className="border-warning/20 bg-warning/20 rounded-lg border p-2.5"
                     >
                       <div className="text-muted-foreground text-xs">{r.question}</div>
                     </div>
@@ -666,8 +664,8 @@ export const FeedbackSections = memo(function FeedbackSections({
                     }
                   >
                     <div className="mb-3 flex items-center gap-2">
-                      <Bot className="h-3.5 w-3.5 text-amber-400" />
-                      <span className="text-xs font-medium text-amber-400">
+                      <Bot className="text-warning h-3.5 w-3.5" />
+                      <span className="text-warning text-xs font-medium">
                         Interviewer Conversation
                       </span>
                       <span className="text-muted-foreground text-[10px]">
@@ -683,8 +681,8 @@ export const FeedbackSections = memo(function FeedbackSections({
                           }`}
                         >
                           {msg.type === "ai" && (
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20">
-                              <Bot className="h-3 w-3 text-amber-400" />
+                            <div className="bg-warning/20 flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
+                              <Bot className="text-warning h-3 w-3" />
                             </div>
                           )}
                           <div
@@ -739,7 +737,7 @@ export const FeedbackSections = memo(function FeedbackSections({
               </div>
               <div className="flex items-center gap-2">
                 {constitutionalAICritique.scoreCritique && (
-                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-medium text-emerald-400">
+                  <span className="bg-success/10 text-success rounded-full px-2.5 py-1 text-[10px] font-medium">
                     {constitutionalAICritique.scoreCritique.adjustedScores.overall -
                       constitutionalAICritique.scoreCritique.originalScores.overall >
                     0
@@ -801,7 +799,7 @@ export const FeedbackSections = memo(function FeedbackSections({
                       </div>
                       <div className="text-muted-foreground">→</div>
                       <div className="text-center">
-                        <div className="text-lg font-semibold text-emerald-400">
+                        <div className="text-success text-lg font-semibold">
                           {constitutionalAICritique.scoreCritique.adjustedScores.overall}
                         </div>
                         <div className="text-muted-foreground text-[10px]">Verified</div>
@@ -892,14 +890,14 @@ export const FeedbackSections = memo(function FeedbackSections({
                                   <span
                                     className={
                                       change.adjusted > change.original
-                                        ? "font-medium text-emerald-400"
+                                        ? "text-success font-medium"
                                         : "text-muted-foreground"
                                     }
                                   >
                                     {change.adjusted}
                                   </span>
                                   {change.adjusted > change.original && (
-                                    <span className="text-[10px] text-emerald-500">
+                                    <span className="text-success text-[10px]">
                                       +{change.adjusted - change.original}
                                     </span>
                                   )}

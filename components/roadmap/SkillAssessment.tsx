@@ -618,9 +618,9 @@ function PatternFamiliarityStep({
 }) {
   const levels = [
     { level: "unknown" as const, label: "New", color: "bg-muted text-muted-foreground" },
-    { level: "seen" as const, label: "Seen", color: "bg-yellow-100 text-yellow-700" },
+    { level: "seen" as const, label: "Seen", color: "bg-warning/10 text-warning" },
     { level: "practiced" as const, label: "Practiced", color: "bg-blue-100 text-blue-700" },
-    { level: "confident" as const, label: "Confident", color: "bg-green-100 text-green-700" },
+    { level: "confident" as const, label: "Confident", color: "bg-success/10 text-success" },
   ]
 
   return (

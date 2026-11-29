@@ -209,7 +209,7 @@ export function DesignAnswerPanel({
         </Button>
 
         {hasSaved && !isDirty && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400">
+          <span className="text-success ml-auto inline-flex items-center gap-1.5 text-sm font-medium">
             <Check className="h-4 w-4" />
             Answer saved
           </span>

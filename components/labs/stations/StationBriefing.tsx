@@ -72,10 +72,10 @@ function HowToBody({ guidance }: { guidance: MilestoneGuidance }) {
         </ul>
       </GuidanceSection>
 
-      <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden />
+      <div className="border-warning/40 bg-warning/10 flex items-start gap-2 rounded-md border px-3 py-2">
+        <AlertTriangle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[10px] font-medium tracking-[0.08em] text-amber-600 uppercase dark:text-amber-400">
+          <span className="text-warning text-[10px] font-medium tracking-[0.08em] uppercase">
             Common trap
           </span>
           <span className="text-[13px] leading-relaxed text-[var(--wb-text-secondary)]">

@@ -386,10 +386,10 @@ export default function KnowledgePage() {
           {error && (
             <div
               role="alert"
-              // The dark surface was bg-rose-500/5 (1.05:1) with a /10 border
+              // The dark surface was bg-destructive/5 (1.05:1) with a /10 border
               // (1.10:1) — imperceptible, so in dark the alert collapsed to bare
               // rose text floating on the page while light got a real tinted block.
-              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-600/20 bg-rose-100 p-4 text-sm text-rose-700 dark:border-rose-400/60 dark:bg-rose-500/12 dark:text-rose-400"
+              className="border-destructive/20 bg-destructive/10 text-destructive mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-sm"
             >
               <span>{error}</span>
               {/* The failure is usually a lapsed token or a blip; a dead end here
@@ -412,7 +412,7 @@ export default function KnowledgePage() {
                 // fill and inherits the banner's own text colour, so the border is
                 // the only thing identifying it as a control, and it is the page's
                 // sole recovery affordance. rose-700 is 5.02:1; rose-400 is 5.95:1.
-                className="shrink-0 rounded-md border border-rose-700 px-3 py-1 font-medium transition-colors hover:bg-rose-200/60 dark:border-rose-400 dark:hover:bg-rose-500/10"
+                className="border-destructive hover:bg-destructive/60 shrink-0 rounded-md border px-3 py-1 font-medium transition-colors"
               >
                 Try again
               </button>

@@ -191,15 +191,15 @@ function CompanyCard({
       <div className="mt-3">
         <div className="flex h-2 gap-1">
           <div
-            className="rounded-l bg-green-500"
+            className="bg-success rounded-l"
             style={{ width: `${company.difficultyDistribution.easy}%` }}
           />
           <div
-            className="bg-yellow-500"
+            className="bg-warning"
             style={{ width: `${company.difficultyDistribution.medium}%` }}
           />
           <div
-            className="rounded-r bg-red-500"
+            className="bg-destructive rounded-r"
             style={{ width: `${company.difficultyDistribution.hard}%` }}
           />
         </div>

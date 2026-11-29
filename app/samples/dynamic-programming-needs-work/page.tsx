@@ -43,7 +43,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <div className="mb-2 flex items-center space-x-4">
-                  <Badge className="border-red-500/30 bg-red-500/20 text-red-600 dark:text-red-400">
+                  <Badge className="border-destructive/30 bg-destructive/20 text-destructive">
                     Hard
                   </Badge>
                   <Badge className="bg-accent/20 text-accent-strong border-accent/30">
@@ -58,7 +58,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                 </p>
               </div>
               <div className="text-right">
-                <div className="mb-1 text-4xl font-bold text-red-600 dark:text-red-400">C</div>
+                <div className="text-destructive mb-1 text-4xl font-bold">C</div>
                 <div className="text-muted-foreground">Overall Grade</div>
               </div>
             </div>
@@ -81,7 +81,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                       <div className="text-muted-foreground text-sm">Time Taken</div>
                       <div className="text-foreground text-xl font-semibold">45 minutes</div>
                     </div>
-                    <Clock className="h-8 w-8 text-red-600 dark:text-red-400" />
+                    <Clock className="text-destructive h-8 w-8" />
                   </div>
 
                   <div className="bg-background/50 flex items-center justify-between rounded-lg p-4">
@@ -89,7 +89,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                       <div className="text-muted-foreground text-sm">Complexity Accuracy</div>
                       <div className="text-foreground text-xl font-semibold">Poor</div>
                     </div>
-                    <XCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+                    <XCircle className="text-destructive h-8 w-8" />
                   </div>
 
                   <div className="bg-background/50 flex items-center justify-between rounded-lg p-4">
@@ -97,7 +97,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                       <div className="text-muted-foreground text-sm">Edge Cases Discussed</div>
                       <div className="text-foreground text-xl font-semibold">No</div>
                     </div>
-                    <XCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+                    <XCircle className="text-destructive h-8 w-8" />
                   </div>
 
                   <div className="bg-background/50 flex items-center justify-between rounded-lg p-4">
@@ -105,7 +105,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                       <div className="text-muted-foreground text-sm">Alternative Solutions</div>
                       <div className="text-foreground text-xl font-semibold">No</div>
                     </div>
-                    <XCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+                    <XCircle className="text-destructive h-8 w-8" />
                   </div>
                 </div>
               </CardContent>
@@ -146,22 +146,20 @@ export default function DynamicProgrammingNeedsWorkPage() {
                   </div>
                   <div className="mt-4 space-y-2">
                     <div className="flex items-center space-x-2">
-                      <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                      <span className="text-sm text-red-600 dark:text-red-400">
+                      <XCircle className="text-destructive h-4 w-4" />
+                      <span className="text-destructive text-sm">
                         Incorrect algorithm - greedy approach
                       </span>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                      <span className="text-sm text-red-600 dark:text-red-400">
+                      <XCircle className="text-destructive h-4 w-4" />
+                      <span className="text-destructive text-sm">
                         O(n²) time complexity, not optimal
                       </span>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-yellow-400" />
-                      <span className="text-sm text-amber-700 dark:text-yellow-400">
-                        Misses optimal substructure
-                      </span>
+                      <AlertTriangle className="text-warning h-4 w-4" />
+                      <span className="text-warning text-sm">Misses optimal substructure</span>
                     </div>
                   </div>
                 </CardContent>
@@ -176,12 +174,10 @@ export default function DynamicProgrammingNeedsWorkPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4">
+                  <div className="border-destructive/20 bg-destructive/10 rounded-lg border p-4">
                     <div className="mb-2 flex items-center space-x-2">
-                      <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                      <span className="font-semibold text-red-600 dark:text-red-400">
-                        Critical Issues
-                      </span>
+                      <AlertTriangle className="text-destructive h-4 w-4" />
+                      <span className="text-destructive font-semibold">Critical Issues</span>
                     </div>
                     <ul className="text-muted-foreground space-y-1 text-sm">
                       <li>• Used greedy approach instead of dynamic programming</li>
@@ -191,12 +187,10 @@ export default function DynamicProgrammingNeedsWorkPage() {
                     </ul>
                   </div>
 
-                  <div className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-4">
+                  <div className="border-warning/20 bg-warning/10 rounded-lg border p-4">
                     <div className="mb-2 flex items-center space-x-2">
-                      <Target className="h-4 w-4 text-amber-700 dark:text-yellow-400" />
-                      <span className="font-semibold text-amber-700 dark:text-yellow-400">
-                        What You Missed
-                      </span>
+                      <Target className="text-warning h-4 w-4" />
+                      <span className="text-warning font-semibold">What You Missed</span>
                     </div>
                     <p className="text-muted-foreground text-sm">
                       This is a classic DP problem. The key insight is that for each position, you
@@ -274,7 +268,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                   <div>
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-muted-foreground">Problem Understanding</span>
-                      <span className="font-semibold text-red-600 dark:text-red-400">45%</span>
+                      <span className="text-destructive font-semibold">45%</span>
                     </div>
                     <Progress value={45} className="bg-muted h-2" />
                   </div>
@@ -282,7 +276,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                   <div>
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-muted-foreground">Code Quality</span>
-                      <span className="font-semibold text-red-600 dark:text-red-400">35%</span>
+                      <span className="text-destructive font-semibold">35%</span>
                     </div>
                     <Progress value={35} className="bg-muted h-2" />
                   </div>
@@ -290,7 +284,7 @@ export default function DynamicProgrammingNeedsWorkPage() {
                   <div>
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-muted-foreground">Communication</span>
-                      <span className="font-semibold text-red-600 dark:text-red-400">55%</span>
+                      <span className="text-destructive font-semibold">55%</span>
                     </div>
                     <Progress value={55} className="bg-muted h-2" />
                   </div>

@@ -131,7 +131,7 @@ export function ConceptCard({
         </button>
 
         {atRisk > 0 && (
-          <span className="shrink-0 rounded-full border border-rose-600/20 bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-400">
+          <span className="border-destructive/20 bg-destructive/10 text-destructive shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium">
             {atRisk} at risk
           </span>
         )}

@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils"
  *
  * ## Why orange rather than amber
  *
- * The palette is warm clay (accent hue ~23deg). The notice used `text-amber-300` in dark
+ * The palette is warm clay (accent hue ~23deg). The notice used `text-warning` in dark
  * mode, which sits at hue 46deg — a lemon yellow at double the brand's hue angle, reading
  * as a highlighter dropped on the page. It also failed to earn that: in light mode
- * `text-amber-700` on `bg-amber-500/10` measured 4.41:1, under the 4.5:1 AA bar.
+ * `text-warning` on `bg-warning/10` measured 4.41:1, under the 4.5:1 AA bar.
  *
  * Orange keeps the "caution" convention while landing near the brand, and both themes now
  * clear AA comfortably:

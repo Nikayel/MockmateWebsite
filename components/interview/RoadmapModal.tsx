@@ -84,7 +84,7 @@ export function RoadmapModal({
               <div className="mb-1 flex items-center gap-2">
                 <h2 className="text-foreground text-lg font-semibold">{node.name}</h2>
                 {stats.isComplete && (
-                  <span className="rounded-full bg-emerald-500 p-0.5">
+                  <span className="bg-success rounded-full p-0.5">
                     <Check className="text-foreground h-3 w-3" />
                   </span>
                 )}
@@ -98,13 +98,13 @@ export function RoadmapModal({
                 </span>
                 <div className="flex items-center gap-1.5 text-xs">
                   {difficultyCount.easy > 0 && (
-                    <span className="text-emerald-400">{difficultyCount.easy} easy</span>
+                    <span className="text-success">{difficultyCount.easy} easy</span>
                   )}
                   {difficultyCount.medium > 0 && (
-                    <span className="text-amber-400">{difficultyCount.medium} medium</span>
+                    <span className="text-warning">{difficultyCount.medium} medium</span>
                   )}
                   {difficultyCount.hard > 0 && (
-                    <span className="text-red-400">{difficultyCount.hard} hard</span>
+                    <span className="text-destructive">{difficultyCount.hard} hard</span>
                   )}
                 </div>
               </div>
@@ -134,7 +134,7 @@ export function RoadmapModal({
                   key={p.id}
                   className={`rounded px-1.5 py-0.5 ${
                     nodeStats[p.id]?.isComplete
-                      ? "bg-emerald-500/20 text-emerald-400"
+                      ? "bg-success/20 text-success"
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
@@ -210,7 +210,7 @@ export function RoadmapModal({
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       {isCompleted ? (
-                        <Check className="h-4 w-4 flex-shrink-0 text-emerald-500" />
+                        <Check className="text-success h-4 w-4 flex-shrink-0" />
                       ) : (
                         <Play className="text-muted-foreground h-4 w-4 flex-shrink-0" />
                       )}

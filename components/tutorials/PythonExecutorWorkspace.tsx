@@ -248,7 +248,7 @@ export function PythonExecutorWorkspace() {
                     key={i}
                     className={
                       line.type === "error"
-                        ? "whitespace-pre-wrap text-rose-600 dark:text-rose-400"
+                        ? "text-destructive whitespace-pre-wrap"
                         : "text-foreground whitespace-pre-wrap"
                     }
                   >
@@ -266,7 +266,7 @@ export function PythonExecutorWorkspace() {
                 {error && (
                   <p
                     role="alert"
-                    className="mt-2 flex items-start gap-1.5 whitespace-pre-wrap text-rose-600 dark:text-rose-400"
+                    className="text-destructive mt-2 flex items-start gap-1.5 whitespace-pre-wrap"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="whitespace-pre-wrap">{error}</span>
@@ -303,10 +303,10 @@ function RunStatus({
     tone = "text-muted-foreground"
   } else if (status === "success") {
     label = `✓ ${elapsedMs}ms`
-    tone = "text-emerald-600 dark:text-emerald-400"
+    tone = "text-success"
   } else if (status === "error") {
     label = "error"
-    tone = "text-rose-600 dark:text-rose-400"
+    tone = "text-destructive"
   }
   return (
     <span role="status" aria-live="polite" className={`font-mono text-xs ${tone}`}>

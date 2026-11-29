@@ -75,20 +75,20 @@ export const getWorkspaceFileRoleStyle = (
         Icon: FlaskConical,
         label: "Test",
         description: "Test file",
-        iconColorActive: "text-emerald-300",
-        iconColorIdle: "text-emerald-400/70",
-        activeBorderClass: "border-b-emerald-400",
-        badgeClass: "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
+        iconColorActive: "text-success",
+        iconColorIdle: "text-success/70",
+        activeBorderClass: "border-b-success",
+        badgeClass: "border-success/25 bg-success/10 text-success",
       }
     case "readonly":
       return {
         Icon: Lock,
         label: "Read-only",
         description: "Read-only file",
-        iconColorActive: "text-amber-300",
-        iconColorIdle: "text-amber-400/70",
-        activeBorderClass: "border-b-amber-400",
-        badgeClass: "border-amber-400/25 bg-amber-400/10 text-amber-200",
+        iconColorActive: "text-warning",
+        iconColorIdle: "text-warning/70",
+        activeBorderClass: "border-b-warning",
+        badgeClass: "border-warning/25 bg-warning/10 text-warning",
       }
     case "docs":
       return {

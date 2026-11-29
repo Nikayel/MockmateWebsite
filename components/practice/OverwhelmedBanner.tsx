@@ -21,16 +21,16 @@ export function OverwhelmedBanner({
   if (totalDue <= maxDailyReviews) return null
 
   return (
-    <div className="mb-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
+    <div className="border-warning/20 bg-warning/5 mb-4 rounded-lg border p-4">
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-400" />
+        <AlertTriangle className="text-warning mt-0.5 h-5 w-5 flex-shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-amber-300">Feeling overwhelmed?</p>
-          <p className="mt-1 text-sm text-amber-400/80">
+          <p className="text-warning text-sm font-medium">Feeling overwhelmed?</p>
+          <p className="text-warning/80 mt-1 text-sm">
             You have {totalDue} reviews due (your limit is {maxDailyReviews}). Defer low-priority
             items to spread them across the next few days.
           </p>
-          <p className="mt-2 text-xs text-amber-500/60">
+          <p className="text-warning/60 mt-2 text-xs">
             Deferred items are simply moved to later days. Your memory scores are not penalized.
           </p>
         </div>
@@ -39,7 +39,7 @@ export function OverwhelmedBanner({
           variant="outline"
           onClick={onDeferClick}
           disabled={isDeferring}
-          className="flex-shrink-0 border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:text-amber-200"
+          className="border-warning/30 bg-warning/10 text-warning hover:bg-warning/20 hover:text-warning flex-shrink-0"
         >
           {isDeferring ? (
             <>

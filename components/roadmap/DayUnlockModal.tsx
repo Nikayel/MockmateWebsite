@@ -76,7 +76,7 @@ export function DayUnlockModal({
         >
           {/* Celebration Background */}
           <div className="absolute inset-0 overflow-hidden">
-            <div className="absolute -top-20 -right-20 h-40 w-40 rounded-full bg-green-500/10" />
+            <div className="bg-success/10 absolute -top-20 -right-20 h-40 w-40 rounded-full" />
             <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-blue-500/10" />
           </div>
 
@@ -112,7 +112,7 @@ export function DayUnlockModal({
             >
               <div className="bg-muted/50 rounded-lg p-3 text-center">
                 <div className="flex items-center justify-center gap-1">
-                  <CheckCircle2 className="h-4 w-4 text-green-500" />
+                  <CheckCircle2 className="text-success h-4 w-4" />
                   <span className="text-foreground text-lg font-bold">
                     {questionsCompletedToday}
                   </span>

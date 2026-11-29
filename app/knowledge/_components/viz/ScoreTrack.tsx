@@ -105,11 +105,7 @@ export function ScoreTrack({
               rx={1}
               // Opaque per-theme fills: the /70 alphas measured 1.87:1 and 2.77:1
               // on the light card — the score history was nearly invisible.
-              className={
-                passed
-                  ? "fill-emerald-600 dark:fill-emerald-500"
-                  : "fill-rose-600 dark:fill-rose-500"
-              }
+              className={passed ? "fill-success" : "fill-destructive"}
             />
             {/* The newest review gets an under-tick: the old 0.6-unit ghost outline
                 measured ~1.5-2:1 against its own fill. A foreground tick under the

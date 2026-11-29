@@ -36,13 +36,13 @@ const priorityConfig = {
   warning: {
     gradient: "from-amber-500/20 via-amber-500/10 to-transparent",
     iconGradient: "from-amber-500 to-orange-400",
-    iconBg: "bg-amber-500/20",
-    iconRing: "ring-amber-500/30",
+    iconBg: "bg-warning/20",
+    iconRing: "ring-warning/30",
     icon: AlertTriangle,
-    iconColor: "text-amber-400",
+    iconColor: "text-warning",
     titleColor: "text-foreground",
-    buttonPrimary: "bg-amber-500 hover:bg-amber-500/90 text-white",
-    buttonSecondary: "border-amber-500/30 text-amber-400 hover:bg-amber-500/10",
+    buttonPrimary: "bg-warning hover:bg-warning/90 text-warning-foreground",
+    buttonSecondary: "border-warning/30 text-warning hover:bg-warning/10",
     accentLine: "via-amber-500",
   },
   critical: {

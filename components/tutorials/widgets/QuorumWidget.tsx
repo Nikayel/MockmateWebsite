@@ -144,7 +144,7 @@ function QuorumBody({ spec }: { spec: QuorumSpec }) {
                 className={cn(
                   "flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-semibold",
                   i < n - killed
-                    ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    ? "border-success/60 bg-success/10 text-success"
                     : "border-border text-muted-foreground bg-transparent line-through"
                 )}
               >
@@ -265,15 +265,9 @@ function Readout({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
     <p className="text-foreground/90 flex items-start gap-1.5">
       {ok ? (
-        <Check
-          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300"
-          aria-hidden="true"
-        />
+        <Check className="text-success mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       ) : (
-        <X
-          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300"
-          aria-hidden="true"
-        />
+        <X className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       )}
       <span>{children}</span>
     </p>

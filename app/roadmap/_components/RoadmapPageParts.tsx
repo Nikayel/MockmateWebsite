@@ -63,7 +63,7 @@ export function QuickStat({
       <p
         className={cn(
           "text-lg font-bold",
-          color === "green" && "text-green-600",
+          color === "green" && "text-success",
           color === "blue" && "text-primary",
           color === "orange" && "text-orange-500",
           color === "default" && "text-foreground"
@@ -235,7 +235,7 @@ function RoadmapCard({
   const getStatusBadge = () => {
     if (isExpired) {
       return (
-        <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+        <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px] font-medium">
           Expired
         </span>
       )
@@ -249,7 +249,7 @@ function RoadmapCard({
         )
       case "completed":
         return (
-          <span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+          <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-[10px] font-medium">
             Completed
           </span>
         )
@@ -275,7 +275,7 @@ function RoadmapCard({
       case "active":
         return <Target className="text-primary h-3.5 w-3.5" />
       case "completed":
-        return <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+        return <CheckCircle2 className="text-success h-3.5 w-3.5" />
       case "archived":
         return <Archive className="text-muted-foreground h-3.5 w-3.5" />
       case "abandoned":
@@ -325,7 +325,7 @@ function RoadmapCard({
             <p
               className={cn(
                 "text-xs font-medium",
-                isExpired ? "text-red-500" : "text-muted-foreground"
+                isExpired ? "text-destructive" : "text-muted-foreground"
               )}
             >
               {interviewDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
@@ -361,7 +361,7 @@ function RoadmapCard({
             <div
               className={cn(
                 "h-1.5 rounded-full transition-all",
-                status === "completed" ? "bg-green-500" : "bg-primary"
+                status === "completed" ? "bg-success" : "bg-primary"
               )}
               style={{ width: `${progress}%` }}
             />

@@ -17,7 +17,7 @@ export default function ReferralTermsPage() {
       <div className="container mx-auto max-w-4xl px-4 py-16">
         {/* Header */}
         <div className="mb-12 text-center">
-          <Badge className="mb-4 border-yellow-500/30 bg-yellow-500/20 text-amber-700 dark:text-yellow-400">
+          <Badge className="border-warning/30 bg-warning/20 text-warning mb-4">
             <AlertTriangle className="mr-1 h-3 w-3" />
             Beta Program
           </Badge>
@@ -28,14 +28,12 @@ export default function ReferralTermsPage() {
         </div>
 
         {/* Beta Notice */}
-        <Card className="mb-8 border-yellow-500/30 bg-yellow-500/10">
+        <Card className="border-warning/30 bg-warning/10 mb-8">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
-              <AlertTriangle className="mt-1 h-6 w-6 flex-shrink-0 text-amber-700 dark:text-yellow-400" />
+              <AlertTriangle className="text-warning mt-1 h-6 w-6 flex-shrink-0" />
               <div>
-                <h3 className="mb-2 font-semibold text-amber-700 dark:text-yellow-400">
-                  Beta Program Notice
-                </h3>
+                <h3 className="text-warning mb-2 font-semibold">Beta Program Notice</h3>
                 <p className="text-muted-foreground text-sm">
                   This referral program is currently in beta. We reserve the right to modify,
                   suspend, or terminate the program at any time without prior notice. If system
@@ -164,7 +162,7 @@ export default function ReferralTermsPage() {
         <Card className="border-border bg-card/50 mb-6">
           <CardHeader>
             <CardTitle className="text-foreground flex items-center gap-2">
-              <XCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+              <XCircle className="text-destructive h-5 w-5" />
               Prohibited Activities
             </CardTitle>
           </CardHeader>
@@ -174,27 +172,27 @@ export default function ReferralTermsPage() {
             </p>
             <ul className="text-muted-foreground space-y-2">
               <li className="flex items-start gap-2">
-                <span className="text-red-600 dark:text-red-400">•</span>
+                <span className="text-destructive">•</span>
                 <span>Self-referrals (using your own code to sign up)</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-600 dark:text-red-400">•</span>
+                <span className="text-destructive">•</span>
                 <span>Creating fake or duplicate accounts to earn rewards</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-600 dark:text-red-400">•</span>
+                <span className="text-destructive">•</span>
                 <span>Using automated tools or bots to generate referrals</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-600 dark:text-red-400">•</span>
+                <span className="text-destructive">•</span>
                 <span>Misleading or incentivizing signups through false promises</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-600 dark:text-red-400">•</span>
+                <span className="text-destructive">•</span>
                 <span>Posting referral codes on coupon/discount aggregator sites</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-red-600 dark:text-red-400">•</span>
+                <span className="text-destructive">•</span>
                 <span>Any form of fraud, abuse, or gaming of the system</span>
               </li>
             </ul>

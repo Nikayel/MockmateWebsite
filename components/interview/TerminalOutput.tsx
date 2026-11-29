@@ -50,7 +50,7 @@ export function TerminalOutput({
           through formatErrorMessage — it subtracts PYTHON_WRAPPER_LINE_OFFSET from
           every "line N", but a pack traceback already points at the real file. */}
       {!ran && (
-        <div className="rounded border border-red-500/30 bg-red-500/10 p-2">
+        <div className="border-destructive/30 bg-destructive/10 rounded border p-2">
           <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--console-error)]">
             <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
             <span>The program crashed before producing output</span>

@@ -269,10 +269,10 @@ export default function SessionDetailPage() {
                     <div
                       className={`text-3xl font-light ${
                         session.performance_score >= 80
-                          ? "text-emerald-400"
+                          ? "text-success"
                           : session.performance_score >= 60
-                            ? "text-amber-400"
-                            : "text-red-400"
+                            ? "text-warning"
+                            : "text-destructive"
                       }`}
                     >
                       {Math.round(session.performance_score)}%
@@ -377,9 +377,9 @@ export default function SessionDetailPage() {
             // (completed long ago, still pending/processing) are failures in
             // fact if not in name: nothing will ever finish them, so honesty +
             // retry beats an eternal spinner.
-            <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-12 text-center">
-              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10">
-                <Terminal className="h-7 w-7 text-red-400" />
+            <div className="border-destructive/20 bg-destructive/5 rounded-2xl border p-12 text-center">
+              <div className="bg-destructive/10 mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl">
+                <Terminal className="text-destructive h-7 w-7" />
               </div>
               <h3 className="text-foreground mb-2 text-lg font-medium">Evaluation failed</h3>
               <p className="text-muted-foreground mb-6 text-sm">

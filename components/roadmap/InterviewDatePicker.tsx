@@ -144,9 +144,9 @@ export function InterviewDatePicker({
                   isPast && "text-muted-foreground/50 cursor-not-allowed",
                   !isPast && !isSelected && "hover:bg-muted",
                   isSelected && "bg-primary text-primary-foreground",
-                  !isPast && !isSelected && status === "urgent" && "text-red-500",
-                  !isPast && !isSelected && status === "tight" && "text-yellow-600",
-                  !isPast && !isSelected && status === "good" && "text-green-600"
+                  !isPast && !isSelected && status === "urgent" && "text-destructive",
+                  !isPast && !isSelected && status === "tight" && "text-warning",
+                  !isPast && !isSelected && status === "good" && "text-success"
                 )}
               >
                 {day}
@@ -164,15 +164,15 @@ export function InterviewDatePicker({
         {/* Legend */}
         <div className="text-muted-foreground mt-4 flex flex-wrap justify-center gap-4 text-xs">
           <div className="flex items-center gap-1">
-            <div className="h-3 w-3 rounded bg-red-500" />
+            <div className="bg-destructive h-3 w-3 rounded" />
             <span>{"< 7 days (urgent)"}</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="h-3 w-3 rounded bg-yellow-500" />
+            <div className="bg-warning h-3 w-3 rounded" />
             <span>Limited time</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="h-3 w-3 rounded bg-green-500" />
+            <div className="bg-success h-3 w-3 rounded" />
             <span>Good prep time</span>
           </div>
         </div>
@@ -185,17 +185,17 @@ export function InterviewDatePicker({
           animate={{ opacity: 1, y: 0 }}
           className={cn(
             "flex items-start gap-3 rounded-lg p-4",
-            dateStatus === "urgent" && "border border-red-500/20 bg-red-500/10",
-            dateStatus === "tight" && "border border-yellow-500/20 bg-yellow-500/10",
-            dateStatus === "good" && "border border-green-500/20 bg-green-500/10"
+            dateStatus === "urgent" && "border-destructive/20 bg-destructive/10 border",
+            dateStatus === "tight" && "border-warning/20 bg-warning/10 border",
+            dateStatus === "good" && "border-success/20 bg-success/10 border"
           )}
         >
           {dateStatus === "urgent" && (
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+            <AlertTriangle className="text-destructive mt-0.5 h-5 w-5 shrink-0" />
           )}
-          {dateStatus === "tight" && <Clock className="mt-0.5 h-5 w-5 shrink-0 text-yellow-600" />}
+          {dateStatus === "tight" && <Clock className="text-warning mt-0.5 h-5 w-5 shrink-0" />}
           {dateStatus === "good" && (
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
+            <CheckCircle2 className="text-success mt-0.5 h-5 w-5 shrink-0" />
           )}
 
           <div>
@@ -215,17 +215,17 @@ export function InterviewDatePicker({
                   : `${daysRemaining} days from now`}
             </p>
             {dateStatus === "urgent" && (
-              <p className="mt-2 text-sm text-red-600">
+              <p className="text-destructive mt-2 text-sm">
                 Very limited time! We'll focus only on must-know questions.
               </p>
             )}
             {dateStatus === "tight" && (
-              <p className="mt-2 text-sm text-yellow-700">
+              <p className="text-warning mt-2 text-sm">
                 Tight timeline. We'll prioritize high-impact questions.
               </p>
             )}
             {dateStatus === "good" && (
-              <p className="mt-2 text-sm text-green-700">
+              <p className="text-success mt-2 text-sm">
                 Great! You have enough time for comprehensive preparation.
               </p>
             )}

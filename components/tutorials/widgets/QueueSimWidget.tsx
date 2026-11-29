@@ -105,7 +105,7 @@ function QueueSimBody({ spec }: { spec: QueueSimSpec }) {
         enabled && "hover:bg-muted/50 cursor-pointer",
         on &&
           (warn
-            ? "border-amber-500/60 bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300"
+            ? "border-warning/60 bg-warning/10 text-warning font-semibold"
             : "border-accent/60 bg-accent/10 text-accent-strong font-semibold")
       )}
     >
@@ -233,9 +233,7 @@ function QueueSimBody({ spec }: { spec: QueueSimSpec }) {
           <div className="border-border/70 bg-muted/20 rounded-md border px-3 py-2 text-sm">
             <p
               className={cn(
-                result.runawayAt !== null
-                  ? "font-semibold text-amber-700 dark:text-amber-300"
-                  : "text-foreground/90"
+                result.runawayAt !== null ? "text-warning font-semibold" : "text-foreground/90"
               )}
             >
               Final depth <span className="font-mono tabular-nums">{finalDepth}</span>

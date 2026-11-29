@@ -191,7 +191,7 @@ export function ExerciseRunner({
           Reset
         </Button>
         {lastRunPassed === true && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400">
+          <span className="text-success ml-auto inline-flex items-center gap-1.5 text-sm font-medium">
             <CheckCircle2 className="h-4 w-4" />
             All tests passed
           </span>

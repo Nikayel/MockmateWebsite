@@ -216,7 +216,7 @@ export function ChallengeDialog({ card, onClose, submitChallenge }: ChallengeDia
             />
 
             {error && (
-              <p role="alert" className="text-xs text-rose-700 dark:text-rose-400">
+              <p role="alert" className="text-destructive text-xs">
                 {error}
               </p>
             )}
@@ -239,7 +239,7 @@ export function ChallengeDialog({ card, onClose, submitChallenge }: ChallengeDia
           // flagship action should not be the silent one.
           <div className="space-y-3 outline-none" role="status" tabIndex={-1} ref={resultRef}>
             <div className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <CheckCircle2 className="text-success mt-0.5 h-5 w-5 shrink-0" />
               <div className="text-sm">
                 <p className="text-foreground font-medium">The model updated</p>
                 <p className="text-muted-foreground mt-1">

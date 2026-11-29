@@ -447,8 +447,8 @@ export const PatternBrowser = memo(function PatternBrowser({
                                 // on a `green-500/20` pill measured 1.47:1 once the row sat on a
                                 // light card, and this tick is the only positive signal that a
                                 // problem is already solved.
-                                <div className="rounded-full bg-emerald-100 p-1 dark:bg-emerald-500/20">
-                                  <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                                <div className="bg-success/10 rounded-full p-1">
+                                  <Check className="text-success h-4 w-4" />
                                 </div>
                               ) : (
                                 <div className="bg-muted rounded-full p-1">

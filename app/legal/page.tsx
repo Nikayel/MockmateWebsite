@@ -212,8 +212,8 @@ export default function LegalPage() {
                 </div>
 
                 {/* How We Use AI Providers */}
-                <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4">
-                  <h4 className="mb-3 flex items-center font-semibold text-amber-700 dark:text-yellow-400">
+                <div className="border-warning/30 bg-warning/10 rounded-lg border p-4">
+                  <h4 className="text-warning mb-3 flex items-center font-semibold">
                     <AlertTriangle className="mr-2 h-4 w-4" />
                     Important: How We Use AI Providers
                   </h4>
@@ -247,7 +247,7 @@ export default function LegalPage() {
                     <li>Your account password (we never hold one, sign-in is OAuth only)</li>
                     <li>Session history from other users</li>
                   </ul>
-                  <p className="text-sm text-amber-700 dark:text-yellow-300">
+                  <p className="text-warning text-sm">
                     <strong>AI providers do NOT use your data to train their models.</strong> Data
                     is used solely for generating your interview responses and feedback in
                     real-time.
@@ -452,7 +452,7 @@ export default function LegalPage() {
                 </div>
 
                 {/* What We Do NOT Do */}
-                <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4">
+                <div className="border-success/30 bg-success/10 rounded-lg border p-4">
                   <h4 className="text-neural mb-3 font-semibold">What We Do NOT Do</h4>
                   <ul className="list-inside list-disc space-y-1 text-sm">
                     <li>We do NOT sell your personal data to anyone</li>
@@ -507,8 +507,8 @@ export default function LegalPage() {
                 </p>
 
                 {/* Age Requirement */}
-                <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
-                  <h4 className="mb-2 flex items-center font-semibold text-red-600 dark:text-red-400">
+                <div className="border-destructive/30 bg-destructive/10 rounded-lg border p-4">
+                  <h4 className="text-destructive mb-2 flex items-center font-semibold">
                     <Users className="mr-2 h-4 w-4" />
                     Age Requirement
                   </h4>
@@ -608,12 +608,9 @@ export default function LegalPage() {
                   <ul className="list-inside list-disc space-y-1 text-sm">
                     <li>Billed monthly in advance</li>
                     <li>
-                      <strong className="text-amber-700 dark:text-yellow-400">
-                        Automatic Renewal:
-                      </strong>{" "}
-                      Pro Monthly renews automatically at the end of each billing month unless you
-                      cancel before the renewal date. You will be charged using the payment method
-                      on file.
+                      <strong className="text-warning">Automatic Renewal:</strong> Pro Monthly
+                      renews automatically at the end of each billing month unless you cancel before
+                      the renewal date. You will be charged using the payment method on file.
                     </li>
                     <li>Prices are in USD and exclude applicable taxes</li>
                   </ul>
@@ -798,7 +795,7 @@ export default function LegalPage() {
                   <h4 className="text-foreground mt-6 mb-3 font-semibold">Cookies We Use</h4>
 
                   <div className="mt-4 space-y-4">
-                    <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4">
+                    <div className="border-success/30 bg-success/10 rounded-lg border p-4">
                       <h5 className="text-neural mb-2 font-medium">
                         Necessary Cookies (Always Active)
                       </h5>

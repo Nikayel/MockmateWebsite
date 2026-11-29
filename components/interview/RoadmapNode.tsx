@@ -55,8 +55,8 @@ const NODE_STYLE = {
   locked: { bg: "bg-card/50", border: "border-border", text: "text-muted-foreground" },
   mastered: {
     bg: "from-emerald-900/30 to-emerald-950/30",
-    border: "border-emerald-500/50",
-    text: "text-emerald-400",
+    border: "border-success/50",
+    text: "text-success",
     glow: "shadow-emerald-500/20",
   },
 }
@@ -123,19 +123,19 @@ export function RoadmapNode({
         className={`relative cursor-pointer transition-all duration-200 ${isHovered && isUnlocked ? "z-20 scale-105" : "z-10"} ${!isUnlocked ? "cursor-not-allowed opacity-40" : ""} `}
       >
         <Card
-          className={`relative w-32 overflow-hidden bg-gradient-to-br transition-all duration-200 ${style.bg} ${style.border} border ${isUnlocked && !isMastered ? "hover:border-border" : ""} ${isMastered ? "ring-1 ring-emerald-500/40" : ""} `}
+          className={`relative w-32 overflow-hidden bg-gradient-to-br transition-all duration-200 ${style.bg} ${style.border} border ${isUnlocked && !isMastered ? "hover:border-border" : ""} ${isMastered ? "ring-success/40 ring-1" : ""} `}
         >
           {/* Mastered checkmark */}
           {isMastered && (
-            <div className="absolute -top-1 -right-1 rounded-full bg-emerald-500 p-0.5">
-              <Check className="h-2.5 w-2.5 text-foreground" />
+            <div className="bg-success absolute -top-1 -right-1 rounded-full p-0.5">
+              <Check className="text-foreground h-2.5 w-2.5" />
             </div>
           )}
 
           {/* Lock icon for locked nodes */}
           {!isUnlocked && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-background/50">
-              <Lock className="h-4 w-4 text-muted-foreground" />
+            <div className="bg-background/50 absolute inset-0 z-20 flex items-center justify-center rounded-lg">
+              <Lock className="text-muted-foreground h-4 w-4" />
             </div>
           )}
 
@@ -144,27 +144,27 @@ export function RoadmapNode({
             <h3 className={`mb-2 text-sm leading-tight font-medium ${style.text}`}>{node.name}</h3>
 
             {/* Simple progress: just the count */}
-            <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+            <div className="text-muted-foreground mb-1 flex items-center justify-between text-xs">
               <span>
                 {stats?.completed || 0}/{stats?.total || 0}
               </span>
             </div>
-            <Progress value={stats?.progress || 0} className="h-1 bg-muted" />
+            <Progress value={stats?.progress || 0} className="bg-muted h-1" />
           </CardContent>
         </Card>
 
         {/* Prerequisites tooltip - only on hover for locked nodes */}
         {isHovered && !isUnlocked && prerequisites.length > 0 && (
           <div className="absolute top-full left-1/2 z-50 mt-1.5 w-40 -translate-x-1/2 transform">
-            <div className="rounded-lg border border-border bg-muted p-2 text-xs shadow-xl">
-              <div className="mb-1 text-muted-foreground">Complete first:</div>
+            <div className="border-border bg-muted rounded-lg border p-2 text-xs shadow-xl">
+              <div className="text-muted-foreground mb-1">Complete first:</div>
               <div className="flex flex-wrap gap-1">
                 {prerequisites.map((p) => (
                   <span
                     key={p.id}
                     className={`rounded px-1.5 py-0.5 text-xs ${
                       nodeStats[p.id]?.isComplete
-                        ? "bg-emerald-500/20 text-emerald-400"
+                        ? "bg-success/20 text-success"
                         : "bg-muted text-muted-foreground"
                     }`}
                   >

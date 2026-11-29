@@ -119,7 +119,7 @@ export function GuidedQuiz({
                 {showCorrect ? (
                   <Check className="text-neural h-3.5 w-3.5" aria-hidden="true" />
                 ) : showWrong ? (
-                  <XCircle className="h-3.5 w-3.5 text-red-300" aria-hidden="true" />
+                  <XCircle className="text-destructive h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
                   <Circle className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
                 )}
@@ -131,12 +131,7 @@ export function GuidedQuiz({
       </div>
       {answered && (
         <div className="mt-2 space-y-1">
-          <p
-            className={cn(
-              "text-xs font-medium",
-              isCorrect ? "text-neural" : "text-amber-700 dark:text-amber-300"
-            )}
-          >
+          <p className={cn("text-xs font-medium", isCorrect ? "text-neural" : "text-warning")}>
             {isCorrect ? "Correct." : "Not quite."} {block.options[selectedIndex].rationale}
           </p>
           {!isCorrect && (

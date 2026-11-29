@@ -77,8 +77,8 @@ export default function LimitReachedPage() {
           <div className="container mx-auto max-w-4xl px-4">
             <Card className="glass-effect border-border bg-card/50">
               <CardContent className="p-12 text-center">
-                <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/20">
-                  <AlertCircle className="h-10 w-10 text-yellow-400" />
+                <div className="bg-warning/20 mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full">
+                  <AlertCircle className="text-warning h-10 w-10" />
                 </div>
                 <h1 className="font-heading text-foreground mb-4 text-3xl font-bold">
                   Couldn't check your usage
@@ -111,8 +111,8 @@ export default function LimitReachedPage() {
           <Card className="glass-effect border-border bg-card/50">
             <CardContent className="p-12 text-center">
               <div className="mb-8">
-                <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/20">
-                  <AlertCircle className="h-10 w-10 text-yellow-400" />
+                <div className="bg-warning/20 mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full">
+                  <AlertCircle className="text-warning h-10 w-10" />
                 </div>
                 <h1 className="font-heading text-foreground mb-4 text-4xl font-bold">
                   Monthly Limit Reached
@@ -136,15 +136,15 @@ export default function LimitReachedPage() {
                       {usageLimit?.limit ?? PRICING_CONFIG.free.sessionsPerMonth}
                     </p>
                   </div>
-                  <Badge className="border-red-500/30 bg-red-500/20 px-4 py-2 text-lg text-red-400">
+                  <Badge className="border-destructive/30 bg-destructive/20 text-destructive px-4 py-2 text-lg">
                     Limit Reached
                   </Badge>
                 </div>
               </div>
 
-              <div className="mb-8 rounded-lg border border-yellow-500/20 bg-gradient-to-br from-yellow-500/10 to-orange-500/10 p-8">
+              <div className="border-warning/20 mb-8 rounded-lg border bg-gradient-to-br from-yellow-500/10 to-orange-500/10 p-8">
                 <div className="mb-4 flex items-center justify-center space-x-2">
-                  <Crown className="h-6 w-6 text-yellow-400" />
+                  <Crown className="text-warning h-6 w-6" />
                   <h2 className="text-foreground text-2xl font-bold">Upgrade to Pro</h2>
                 </div>
                 <p className="text-muted-foreground mb-6">
@@ -155,7 +155,7 @@ export default function LimitReachedPage() {
                 <div className="mb-6 grid grid-cols-1 gap-4 text-left md:grid-cols-2">
                   {PRICING_CONFIG.pro.valueProps.map((valueProp) => (
                     <div key={valueProp.title} className="flex items-start space-x-3">
-                      <CheckCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-400" />
+                      <CheckCircle className="text-success mt-0.5 h-5 w-5 flex-shrink-0" />
                       <div>
                         <p className="text-foreground font-semibold">{valueProp.title}</p>
                         <p className="text-muted-foreground text-sm">{valueProp.description}</p>
@@ -165,7 +165,7 @@ export default function LimitReachedPage() {
                 </div>
 
                 <Link href="/upgrade">
-                  <Button className="text-foreground w-full bg-yellow-500 px-8 py-6 text-lg hover:bg-yellow-600 md:w-auto">
+                  <Button className="text-foreground bg-warning hover:bg-warning/90 w-full px-8 py-6 text-lg md:w-auto">
                     <Crown className="mr-2 h-5 w-5" />
                     Upgrade to Pro - from {PRICING_CONFIG.pro.website.yearly.priceDisplay}/mo
                     <ArrowRight className="ml-2 h-5 w-5" />

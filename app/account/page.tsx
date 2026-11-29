@@ -499,9 +499,9 @@ export default function AccountPage() {
         <div className="container mx-auto max-w-3xl px-4">
           {/* Error Banner */}
           {error && (
-            <div className="mb-4 flex items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-3">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-              <p className="text-sm text-red-400">{error}</p>
+            <div className="border-destructive/20 bg-destructive/10 mb-4 flex items-center gap-3 rounded-xl border p-3">
+              <AlertCircle className="text-destructive h-4 w-4 shrink-0" />
+              <p className="text-destructive text-sm">{error}</p>
             </div>
           )}
 
@@ -520,7 +520,7 @@ export default function AccountPage() {
               <Badge
                 className={
                   isPro
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                    ? "border-warning/30 bg-warning/10 text-warning"
                     : "border-border bg-muted text-muted-foreground"
                 }
               >
@@ -565,7 +565,7 @@ export default function AccountPage() {
                 <span className="text-muted-foreground text-[11px]">Subscription</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className={`text-sm ${isPro ? "text-amber-400" : "text-muted-foreground"}`}>
+                <span className={`text-sm ${isPro ? "text-warning" : "text-muted-foreground"}`}>
                   {isPro ? "Pro Plan" : "Free Plan"}
                 </span>
                 {!isPro && (
@@ -627,7 +627,7 @@ export default function AccountPage() {
                   className="hover:bg-muted/30 flex w-full items-center justify-between p-4 transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <Crown className="h-4 w-4 text-amber-400" />
+                    <Crown className="text-warning h-4 w-4" />
                     <span className="text-foreground text-sm font-medium">Pro Subscription</span>
                   </div>
                   <ChevronDown
@@ -660,8 +660,8 @@ export default function AccountPage() {
                         <Badge
                           className={
                             profile.subscription_status === "active"
-                              ? "border-0 bg-emerald-500/10 text-emerald-400"
-                              : "border-0 bg-amber-500/10 text-amber-400"
+                              ? "bg-success/10 text-success border-0"
+                              : "bg-warning/10 text-warning border-0"
                           }
                         >
                           {profile.subscription_status}
@@ -692,7 +692,7 @@ export default function AccountPage() {
                   <Bell className="text-muted-foreground h-4 w-4" />
                   <span className="text-foreground text-sm font-medium">Notifications</span>
                   {notificationPrefs.email_notifications_enabled ? (
-                    <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400">
+                    <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-[10px]">
                       On
                     </span>
                   ) : (
@@ -711,10 +711,10 @@ export default function AccountPage() {
                   <div className="bg-muted/30 flex items-center justify-between rounded-lg px-3 py-3">
                     <div className="flex items-center gap-3">
                       <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg ${notificationPrefs.email_notifications_enabled ? "bg-emerald-500/20" : "bg-muted/50"}`}
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg ${notificationPrefs.email_notifications_enabled ? "bg-success/20" : "bg-muted/50"}`}
                       >
                         <Mail
-                          className={`h-4 w-4 ${notificationPrefs.email_notifications_enabled ? "text-emerald-400" : "text-muted-foreground"}`}
+                          className={`h-4 w-4 ${notificationPrefs.email_notifications_enabled ? "text-success" : "text-muted-foreground"}`}
                         />
                       </div>
                       <div>
@@ -780,7 +780,7 @@ export default function AccountPage() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <span className="text-foreground text-sm">Review Alerts</span>
-                          <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
+                          <span className="bg-warning/10 text-warning rounded px-1.5 py-0.5 text-[10px]">
                             High Impact
                           </span>
                         </div>
@@ -834,7 +834,7 @@ export default function AccountPage() {
                             No emails between 10 PM - 8 AM your time
                           </p>
                         </div>
-                        <Check className="h-4 w-4 text-emerald-500" />
+                        <Check className="text-success h-4 w-4" />
                       </div>
 
                       {/* Timezone Selector */}
@@ -1002,7 +1002,7 @@ export default function AccountPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-9 w-full justify-start border-red-500/30 text-xs text-red-400 hover:bg-red-500/10"
+                      className="border-destructive/30 text-destructive hover:bg-destructive/10 h-9 w-full justify-start text-xs"
                       onClick={() => setShowDeleteDialog(true)}
                     >
                       <Trash2 className="mr-2 h-3.5 w-3.5" />
@@ -1066,7 +1066,7 @@ export default function AccountPage() {
                               <Badge
                                 className={
                                   payment.status === "succeeded"
-                                    ? "border-0 bg-emerald-500/10 text-[10px] text-emerald-400"
+                                    ? "bg-success/10 text-success border-0 text-[10px]"
                                     : "bg-muted text-muted-foreground border-0 text-[10px]"
                                 }
                               >
@@ -1113,11 +1113,12 @@ export default function AccountPage() {
         <AlertDialogContent className="border-border bg-card max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-foreground flex items-center gap-2">
-              <Trash2 className="h-4 w-4 text-red-400" />
+              <Trash2 className="text-destructive h-4 w-4" />
               Delete Account
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-sm">
-              This is <strong className="text-red-400">permanent</strong>. All data will be deleted:
+              This is <strong className="text-destructive">permanent</strong>. All data will be
+              deleted:
               <ul className="mt-2 list-inside list-disc space-y-1 text-xs">
                 <li>Profile and account info</li>
                 <li>Session history and analytics</li>

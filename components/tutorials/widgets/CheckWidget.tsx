@@ -72,12 +72,12 @@ export function stripLeadingVerdict(feedback: string): string {
 /** Icon + word status chip. The word does the semantic work; the icon reinforces it. */
 function StatusWord({ correct }: { correct: boolean }) {
   return correct ? (
-    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">
+    <span className="text-success inline-flex items-center gap-1 font-semibold">
       <Check className="h-3.5 w-3.5" aria-hidden="true" />
       Correct.
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
+    <span className="text-warning inline-flex items-center gap-1 font-semibold">
       <X className="h-3.5 w-3.5" aria-hidden="true" />
       Not quite.
     </span>
@@ -181,9 +181,7 @@ function PredictBody({ spec }: { spec: CheckSpec }) {
           aria-label="Feedback"
           className={cn(
             "mt-3 rounded-md border px-3 py-2.5 text-sm outline-none",
-            isCorrect
-              ? "border-emerald-500/40 bg-emerald-500/10"
-              : "border-amber-500/40 bg-amber-500/10"
+            isCorrect ? "border-success/40 bg-success/10" : "border-warning/40 bg-warning/10"
           )}
         >
           <p className="text-foreground/90">
@@ -277,8 +275,8 @@ function ClassifyBody({ spec }: { spec: CheckSpec }) {
               aria-label={item.label}
               className={cn(
                 "border-border/70 rounded-md border px-3 py-2",
-                itemCorrect && "border-emerald-500/40 bg-emerald-500/[0.06]",
-                itemWrong && "border-amber-500/40 bg-amber-500/[0.06]"
+                itemCorrect && "border-success/40 bg-success/[0.06]",
+                itemWrong && "border-warning/40 bg-warning/[0.06]"
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
@@ -328,9 +326,7 @@ function ClassifyBody({ spec }: { spec: CheckSpec }) {
           aria-label="Results"
           className={cn(
             "mt-3 rounded-md border px-3 py-2.5 text-sm outline-none",
-            allCorrect
-              ? "border-emerald-500/40 bg-emerald-500/10"
-              : "border-amber-500/40 bg-amber-500/10"
+            allCorrect ? "border-success/40 bg-success/10" : "border-warning/40 bg-warning/10"
           )}
         >
           <p className="text-foreground/90">

@@ -23,15 +23,15 @@ export function BugfixMetricsCard({
     value == null
       ? "text-muted-foreground"
       : value >= 80
-        ? "text-emerald-400"
+        ? "text-success"
         : value >= 60
-          ? "text-amber-400"
-          : "text-red-400"
+          ? "text-warning"
+          : "text-destructive"
   return (
     <div className="border-border/50 bg-card/50 rounded-xl border p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          <ShieldCheck className="text-success h-4 w-4" aria-hidden="true" />
           <span className="text-muted-foreground truncate text-sm font-medium">
             Bugfix Readiness
           </span>

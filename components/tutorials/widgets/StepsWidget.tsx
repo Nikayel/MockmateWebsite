@@ -29,7 +29,7 @@ export function StepsWidget({ spec }: { spec: StepsSpec }) {
 const CELL_STYLE: Record<string, string> = {
   normal: "border-border/70 text-foreground/90",
   active: "border-accent/70 bg-accent/10 text-accent-strong font-semibold",
-  new: "border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  new: "border-success/60 bg-success/10 text-success",
   dropped: "border-border/50 text-muted-foreground line-through opacity-60",
   dim: "border-border/50 text-muted-foreground opacity-70",
 }

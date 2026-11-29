@@ -303,7 +303,7 @@ export const ProblemColumn = memo(function ProblemColumn({ ctx }: ProblemColumnP
                         <div className="border-border mt-3 border-t pt-3">
                           <div className="mb-2 flex items-center justify-between">
                             <h3 className="text-foreground flex items-center space-x-1 text-xs font-semibold">
-                              <Lightbulb className="h-3 w-3 text-amber-300" />
+                              <Lightbulb className="text-warning h-3 w-3" />
                               <span>
                                 Hints ({revealedHintIndices.size}/{revealedHints} unlocked)
                               </span>
@@ -324,7 +324,7 @@ export const ProblemColumn = memo(function ProblemColumn({ ctx }: ProblemColumnP
                                     <button
                                       type="button"
                                       key={i}
-                                      className={`w-full cursor-pointer rounded border border-amber-400/20 bg-amber-500/10 p-2 text-left transition-all focus:ring-2 focus:ring-amber-300 focus:outline-none ${!isHintRevealed ? "hover:bg-amber-500/15" : ""}`}
+                                      className={`border-warning/20 bg-warning/10 focus:ring-warning/30 w-full cursor-pointer rounded border p-2 text-left transition-all focus:ring-2 focus:outline-none ${!isHintRevealed ? "hover:bg-warning/15" : ""}`}
                                       onClick={() => {
                                         if (!isHintRevealed) {
                                           setRevealedHintIndices((prev) => new Set([...prev, i]))
@@ -339,18 +339,18 @@ export const ProblemColumn = memo(function ProblemColumn({ ctx }: ProblemColumnP
                                       }}
                                     >
                                       {isHintRevealed ? (
-                                        <p className="text-xs leading-relaxed text-amber-200">
+                                        <p className="text-warning text-xs leading-relaxed">
                                           <span className="font-semibold">Hint {i + 1}:</span>{" "}
                                           {hint}
                                         </p>
                                       ) : (
                                         <div className="relative">
-                                          <p className="pointer-events-none text-xs leading-relaxed text-amber-200/30 blur-sm select-none">
+                                          <p className="text-warning/30 pointer-events-none text-xs leading-relaxed blur-sm select-none">
                                             <span className="font-semibold">Hint {i + 1}:</span>{" "}
                                             {hint.substring(0, 50)}...
                                           </p>
                                           <div className="absolute inset-0 flex items-center justify-center">
-                                            <div className="flex items-center gap-1 rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300">
+                                            <div className="border-warning/30 bg-warning/10 text-warning flex items-center gap-1 rounded border px-2 py-0.5 text-xs">
                                               <HelpCircle className="h-3 w-3" />
                                               <span>Click to reveal Hint {i + 1}</span>
                                             </div>

@@ -55,28 +55,29 @@ export function InterviewTimer({
   // Note: calm-success/calm-warning classes get overridden in calm mode via CSS
   const getTimeColor = () => {
     if (isStrictMode) {
-      if (isOvertime) return "text-red-500 timer-danger animate-pulse"
-      if (remainingSeconds <= 2 * 60) return "text-red-400 timer-danger" // 2 min left
+      if (isOvertime) return "text-destructive timer-danger animate-pulse"
+      if (remainingSeconds <= 2 * 60) return "text-destructive timer-danger" // 2 min left
       if (remainingSeconds <= 5 * 60) return "text-orange-400 timer-warning" // 5 min left
-      return "text-green-400 calm-success"
+      return "text-success calm-success"
     }
     // Normal mode
-    if (minutes < 15) return "text-green-400 calm-success"
-    if (minutes < 30) return "text-yellow-400 timer-warning"
-    return "text-red-400 timer-danger"
+    if (minutes < 15) return "text-success calm-success"
+    if (minutes < 30) return "text-warning timer-warning"
+    return "text-destructive timer-danger"
   }
 
   const getBadgeVariant = () => {
     if (isStrictMode) {
-      if (isOvertime) return "bg-red-500/20 border-red-500/50 text-red-500"
-      if (remainingSeconds <= 2 * 60) return "bg-red-500/10 border-red-500/30 text-red-400"
+      if (isOvertime) return "bg-destructive/20 border-destructive/50 text-destructive"
+      if (remainingSeconds <= 2 * 60)
+        return "bg-destructive/10 border-destructive/30 text-destructive"
       if (remainingSeconds <= 5 * 60) return "bg-orange-500/10 border-orange-500/30 text-orange-400"
-      return "bg-green-500/10 border-green-500/30 text-green-400"
+      return "bg-success/10 border-success/30 text-success"
     }
     // Normal mode
-    if (minutes < 15) return "bg-green-500/10 border-green-500/30 text-green-400"
-    if (minutes < 30) return "bg-yellow-500/10 border-yellow-500/30 text-yellow-400"
-    return "bg-red-500/10 border-red-500/30 text-red-400"
+    if (minutes < 15) return "bg-success/10 border-success/30 text-success"
+    if (minutes < 30) return "bg-warning/10 border-warning/30 text-warning"
+    return "bg-destructive/10 border-destructive/30 text-destructive"
   }
 
   const timerContent = (

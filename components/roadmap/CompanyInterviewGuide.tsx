@@ -194,7 +194,7 @@ export function CompanyInterviewGuide({
 
                 <div className="space-y-1.5">
                   <h4 className="text-muted-foreground flex items-center gap-1 text-[10px] font-medium tracking-wide uppercase">
-                    <Lightbulb className="h-3 w-3 text-yellow-500" />
+                    <Lightbulb className="text-warning h-3 w-3" />
                     Unique Traits
                   </h4>
                   <ul className="space-y-0.5">
@@ -203,7 +203,7 @@ export function CompanyInterviewGuide({
                         key={i}
                         className="text-muted-foreground flex items-start gap-1.5 text-[11px]"
                       >
-                        <CheckCircle className="mt-0.5 h-3 w-3 shrink-0 text-green-500" />
+                        <CheckCircle className="text-success mt-0.5 h-3 w-3 shrink-0" />
                         {trait}
                       </li>
                     ))}
@@ -215,8 +215,8 @@ export function CompanyInterviewGuide({
                     className={cn(
                       "rounded px-1.5 py-0.5 text-[10px] font-medium",
                       company.interviewStyle.allowsPseudocode
-                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                        : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                        ? "bg-success/10 text-success"
+                        : "bg-warning/10 text-warning"
                     )}
                   >
                     {company.interviewStyle.allowsPseudocode
@@ -292,9 +292,9 @@ export function CompanyInterviewGuide({
                   {company.interviewProcess.tips.slice(0, 4).map((tip, i) => (
                     <div
                       key={i}
-                      className="flex items-start gap-1.5 rounded-md border border-yellow-200/50 bg-yellow-50 p-1.5 dark:border-yellow-800/30 dark:bg-yellow-900/10"
+                      className="border-warning/50 bg-warning/10 flex items-start gap-1.5 rounded-md border p-1.5"
                     >
-                      <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-yellow-600" />
+                      <AlertCircle className="text-warning mt-0.5 h-3 w-3 shrink-0" />
                       <p className="text-foreground text-[10px] leading-snug">{tip}</p>
                     </div>
                   ))}
@@ -308,30 +308,30 @@ export function CompanyInterviewGuide({
                   <div className="flex items-center gap-1.5">
                     <div className="flex h-2 flex-1 overflow-hidden rounded-full">
                       <div
-                        className="bg-emerald-500"
+                        className="bg-success"
                         style={{ width: `${company.difficultyDistribution.easy}%` }}
                       />
                       <div
-                        className="bg-amber-500"
+                        className="bg-warning"
                         style={{ width: `${company.difficultyDistribution.medium}%` }}
                       />
                       <div
-                        className="bg-rose-500"
+                        className="bg-destructive"
                         style={{ width: `${company.difficultyDistribution.hard}%` }}
                       />
                     </div>
                   </div>
                   <div className="text-muted-foreground mt-1.5 flex justify-between text-[9px]">
                     <span className="flex items-center gap-0.5">
-                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <div className="bg-success h-1.5 w-1.5 rounded-full" />
                       Easy: {company.difficultyDistribution.easy}%
                     </span>
                     <span className="flex items-center gap-0.5">
-                      <div className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      <div className="bg-warning h-1.5 w-1.5 rounded-full" />
                       Med: {company.difficultyDistribution.medium}%
                     </span>
                     <span className="flex items-center gap-0.5">
-                      <div className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                      <div className="bg-destructive h-1.5 w-1.5 rounded-full" />
                       Hard: {company.difficultyDistribution.hard}%
                     </span>
                   </div>
@@ -508,9 +508,9 @@ function StatCard({
 
 function CompensationCard({ level, range }: { level: string; range: string }) {
   return (
-    <div className="rounded-md border border-green-200 bg-gradient-to-br from-green-50 to-emerald-50 p-2.5 dark:border-green-800/30 dark:from-green-900/20 dark:to-emerald-900/20">
+    <div className="border-success/30 rounded-md border bg-gradient-to-br from-green-50 to-emerald-50 p-2.5 dark:from-green-900/20 dark:to-emerald-900/20">
       <p className="text-muted-foreground text-[10px]">{level}</p>
-      <p className="mt-0.5 text-sm font-bold text-green-700 dark:text-green-400">{range}</p>
+      <p className="text-success mt-0.5 text-sm font-bold">{range}</p>
     </div>
   )
 }

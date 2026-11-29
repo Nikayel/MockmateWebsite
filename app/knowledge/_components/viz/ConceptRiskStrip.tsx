@@ -190,13 +190,13 @@ export function ConceptRiskStrip({ cards, mean, onSelectCard, className }: Conce
         >
           {/* The at-risk zone, so a dot's position carries a verdict and not just a value. */}
           <div
-            className="absolute inset-y-0 left-0 bg-rose-500/10 dark:bg-rose-400/25"
+            className="bg-destructive/10 absolute inset-y-0 left-0"
             style={{ width: `${AT_RISK_BELOW}%` }}
           />
           {/* A hard boundary line: the tint alone measured 1.15:1, so where the
               at-risk zone ENDS — the strip's one verdict — was invisible. */}
           <div
-            className="absolute inset-y-0 w-px bg-rose-600 dark:bg-rose-400"
+            className="bg-destructive absolute inset-y-0 w-px"
             style={{ left: `${AT_RISK_BELOW}%` }}
           />
           {mean !== null && (

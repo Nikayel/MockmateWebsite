@@ -79,7 +79,7 @@ export function ComplexityAnalysisCard({
   )
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/50 p-4">
+    <div className="border-border/50 bg-card/50 rounded-xl border p-4">
       <div className="mb-3 flex items-center gap-2">
         <Zap className="h-4 w-4 text-cyan-400" />
         <span className="text-xs font-medium text-cyan-400">Complexity Analysis</span>
@@ -88,9 +88,9 @@ export function ComplexityAnalysisCard({
             className={cn(
               "ml-auto rounded-full px-2 py-0.5 text-[10px]",
               codeAnalyzed.confidence === "high"
-                ? "bg-emerald-500/20 text-emerald-400"
+                ? "bg-success/20 text-success"
                 : codeAnalyzed.confidence === "medium"
-                  ? "bg-amber-500/20 text-amber-400"
+                  ? "bg-warning/20 text-warning"
                   : "bg-muted text-muted-foreground"
             )}
           >
@@ -101,25 +101,25 @@ export function ComplexityAnalysisCard({
 
       {/* Approach Used */}
       {approachUsed && (
-        <div className="mb-3 rounded-lg bg-muted/50 px-3 py-2">
-          <span className="text-[10px] text-muted-foreground">Your Approach</span>
-          <p className="text-sm font-medium text-foreground">{approachUsed}</p>
+        <div className="bg-muted/50 mb-3 rounded-lg px-3 py-2">
+          <span className="text-muted-foreground text-[10px]">Your Approach</span>
+          <p className="text-foreground text-sm font-medium">{approachUsed}</p>
         </div>
       )}
 
       {/* Complexity Comparison Table */}
-      <div className="mb-3 overflow-hidden rounded-lg border border-border">
+      <div className="border-border mb-3 overflow-hidden rounded-lg border">
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="px-3 py-2 text-left font-medium text-muted-foreground"></th>
-              <th className="px-3 py-2 text-center font-medium text-muted-foreground">
+            <tr className="border-border bg-muted/50 border-b">
+              <th className="text-muted-foreground px-3 py-2 text-left font-medium"></th>
+              <th className="text-muted-foreground px-3 py-2 text-center font-medium">
                 <div className="flex items-center justify-center gap-1">
                   <Clock className="h-3 w-3" />
                   Time
                 </div>
               </th>
-              <th className="px-3 py-2 text-center font-medium text-muted-foreground">
+              <th className="text-muted-foreground px-3 py-2 text-center font-medium">
                 <div className="flex items-center justify-center gap-1">
                   <HardDrive className="h-3 w-3" />
                   Space
@@ -130,17 +130,17 @@ export function ComplexityAnalysisCard({
           <tbody>
             {/* User Stated Row */}
             {hasUserStated && (
-              <tr className="border-b border-border/50">
-                <td className="px-3 py-2 text-muted-foreground">You Said</td>
+              <tr className="border-border/50 border-b">
+                <td className="text-muted-foreground px-3 py-2">You Said</td>
                 <td className="px-3 py-2 text-center">
                   <div className="flex items-center justify-center gap-1">
                     <span className="text-foreground">{userStatedTime || "—"}</span>
                     {timeMatches !== null && (
                       <>
                         {timeMatches ? (
-                          <CheckCircle className="h-3.5 w-3.5 text-emerald-400" />
+                          <CheckCircle className="text-success h-3.5 w-3.5" />
                         ) : (
-                          <XCircle className="h-3.5 w-3.5 text-red-400" />
+                          <XCircle className="text-destructive h-3.5 w-3.5" />
                         )}
                       </>
                     )}
@@ -152,9 +152,9 @@ export function ComplexityAnalysisCard({
                     {spaceMatches !== null && (
                       <>
                         {spaceMatches ? (
-                          <CheckCircle className="h-3.5 w-3.5 text-emerald-400" />
+                          <CheckCircle className="text-success h-3.5 w-3.5" />
                         ) : (
-                          <XCircle className="h-3.5 w-3.5 text-red-400" />
+                          <XCircle className="text-destructive h-3.5 w-3.5" />
                         )}
                       </>
                     )}
@@ -165,7 +165,9 @@ export function ComplexityAnalysisCard({
 
             {/* Actual/Detected Row */}
             <tr>
-              <td className="px-3 py-2 text-muted-foreground">{hasUserStated ? "Actual" : "Detected"}</td>
+              <td className="text-muted-foreground px-3 py-2">
+                {hasUserStated ? "Actual" : "Detected"}
+              </td>
               <td className="px-3 py-2 text-center">
                 <span className="font-mono text-cyan-400">
                   {codeAnalyzed.timeComplexity || "—"}
@@ -186,33 +188,28 @@ export function ComplexityAnalysisCard({
         <div
           className={cn(
             "mb-3 flex items-start gap-2 rounded-lg p-3",
-            isAccurate ? "bg-emerald-500/10" : "bg-amber-500/10"
+            isAccurate ? "bg-success/10" : "bg-warning/10"
           )}
         >
           {isAccurate ? (
-            <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <CheckCircle className="text-success mt-0.5 h-4 w-4 shrink-0" />
           ) : (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <AlertTriangle className="text-warning mt-0.5 h-4 w-4 shrink-0" />
           )}
           <div>
-            <p
-              className={cn(
-                "text-xs font-medium",
-                isAccurate ? "text-emerald-400" : "text-amber-400"
-              )}
-            >
+            <p className={cn("text-xs font-medium", isAccurate ? "text-success" : "text-warning")}>
               {isAccurate ? "Correct Analysis!" : "Complexity Mismatch"}
             </p>
-            {feedback && <p className="mt-1 text-[11px] text-muted-foreground">{feedback}</p>}
+            {feedback && <p className="text-muted-foreground mt-1 text-[11px]">{feedback}</p>}
           </div>
         </div>
       )}
 
       {/* No User Statement Warning */}
       {!hasUserStated && (
-        <div className="mb-3 flex items-start gap-2 rounded-lg bg-muted/50 p-3">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <p className="text-[11px] text-muted-foreground">
+        <div className="bg-muted/50 mb-3 flex items-start gap-2 rounded-lg p-3">
+          <Info className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+          <p className="text-muted-foreground text-[11px]">
             You didn't discuss complexity during the interview. In real interviews, always state
             your time and space complexity after coding.
           </p>
@@ -222,10 +219,13 @@ export function ComplexityAnalysisCard({
       {/* Detected Patterns */}
       {codeAnalyzed.detectedPatterns && codeAnalyzed.detectedPatterns.length > 0 && (
         <div className="mb-3">
-          <span className="text-[10px] text-muted-foreground">Detected Patterns</span>
+          <span className="text-muted-foreground text-[10px]">Detected Patterns</span>
           <div className="mt-1 flex flex-wrap gap-1">
             {codeAnalyzed.detectedPatterns.map((pattern, i) => (
-              <span key={i} className="rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+              <span
+                key={i}
+                className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-[10px]"
+              >
                 {pattern}
               </span>
             ))}
@@ -238,7 +238,7 @@ export function ComplexityAnalysisCard({
         <>
           <button
             onClick={() => setShowAlternatives(!showAlternatives)}
-            className="flex w-full items-center justify-between rounded-lg bg-muted/30 px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/50"
+            className="bg-muted/30 text-muted-foreground hover:bg-muted/50 flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs transition-colors"
           >
             <span>Other Valid Approaches ({otherApproaches.length})</span>
             {showAlternatives ? (
@@ -251,12 +251,12 @@ export function ComplexityAnalysisCard({
           {showAlternatives && (
             <div className="mt-2 space-y-2">
               {otherApproaches.map((approach, i) => (
-                <div key={i} className="rounded-lg border border-border/50 bg-muted/30 p-3">
+                <div key={i} className="border-border/50 bg-muted/30 rounded-lg border p-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-foreground">{approach.name}</span>
+                    <span className="text-foreground text-xs font-medium">{approach.name}</span>
                     <div className="flex gap-2">
                       {approach.isOptimalTime && (
-                        <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-400">
+                        <span className="bg-success/20 text-success rounded px-1.5 py-0.5 text-[9px]">
                           Optimal Time
                         </span>
                       )}
@@ -270,14 +270,18 @@ export function ComplexityAnalysisCard({
                   <div className="mt-2 flex gap-4 text-[10px]">
                     <span className="text-muted-foreground">
                       Time:{" "}
-                      <span className="font-mono text-muted-foreground">{approach.timeComplexity}</span>
+                      <span className="text-muted-foreground font-mono">
+                        {approach.timeComplexity}
+                      </span>
                     </span>
                     <span className="text-muted-foreground">
                       Space:{" "}
-                      <span className="font-mono text-muted-foreground">{approach.spaceComplexity}</span>
+                      <span className="text-muted-foreground font-mono">
+                        {approach.spaceComplexity}
+                      </span>
                     </span>
                   </div>
-                  <p className="mt-2 text-[10px] text-muted-foreground">{approach.tradeOff}</p>
+                  <p className="text-muted-foreground mt-2 text-[10px]">{approach.tradeOff}</p>
                 </div>
               ))}
             </div>

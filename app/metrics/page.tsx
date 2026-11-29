@@ -64,7 +64,7 @@ function UsageCard({ usage }: { usage: NonNullable<MetricsData["usage"]> }) {
         aria-label="Share of your monthly AI allowance used"
       >
         <div
-          className={`h-full rounded-full ${usedPercent >= 80 ? "bg-amber-400" : "bg-emerald-400"}`}
+          className={`h-full rounded-full ${usedPercent >= 80 ? "bg-warning" : "bg-success"}`}
           style={{ width: `${barWidth}%` }}
         />
       </div>
@@ -133,13 +133,7 @@ function ActivityHeatmap({
       intensity = Math.min(4, session.count)
     }
 
-    const colors = [
-      "bg-muted/50",
-      "bg-emerald-900/60",
-      "bg-emerald-700/70",
-      "bg-emerald-500/80",
-      "bg-emerald-400",
-    ]
+    const colors = ["bg-muted/50", "bg-success/60", "bg-success/70", "bg-success/80", "bg-success"]
 
     cells.push(
       <div
@@ -216,8 +210,8 @@ const proficiencyConfig: Record<string, { label: string; color: string; bg: stri
   unobserved: { label: "Not observed", color: "text-muted-foreground", bg: "bg-muted" },
   novice: { label: "Novice", color: "text-muted-foreground", bg: "bg-muted" },
   learning: { label: "Learning", color: "text-sky-400", bg: "bg-sky-500/20" },
-  practicing: { label: "Practicing", color: "text-amber-400", bg: "bg-amber-500/20" },
-  proficient: { label: "Proficient", color: "text-emerald-400", bg: "bg-emerald-500/20" },
+  practicing: { label: "Practicing", color: "text-warning", bg: "bg-warning/20" },
+  proficient: { label: "Proficient", color: "text-success", bg: "bg-success/20" },
   expert: { label: "Expert", color: "text-violet-400", bg: "bg-violet-500/20" },
 }
 
@@ -276,7 +270,7 @@ export default function MetricsPage() {
         <div className="pt-24 pb-16">
           <div className="container mx-auto max-w-5xl px-4">
             <div className="py-16 text-center">
-              <p className="mb-4 font-mono text-sm text-red-400">{error}</p>
+              <p className="text-destructive mb-4 font-mono text-sm">{error}</p>
               <Button
                 onClick={() => window.location.reload()}
                 variant="outline"
@@ -414,12 +408,12 @@ export default function MetricsPage() {
                         {formatMetricScore(metrics.trends.weeklyAverage)}
                       </span>
                       {metrics.trends.trend === "improving" && (
-                        <span className="flex items-center text-sm text-emerald-500">
+                        <span className="text-success flex items-center text-sm">
                           <ArrowUpRight className="h-4 w-4" />
                         </span>
                       )}
                       {metrics.trends.trend === "declining" && (
-                        <span className="flex items-center text-sm text-red-500">
+                        <span className="text-destructive flex items-center text-sm">
                           <ArrowDownRight className="h-4 w-4" />
                         </span>
                       )}
@@ -454,10 +448,10 @@ export default function MetricsPage() {
                     <span>Less</span>
                     <div className="flex gap-0.5">
                       <div className="bg-muted/50 h-2.5 w-2.5 rounded-sm" />
-                      <div className="h-2.5 w-2.5 rounded-sm bg-emerald-900/60" />
-                      <div className="h-2.5 w-2.5 rounded-sm bg-emerald-700/70" />
-                      <div className="h-2.5 w-2.5 rounded-sm bg-emerald-500/80" />
-                      <div className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />
+                      <div className="bg-success/60 h-2.5 w-2.5 rounded-sm" />
+                      <div className="bg-success/70 h-2.5 w-2.5 rounded-sm" />
+                      <div className="bg-success/80 h-2.5 w-2.5 rounded-sm" />
+                      <div className="bg-success h-2.5 w-2.5 rounded-sm" />
                     </div>
                     <span>More</span>
                   </div>
@@ -470,9 +464,9 @@ export default function MetricsPage() {
                   <div
                     className={`h-1.5 w-1.5 rounded-full ${
                       metrics.trends.trend === "improving"
-                        ? "bg-emerald-500"
+                        ? "bg-success"
                         : metrics.trends.trend === "declining"
-                          ? "bg-red-500"
+                          ? "bg-destructive"
                           : "bg-muted"
                     }`}
                   />
@@ -549,14 +543,14 @@ export default function MetricsPage() {
                       ].map(({ key, label, data, color }) => (
                         <div key={key} className="text-center">
                           <div
-                            className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-medium ${color === "emerald" ? "bg-emerald-500/10 text-emerald-500" : ""} ${color === "amber" ? "bg-amber-500/10 text-amber-500" : ""} ${color === "red" ? "bg-red-500/10 text-red-500" : ""} `}
+                            className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-medium ${color === "emerald" ? "bg-success/10 text-success" : ""} ${color === "amber" ? "bg-warning/10 text-warning" : ""} ${color === "red" ? "bg-destructive/10 text-destructive" : ""} `}
                           >
                             {label}
                           </div>
                           {data ? (
                             <>
                               <div
-                                className={`mb-1 text-3xl font-light ${color === "emerald" ? "text-emerald-400" : ""} ${color === "amber" ? "text-amber-400" : ""} ${color === "red" ? "text-red-400" : ""} `}
+                                className={`mb-1 text-3xl font-light ${color === "emerald" ? "text-success" : ""} ${color === "amber" ? "text-warning" : ""} ${color === "red" ? "text-destructive" : ""} `}
                               >
                                 {formatMetricScore(
                                   showOverallScore ? data.averageScore : data.averageTechnicalScore
@@ -602,7 +596,7 @@ export default function MetricsPage() {
                         >
                           <div className="flex items-center gap-4">
                             <div
-                              className={`flex h-10 w-10 items-center justify-center rounded-lg font-mono text-sm ${session.performanceScore >= 80 ? "bg-emerald-500/10 text-emerald-400" : ""} ${session.performanceScore >= 60 && session.performanceScore < 80 ? "bg-amber-500/10 text-amber-400" : ""} ${session.performanceScore < 60 ? "bg-red-500/10 text-red-400" : ""} `}
+                              className={`flex h-10 w-10 items-center justify-center rounded-lg font-mono text-sm ${session.performanceScore >= 80 ? "bg-success/10 text-success" : ""} ${session.performanceScore >= 60 && session.performanceScore < 80 ? "bg-warning/10 text-warning" : ""} ${session.performanceScore < 60 ? "bg-destructive/10 text-destructive" : ""} `}
                             >
                               {session.performanceScore}
                             </div>
@@ -612,7 +606,7 @@ export default function MetricsPage() {
                                   {(session.pattern || "unknown").replace(/-/g, " ")}
                                 </span>
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] tracking-wider uppercase ${session.difficulty === "easy" ? "text-emerald-500" : ""} ${session.difficulty === "medium" ? "text-amber-500" : ""} ${session.difficulty === "hard" ? "text-red-500" : ""} `}
+                                  className={`rounded px-1.5 py-0.5 text-[10px] tracking-wider uppercase ${session.difficulty === "easy" ? "text-success" : ""} ${session.difficulty === "medium" ? "text-warning" : ""} ${session.difficulty === "hard" ? "text-destructive" : ""} `}
                                 >
                                   {session.difficulty}
                                 </span>

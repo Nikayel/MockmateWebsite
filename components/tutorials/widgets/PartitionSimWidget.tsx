@@ -94,7 +94,7 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
         enabled && "hover:bg-muted/50 cursor-pointer",
         on &&
           (warn
-            ? "border-amber-500/60 bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300"
+            ? "border-warning/60 bg-warning/10 text-warning font-semibold"
             : "border-accent/60 bg-accent/10 text-accent-strong font-semibold")
       )}
     >
@@ -232,8 +232,8 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
               className={cn(
                 "rounded-md border px-3 py-2.5 text-sm",
                 outcome.dropped.length > 0
-                  ? "border-amber-500/40 bg-amber-500/10"
-                  : "border-emerald-500/40 bg-emerald-500/10"
+                  ? "border-warning/40 bg-warning/10"
+                  : "border-success/40 bg-success/10"
               )}
             >
               <p className="text-foreground/90">{outcome.narrative}</p>

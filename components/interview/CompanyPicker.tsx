@@ -292,7 +292,7 @@ export function CompanyPicker({
           </div>
 
           {showPickHint && !selected && (
-            <p className="text-right text-xs text-amber-500">
+            <p className="text-warning text-right text-xs">
               Pick a company or General Practice first.
             </p>
           )}

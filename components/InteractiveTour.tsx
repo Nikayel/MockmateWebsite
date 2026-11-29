@@ -314,7 +314,7 @@ function ReviewVisual() {
                     item.retention > 80
                       ? "bg-neural"
                       : item.retention > 60
-                        ? "bg-amber-500"
+                        ? "bg-warning"
                         : "bg-destructive"
                   }`}
                   initial={{ width: 0 }}

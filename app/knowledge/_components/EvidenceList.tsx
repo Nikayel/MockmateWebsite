@@ -76,7 +76,7 @@ export function EvidenceList({ loading, error, rows }: EvidenceListProps) {
   }
   if (error) {
     return (
-      <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-400">
+      <p role="alert" className="text-destructive mt-2 text-xs">
         {error}
       </p>
     )
@@ -229,9 +229,7 @@ export function EvidenceList({ loading, error, rows }: EvidenceListProps) {
                     ) : (
                       <span
                         className={
-                          row.retention_as_predicted === false
-                            ? "text-amber-700 dark:text-amber-400"
-                            : undefined
+                          row.retention_as_predicted === false ? "text-warning" : undefined
                         }
                       >
                         {row.actual_retention ? "recalled" : "forgot"}

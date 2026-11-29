@@ -356,7 +356,7 @@ export function SqlLessonPlayer({ lesson, level, nav, onSectionComplete }: SqlLe
                     )}
                     {sections.practice === "completed" && (
                       <div className="flex flex-col gap-3">
-                        <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                        <p className="border-success/40 bg-success/10 text-success rounded-lg border p-3 text-sm font-medium">
                           Lesson complete. Nice work. Revisit it in a few days to lock it in.
                         </p>
                         <div>

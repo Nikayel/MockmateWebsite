@@ -127,9 +127,9 @@ export default function SessionsPage() {
   }
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-emerald-400 bg-emerald-500/10"
-    if (score >= 60) return "text-amber-400 bg-amber-500/10"
-    return "text-red-400 bg-red-500/10"
+    if (score >= 80) return "text-success bg-success/10"
+    if (score >= 60) return "text-warning bg-warning/10"
+    return "text-destructive bg-destructive/10"
   }
 
   return (
@@ -226,7 +226,7 @@ export default function SessionsPage() {
                               : isPostInterviewDiscussion
                                 ? "bg-purple-500/10 text-purple-400"
                                 : isInProgress
-                                  ? "bg-amber-500/10 text-amber-400"
+                                  ? "bg-warning/10 text-warning"
                                   : "bg-muted text-muted-foreground"
                         }`}
                       >
@@ -256,7 +256,7 @@ export default function SessionsPage() {
                             </span>
                           )}
                           {isInProgress && !isPostInterviewDiscussion && (
-                            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
+                            <span className="bg-warning/10 text-warning rounded px-1.5 py-0.5 text-[10px]">
                               {isPausedAttempt(session) ? "Paused" : "In Progress"}
                             </span>
                           )}
@@ -266,11 +266,11 @@ export default function SessionsPage() {
                             </span>
                           )}
                           {isFeedbackFailed && !isInProgress && (
-                            <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-400">
+                            <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px]">
                               Feedback Failed
                             </span>
                           )}
-                          {hasFeedback && <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />}
+                          {hasFeedback && <CheckCircle className="text-success h-3.5 w-3.5" />}
                         </div>
                         <div className="text-muted-foreground flex items-center gap-3 text-xs">
                           <span className="flex items-center gap-1">
@@ -290,7 +290,7 @@ export default function SessionsPage() {
                               min
                             </span>
                           )}
-                          {session.type === "dsa" && <span className="text-emerald-500">Free</span>}
+                          {session.type === "dsa" && <span className="text-success">Free</span>}
                         </div>
                       </div>
 
@@ -351,7 +351,7 @@ export default function SessionsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive h-8 text-xs"
                             >
                               View Results
                               <ChevronRight className="ml-1 h-3 w-3" />

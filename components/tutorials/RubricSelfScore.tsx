@@ -47,9 +47,9 @@ const BAND_LABEL: Record<RubricBand, string> = {
 
 /** Selected-band styling. Weak is amber, not red: it is a starting point, not a failure. */
 const BAND_SELECTED: Record<RubricBand, string> = {
-  weak: "border-amber-500/60 bg-amber-500/10",
+  weak: "border-warning/60 bg-warning/10",
   adequate: "border-sky-500/60 bg-sky-500/10",
-  strong: "border-emerald-500/60 bg-emerald-500/10",
+  strong: "border-success/60 bg-success/10",
 }
 
 export function RubricSelfScore({ exerciseId, dimensions }: RubricSelfScoreProps) {

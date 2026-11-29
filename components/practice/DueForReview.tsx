@@ -70,7 +70,7 @@ export function DueForReview({
     return (
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-16 animate-pulse rounded-lg bg-foreground/5" />
+          <div key={i} className="bg-foreground/5 h-16 animate-pulse rounded-lg" />
         ))}
       </div>
     )
@@ -79,11 +79,11 @@ export function DueForReview({
   if (allDue.length === 0 && upcoming.length === 0) {
     return (
       <div className="py-12 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10">
-          <Check className="h-6 w-6 text-emerald-400" />
+        <div className="bg-success/10 mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
+          <Check className="text-success h-6 w-6" />
         </div>
-        <h3 className="mb-1 text-lg font-medium text-foreground">All caught up</h3>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="text-foreground mb-1 text-lg font-medium">All caught up</h3>
+        <p className="text-muted-foreground text-sm">
           No reviews due. Check back later or practice new problems.
         </p>
       </div>

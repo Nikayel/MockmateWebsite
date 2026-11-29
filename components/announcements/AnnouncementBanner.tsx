@@ -23,8 +23,8 @@ const priorityConfig = {
   },
   warning: {
     icon: AlertTriangle,
-    strip: "bg-amber-500",
-    chip: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    strip: "bg-warning",
+    chip: "bg-warning/10 text-warning",
   },
   critical: {
     icon: AlertCircle,

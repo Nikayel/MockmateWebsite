@@ -30,8 +30,8 @@ export default function Error({
   return (
     <div className="bg-background flex min-h-screen items-center justify-center p-4">
       <div className="bg-card border-border w-full max-w-md rounded-xl border p-8 text-center">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
-          <AlertCircle className="h-8 w-8 text-red-500" />
+        <div className="bg-destructive/10 mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full">
+          <AlertCircle className="text-destructive h-8 w-8" />
         </div>
 
         <h1 className="text-foreground mb-2 text-2xl font-bold">Something went wrong</h1>

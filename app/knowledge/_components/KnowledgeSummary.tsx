@@ -160,7 +160,7 @@ export function KnowledgeSummary({ model, now = Date.now() }: KnowledgeSummaryPr
                 </dt>
                 <dd
                   className={`mt-0.5 text-xl font-semibold tabular-nums ${
-                    atRisk.length > 0 ? "text-rose-700 dark:text-rose-400" : "text-foreground"
+                    atRisk.length > 0 ? "text-destructive" : "text-foreground"
                   }`}
                 >
                   {atRisk.length}

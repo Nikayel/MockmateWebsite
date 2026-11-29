@@ -188,7 +188,7 @@ export function AuthCallbackClient() {
       <div className="bg-background flex min-h-screen items-center justify-center">
         <Card className="bg-card/50 border-border max-w-md">
           <CardContent className="p-6 text-center">
-            <p className="mb-4 text-red-400">Authentication failed</p>
+            <p className="text-destructive mb-4">Authentication failed</p>
             <Button onClick={() => (window.location.href = "/login")}>Try Again</Button>
           </CardContent>
         </Card>
@@ -200,7 +200,7 @@ export function AuthCallbackClient() {
     <div className="bg-background flex min-h-screen items-center justify-center">
       <Card className="bg-card/50 border-border max-w-md">
         <CardHeader className="text-center">
-          <CheckCircle className="mx-auto mb-4 h-12 w-12 text-green-400" />
+          <CheckCircle className="text-success mx-auto mb-4 h-12 w-12" />
           <CardTitle className="text-foreground">Successfully Signed In!</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">

@@ -10,11 +10,11 @@ import type { GroupBySpec } from "@/lib/tutorials/diagrams/schema"
 
 /** A few distinguishable group tints (border + bg), color is never the ONLY signal — the group label carries it. */
 const GROUP_TINTS = [
-  "border-l-emerald-500 bg-emerald-500/5",
+  "border-l-success bg-success/5",
   "border-l-blue-500 bg-blue-500/5",
-  "border-l-amber-500 bg-amber-500/5",
+  "border-l-warning bg-warning/5",
   "border-l-violet-500 bg-violet-500/5",
-  "border-l-rose-500 bg-rose-500/5",
+  "border-l-destructive bg-destructive/5",
 ]
 
 const PHASES = ["Rows", "Grouped", "Aggregated"] as const

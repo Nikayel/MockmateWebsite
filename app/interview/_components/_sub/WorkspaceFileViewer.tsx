@@ -38,8 +38,8 @@ export function WorkspaceFileViewer({
       {selectedScenario &&
         selectedScenario.type === "add-functionality" &&
         workspaceContext.length === 0 && (
-          <div className="mb-2 rounded border border-amber-400/30 bg-amber-500/10 p-2">
-            <p className="text-xs text-amber-300">
+          <div className="border-warning/30 bg-warning/10 mb-2 rounded border p-2">
+            <p className="text-warning text-xs">
               This scenario uses a prepared codebase workspace. Reload the scenario if the files do
               not appear.
             </p>

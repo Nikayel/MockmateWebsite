@@ -306,9 +306,7 @@ function UpgradePageContent() {
                   Annually
                 </button>
                 {billingPeriod === "yearly" && (
-                  <span className="ml-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                    Save 25%
-                  </span>
+                  <span className="text-success ml-1 text-xs font-medium">Save 25%</span>
                 )}
               </div>
             </div>

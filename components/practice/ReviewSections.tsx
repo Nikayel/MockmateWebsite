@@ -192,7 +192,7 @@ export function ReviewSections({
 
       {/* Overdue warning */}
       {overdueCount > 0 && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-rose-500/10 bg-rose-500/5 px-3 py-2 text-sm text-rose-400">
+        <div className="border-destructive/10 bg-destructive/5 text-destructive mb-4 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
           <AlertTriangle className="h-4 w-4" />
           <span>{overdueCount} overdue - review soon to maintain retention</span>
         </div>
@@ -241,7 +241,7 @@ export function ReviewSections({
         title="Overdue"
         count={dueNow.length}
         icon={AlertTriangle}
-        iconColor="text-rose-400"
+        iconColor="text-destructive"
       >
         {dueNow.map((item) => (
           <ReviewCard
@@ -261,7 +261,7 @@ export function ReviewSections({
         title="Due Today"
         count={dueToday.length}
         icon={Clock}
-        iconColor="text-amber-400"
+        iconColor="text-warning"
       >
         {dueToday.map((item) => (
           <ReviewCard

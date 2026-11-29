@@ -44,14 +44,12 @@ export function PracticeMomentumCard({
           <div className="flex items-center gap-3">
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                practice.streakDays > 0 ? "bg-amber-500/15" : "bg-muted"
+                practice.streakDays > 0 ? "bg-warning/15" : "bg-muted"
               }`}
             >
               <Flame
                 className={`h-5 w-5 ${
-                  practice.streakDays > 0
-                    ? "text-amber-700 dark:text-amber-400"
-                    : "text-muted-foreground"
+                  practice.streakDays > 0 ? "text-warning" : "text-muted-foreground"
                 }`}
                 aria-hidden="true"
               />
@@ -80,10 +78,7 @@ export function PracticeMomentumCard({
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
               <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
                 {dailyDone ? (
-                  <CheckCircle2
-                    className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
-                    aria-hidden="true"
-                  />
+                  <CheckCircle2 className="text-success h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
                   <Target className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
@@ -104,10 +99,7 @@ export function PracticeMomentumCard({
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
               <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
                 {weeklyDone ? (
-                  <CheckCircle2
-                    className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
-                    aria-hidden="true"
-                  />
+                  <CheckCircle2 className="text-success h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
                   <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                 )}

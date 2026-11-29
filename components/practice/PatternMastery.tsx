@@ -25,10 +25,10 @@ interface PatternMasteryProps {
 }
 
 function getMasteryColor(percentage: number): string {
-  if (percentage >= 80) return "bg-emerald-400"
-  if (percentage >= 60) return "bg-amber-400"
+  if (percentage >= 80) return "bg-success"
+  if (percentage >= 60) return "bg-warning"
   if (percentage >= 40) return "bg-orange-400"
-  return "bg-rose-400"
+  return "bg-destructive"
 }
 
 function getMasteryLabel(pattern: PatternStats): string {
@@ -51,15 +51,15 @@ function PatternRow({ pattern }: { pattern: PatternStats }) {
     <div className="group py-3">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="font-medium text-foreground">{formatPatternLabel(pattern.pattern)}</span>
-          <span className="text-xs text-muted-foreground">{getMasteryLabel(pattern)}</span>
+          <span className="text-foreground font-medium">{formatPatternLabel(pattern.pattern)}</span>
+          <span className="text-muted-foreground text-xs">{getMasteryLabel(pattern)}</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">{pattern.mastery_percentage}%</span>
+          <span className="text-muted-foreground text-sm">{pattern.mastery_percentage}%</span>
           {pattern.weakest_problem_id && (
             <Link
               href={`/interview?scenario=${pattern.weakest_problem_id}`}
-              className="flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs opacity-0 transition-opacity group-hover:opacity-100"
             >
               Practice
               <ArrowRight className="h-3 w-3" />
@@ -67,7 +67,7 @@ function PatternRow({ pattern }: { pattern: PatternStats }) {
           )}
         </div>
       </div>
-      <div className="h-1 overflow-hidden rounded-full bg-muted">
+      <div className="bg-muted h-1 overflow-hidden rounded-full">
         <div
           className={`h-full rounded-full ${colorClass} transition-all duration-500`}
           style={{ width: `${pattern.mastery_percentage}%` }}
@@ -84,7 +84,7 @@ export function PatternMastery({ patterns, isLoading = false }: PatternMasteryPr
     return (
       <div className="space-y-4">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-12 animate-pulse rounded-lg bg-foreground/5" />
+          <div key={i} className="bg-foreground/5 h-12 animate-pulse rounded-lg" />
         ))}
       </div>
     )
@@ -114,19 +114,21 @@ export function PatternMastery({ patterns, isLoading = false }: PatternMasteryPr
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-medium text-foreground">Pattern Mastery</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h3 className="text-foreground text-lg font-medium">Pattern Mastery</h3>
+          <p className="text-muted-foreground mt-1 text-sm">
             {sortedPatterns.length > 0 && sortedPatterns[0].mastery_percentage < 50 && (
               <>
                 Focus on{" "}
-                <span className="text-foreground">{formatPatternLabel(sortedPatterns[0].pattern)}</span>
+                <span className="text-foreground">
+                  {formatPatternLabel(sortedPatterns[0].pattern)}
+                </span>
               </>
             )}
           </p>
         </div>
         <div className="text-right">
-          <div className="text-2xl font-bold text-foreground">{overallMastery}%</div>
-          <p className="text-xs text-muted-foreground">overall</p>
+          <div className="text-foreground text-2xl font-bold">{overallMastery}%</div>
+          <p className="text-muted-foreground text-xs">overall</p>
         </div>
       </div>
 
@@ -143,7 +145,7 @@ export function PatternMastery({ patterns, isLoading = false }: PatternMasteryPr
           <Button
             variant="ghost"
             onClick={() => setShowAll(!showAll)}
-            className="h-auto p-0 text-muted-foreground hover:text-muted-foreground"
+            className="text-muted-foreground hover:text-muted-foreground h-auto p-0"
           >
             {showAll ? "Show less" : `Show all ${patterns.length} patterns`}
             <ChevronRight

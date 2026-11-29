@@ -112,8 +112,7 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
                 onClick={() => flipToggle(toggle.id)}
                 className={cn(
                   "border-border/70 text-muted-foreground hover:bg-muted/50 cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
-                  on.has(toggle.id) &&
-                    "border-amber-500/60 bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300"
+                  on.has(toggle.id) && "border-warning/60 bg-warning/10 text-warning font-semibold"
                 )}
               >
                 {toggle.label}: {on.has(toggle.id) ? "on" : "off"}

@@ -196,7 +196,7 @@ function WatermarkSimBody({ spec }: { spec: WatermarkSimSpec }) {
                   <span
                     className={cn(
                       "font-mono font-semibold tabular-nums",
-                      result.totalSideOutputs > 0 && "text-amber-700 dark:text-amber-300"
+                      result.totalSideOutputs > 0 && "text-warning"
                     )}
                   >
                     {result.totalSideOutputs}
@@ -209,7 +209,7 @@ function WatermarkSimBody({ spec }: { spec: WatermarkSimSpec }) {
                 </p>
               </>
             ) : (
-              <p className="font-semibold text-amber-700 dark:text-amber-300">
+              <p className="text-warning font-semibold">
                 {result.totalMisbucketed} events counted in the WRONG window, with no error raised.
                 This is what processing-time analytics silently does to late data.
               </p>

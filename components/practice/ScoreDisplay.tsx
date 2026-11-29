@@ -78,7 +78,7 @@ export function ScoreDisplay({
             score: scores.problemSolving,
             weight: `${SCORING.SYSTEM_DESIGN_WEIGHTS.PROBLEM_SOLVING * 100}%`,
             icon: Layers,
-            colorClass: "text-emerald-400",
+            colorClass: "text-success",
           },
           {
             name: "Scalability",
@@ -92,7 +92,7 @@ export function ScoreDisplay({
             score: scores.communication,
             weight: `${SCORING.SYSTEM_DESIGN_WEIGHTS.COMMUNICATION * 100}%`,
             icon: MessageSquare,
-            colorClass: "text-amber-400",
+            colorClass: "text-warning",
           },
         ]
       : problemType === "bugfix"
@@ -111,7 +111,7 @@ export function ScoreDisplay({
               score: scores.problemSolving,
               weight: `${bugfixCategoryOverallWeight("problemSolving")}%`,
               icon: Bug,
-              colorClass: "text-emerald-400",
+              colorClass: "text-success",
             },
             {
               category: "codeQuality" as const,
@@ -127,7 +127,7 @@ export function ScoreDisplay({
               score: scores.communication,
               weight: `${bugfixCategoryOverallWeight("communication")}%`,
               icon: MessageSquare,
-              colorClass: "text-amber-400",
+              colorClass: "text-warning",
             },
           ]
         : [
@@ -143,7 +143,7 @@ export function ScoreDisplay({
               score: scores.problemSolving,
               weight: `${SCORING.PERFORMANCE_WEIGHTS.PROBLEM_SOLVING * 100}%`,
               icon: Zap,
-              colorClass: "text-emerald-400",
+              colorClass: "text-success",
             },
             {
               name: "Code Quality",
@@ -157,7 +157,7 @@ export function ScoreDisplay({
               score: scores.communication,
               weight: `${SCORING.PERFORMANCE_WEIGHTS.COMMUNICATION * 100}%`,
               icon: MessageSquare,
-              colorClass: "text-amber-400",
+              colorClass: "text-warning",
             },
           ]
 

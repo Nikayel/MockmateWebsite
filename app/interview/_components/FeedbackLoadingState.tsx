@@ -132,7 +132,7 @@ export function FeedbackLoadingState({
               >
                 <div className="flex h-6 w-6 items-center justify-center">
                   {isComplete ? (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                    <CheckCircle2 className="text-success h-5 w-5" />
                   ) : isCurrent ? (
                     <div className="h-2.5 w-2.5 rounded-full bg-[#8ab4f0]" />
                   ) : (

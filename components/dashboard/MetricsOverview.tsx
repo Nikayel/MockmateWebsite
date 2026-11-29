@@ -190,9 +190,9 @@ export function MetricsOverview({
         : Minus
   const trendColor =
     metrics.trend === "improving"
-      ? "text-green-400"
+      ? "text-success"
       : metrics.trend === "declining"
-        ? "text-red-400"
+        ? "text-destructive"
         : "text-muted-foreground"
 
   return (
@@ -304,15 +304,15 @@ export function MetricsOverview({
               <Dialog open={masteredDialogOpen} onOpenChange={setMasteredDialogOpen}>
                 <DialogTrigger asChild>
                   <button
-                    className="rounded bg-emerald-500/10 p-2 transition-colors hover:bg-emerald-500/20"
+                    className="bg-success/10 hover:bg-success/20 rounded p-2 transition-colors"
                     onClick={() => {
                       setMasteredDialogOpen(true)
                       loadMasteredProblems()
                     }}
                   >
                     <div className="flex items-center justify-center gap-1">
-                      <CheckCircle className="h-3 w-3 text-emerald-400" />
-                      <span className="text-sm font-bold text-emerald-400">
+                      <CheckCircle className="text-success h-3 w-3" />
+                      <span className="text-success text-sm font-bold">
                         {metrics.mastery.mastered}
                       </span>
                     </div>
@@ -325,7 +325,7 @@ export function MetricsOverview({
                 <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-md">
                   <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                      <Trophy className="h-5 w-5 text-emerald-400" />
+                      <Trophy className="text-success h-5 w-5" />
                       Mastered Problems ({masteredProblems.length})
                     </DialogTitle>
                   </DialogHeader>
@@ -341,7 +341,7 @@ export function MetricsOverview({
                         <Link
                           key={problem.problemId}
                           href={`/interview?scenario=${problem.scenarioId}`}
-                          className="border-border bg-card/50 hover:bg-muted/50 flex items-center justify-between rounded-lg border p-3 transition-colors hover:border-emerald-500/30"
+                          className="border-border bg-card/50 hover:bg-muted/50 hover:border-success/30 flex items-center justify-between rounded-lg border p-3 transition-colors"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="text-foreground truncate font-medium">
@@ -355,10 +355,10 @@ export function MetricsOverview({
                               <span
                                 className={
                                   problem.difficulty === "easy"
-                                    ? "text-emerald-400"
+                                    ? "text-success"
                                     : problem.difficulty === "medium"
-                                      ? "text-amber-400"
-                                      : "text-red-400"
+                                      ? "text-warning"
+                                      : "text-destructive"
                                 }
                               >
                                 {problem.difficulty}
@@ -372,10 +372,10 @@ export function MetricsOverview({
                   </div>
                 </DialogContent>
               </Dialog>
-              <div className="rounded bg-amber-500/10 p-2">
+              <div className="bg-warning/10 rounded p-2">
                 <div className="flex items-center justify-center gap-1">
-                  <RefreshCw className="h-3 w-3 text-amber-400" />
-                  <span className="text-sm font-bold text-amber-400">
+                  <RefreshCw className="text-warning h-3 w-3" />
+                  <span className="text-warning text-sm font-bold">
                     {metrics.mastery.reviewing}
                   </span>
                 </div>
@@ -468,17 +468,17 @@ export function MetricsOverview({
 
         {/* Pattern Highlights - score changes based on toggle */}
         {topPattern && (
-          <div className="flex items-center justify-between rounded-lg border border-green-500/20 bg-green-500/10 p-2">
+          <div className="border-success/20 bg-success/10 flex items-center justify-between rounded-lg border p-2">
             <div className="flex items-center gap-2">
-              <Brain className="h-4 w-4 text-green-400" />
+              <Brain className="text-success h-4 w-4" />
               <div>
-                <div className="text-xs font-medium text-green-400">Strongest</div>
+                <div className="text-success text-xs font-medium">Strongest</div>
                 <div className="text-foreground text-sm">{topPattern.name}</div>
               </div>
             </div>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge className="cursor-default border-green-500/30 bg-green-500/20 text-xs text-green-400">
+                <Badge className="border-success/30 bg-success/20 text-success cursor-default text-xs">
                   {showOverallScore ? topPattern.score : topPattern.technicalScore}%
                 </Badge>
               </TooltipTrigger>

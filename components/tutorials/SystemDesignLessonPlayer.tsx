@@ -396,9 +396,7 @@ export function SystemDesignLessonPlayer({
                             Optional
                           </span>
                           {practiceAnswered && (
-                            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                              Answered
-                            </span>
+                            <span className="text-success text-[11px] font-medium">Answered</span>
                           )}
                         </div>
                         <p className="text-foreground text-sm font-semibold">Push harder</p>
@@ -419,7 +417,7 @@ export function SystemDesignLessonPlayer({
 
                     {designPhase === "apply" && lessonComplete && (
                       <div className="flex flex-col gap-3">
-                        <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                        <p className="border-success/40 bg-success/10 text-success rounded-lg border p-3 text-sm font-medium">
                           Lesson complete. Nice work. Revisit it in a few days to lock it in.
                         </p>
                         <div>

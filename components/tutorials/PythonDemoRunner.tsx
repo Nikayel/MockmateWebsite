@@ -134,7 +134,7 @@ export function PythonDemoRunner({
           aria-live="polite"
           className={
             failed
-              ? "rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2"
+              ? "border-warning/40 bg-warning/10 rounded-md border px-3 py-2"
               : "border-border bg-muted/30 rounded-md border px-3 py-2"
           }
         >

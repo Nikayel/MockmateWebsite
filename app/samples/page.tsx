@@ -81,10 +81,10 @@ export default function SamplesPage() {
                       <Badge
                         className={`${
                           session.difficulty === "Easy"
-                            ? "text-neural border-green-500/30 bg-green-500/20"
+                            ? "text-neural border-success/30 bg-success/20"
                             : session.difficulty === "Medium"
-                              ? "border-yellow-500/30 bg-yellow-500/20 text-amber-700 dark:text-yellow-400"
-                              : "border-red-500/30 bg-red-500/20 text-red-600 dark:text-red-400"
+                              ? "border-warning/30 bg-warning/20 text-warning"
+                              : "border-destructive/30 bg-destructive/20 text-destructive"
                         }`}
                       >
                         {session.difficulty}
@@ -94,8 +94,8 @@ export default function SamplesPage() {
                           session.status === "excellent"
                             ? "text-neural"
                             : session.status === "good"
-                              ? "text-amber-700 dark:text-yellow-400"
-                              : "text-red-600 dark:text-red-400"
+                              ? "text-warning"
+                              : "text-destructive"
                         }`}
                       >
                         {session.grade}

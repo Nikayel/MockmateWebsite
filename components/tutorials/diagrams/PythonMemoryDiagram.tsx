@@ -17,12 +17,12 @@ import type { PythonMemorySpec } from "@/lib/tutorials/diagrams/schema"
  */
 const OBJ_COLORS = [
   {
-    dot: "bg-emerald-500",
-    ring: "ring-emerald-500/50",
-    text: "text-emerald-800 dark:text-emerald-300",
+    dot: "bg-success",
+    ring: "ring-success/50",
+    text: "text-success",
   },
   { dot: "bg-blue-500", ring: "ring-blue-500/50", text: "text-blue-800 dark:text-blue-300" },
-  { dot: "bg-amber-500", ring: "ring-amber-500/50", text: "text-amber-800 dark:text-amber-300" },
+  { dot: "bg-warning", ring: "ring-warning/50", text: "text-warning" },
   {
     dot: "bg-violet-500",
     ring: "ring-violet-500/50",

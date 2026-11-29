@@ -99,11 +99,11 @@ export function PatternCoverage({ roadmap, companyTopPatterns = [] }: PatternCov
                 className={cn(
                   "h-4 w-1.5 rounded-full",
                   cat.avgProgress === 100
-                    ? "bg-green-500"
+                    ? "bg-success"
                     : cat.avgProgress >= 50
                       ? "bg-primary"
                       : cat.avgProgress > 0
-                        ? "bg-yellow-500"
+                        ? "bg-warning"
                         : "bg-muted"
                 )}
                 title={`${cat.category}: ${cat.avgProgress}%`}
@@ -151,7 +151,7 @@ export function PatternCoverage({ roadmap, companyTopPatterns = [] }: PatternCov
                         <div
                           className={cn(
                             "h-full rounded-full transition-all",
-                            cat.avgProgress === 100 ? "bg-green-500" : "bg-primary"
+                            cat.avgProgress === 100 ? "bg-success" : "bg-primary"
                           )}
                           style={{ width: `${cat.avgProgress}%` }}
                         />
@@ -256,7 +256,7 @@ function PatternChip({
       className={cn(
         "relative flex items-center gap-1.5 rounded-md border px-2 py-1.5 transition-colors",
         isComplete
-          ? "border-green-500/30 bg-green-500/10"
+          ? "border-success/30 bg-success/10"
           : "bg-muted/30 border-border/50 hover:bg-muted/50",
         compact && "py-1"
       )}
@@ -264,7 +264,7 @@ function PatternChip({
       {/* Status indicator */}
       <div className="shrink-0">
         {isComplete ? (
-          <CheckCircle2 className="h-3 w-3 text-green-500" />
+          <CheckCircle2 className="text-success h-3 w-3" />
         ) : (
           <div className="relative h-3 w-3">
             <Circle className="text-muted-foreground/50 h-3 w-3" />
@@ -288,7 +288,7 @@ function PatternChip({
 
       {/* Content */}
       <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
-        <span className={cn("truncate text-[10px] font-medium", isComplete && "text-green-600")}>
+        <span className={cn("truncate text-[10px] font-medium", isComplete && "text-success")}>
           {displayName}
         </span>
         <div className="flex shrink-0 items-center gap-1">

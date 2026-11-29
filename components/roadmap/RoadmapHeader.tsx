@@ -44,10 +44,7 @@ export function RoadmapHeader({ roadmap }: RoadmapHeaderProps) {
             })}
             <ChevronRight className="text-muted-foreground/50 h-2.5 w-2.5" />
             <span
-              className={cn(
-                "font-medium",
-                daysRemaining <= 7 ? "text-yellow-600" : "text-foreground"
-              )}
+              className={cn("font-medium", daysRemaining <= 7 ? "text-warning" : "text-foreground")}
             >
               {daysRemaining}d left
             </span>
@@ -91,11 +88,11 @@ export function RoadmapHeader({ roadmap }: RoadmapHeaderProps) {
                 transition={{ duration: 0.8, ease: "easeOut" }}
                 className={cn(
                   progress >= 75
-                    ? "text-green-500"
+                    ? "text-success"
                     : progress >= 50
                       ? "text-primary"
                       : progress >= 25
-                        ? "text-yellow-500"
+                        ? "text-warning"
                         : "text-orange-500"
                 )}
               />
@@ -113,7 +110,7 @@ export function RoadmapHeader({ roadmap }: RoadmapHeaderProps) {
 function StatusBadge({ isOnTrack, daysAhead }: { isOnTrack: boolean; daysAhead: number }) {
   if (daysAhead > 2) {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+      <span className="bg-success/10 text-success inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium">
         <TrendingUp className="h-2.5 w-2.5" />+{daysAhead}d
       </span>
     )
@@ -121,7 +118,7 @@ function StatusBadge({ isOnTrack, daysAhead }: { isOnTrack: boolean; daysAhead: 
 
   if (daysAhead < -2) {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+      <span className="bg-destructive/10 text-destructive inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium">
         <TrendingDown className="h-2.5 w-2.5" />
         {daysAhead}d
       </span>

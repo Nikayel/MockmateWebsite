@@ -125,8 +125,7 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
               className={cn(
                 "border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-medium",
                 phase === "explore" && "hover:bg-muted/50 cursor-pointer",
-                burstOn &&
-                  "border-amber-500/60 bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-300"
+                burstOn && "border-warning/60 bg-warning/10 text-warning font-semibold"
               )}
             >
               {burstOn ? "on" : "off"}
@@ -165,8 +164,8 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
                 className={cn(
                   "rounded-md border px-3 py-2.5 text-sm",
                   outcome.visible
-                    ? "border-emerald-500/40 bg-emerald-500/10"
-                    : "border-amber-500/40 bg-amber-500/10"
+                    ? "border-success/40 bg-success/10"
+                    : "border-warning/40 bg-warning/10"
                 )}
               >
                 <p className="text-foreground/90">

@@ -314,7 +314,7 @@ export class CodeMirrorErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         this.props.fallback || (
-          <div className="flex h-full items-center justify-center bg-gray-900 text-red-400">
+          <div className="text-destructive flex h-full items-center justify-center bg-gray-900">
             Editor failed to load
           </div>
         )

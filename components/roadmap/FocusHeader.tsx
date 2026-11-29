@@ -63,8 +63,8 @@ export function FocusHeader({
       className={cn(
         "p-4 md:p-5",
         isToday && "bg-accent/5 border-accent/10 border-b",
-        isPast && !allComplete && "border-b border-amber-500/10 bg-amber-500/5",
-        allComplete && "border-b border-green-500/10 bg-green-500/5"
+        isPast && !allComplete && "border-warning/10 bg-warning/5 border-b",
+        allComplete && "border-success/10 bg-success/5 border-b"
       )}
     >
       <div className="flex items-start justify-between gap-4">
@@ -77,7 +77,7 @@ export function FocusHeader({
             )}
             <h2 className="text-lg font-bold">{dateLabel}</h2>
             {isPast && !allComplete && (
-              <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
+              <span className="bg-warning/10 text-warning rounded-full px-2 py-0.5 text-xs font-medium">
                 Catch up
               </span>
             )}
@@ -87,7 +87,7 @@ export function FocusHeader({
               </span>
             )}
             {allComplete && (
-              <span className="flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+              <span className="bg-success/10 text-success flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
                 <Trophy className="h-3 w-3" />
                 Complete
               </span>
@@ -128,7 +128,7 @@ export function FocusHeader({
               initial={{ strokeDasharray: "0 88" }}
               animate={{ strokeDasharray: `${(progressPercent / 100) * 88} 88` }}
               transition={{ duration: 0.5, ease: "easeOut" }}
-              className={cn(allComplete ? "text-green-500" : "text-primary")}
+              className={cn(allComplete ? "text-success" : "text-primary")}
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -152,7 +152,7 @@ export function FocusHeader({
           <span>{pendingCount} remaining</span>
         </div>
         {skippedCount > 0 && (
-          <div className="flex items-center gap-1.5 text-yellow-600">
+          <div className="text-warning flex items-center gap-1.5">
             <SkipForward className="h-3.5 w-3.5" />
             <span>{skippedCount} skipped</span>
           </div>

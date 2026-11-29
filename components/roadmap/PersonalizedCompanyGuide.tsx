@@ -148,17 +148,17 @@ function TimeStrategyBanner({
   // - Moderate uses calm blue (steady progress)
   // - Relaxed uses green (on track/positive)
   const urgencyColors = {
-    critical: "from-amber-500/20 to-orange-500/20 border-amber-500/40",
+    critical: "from-amber-500/20 to-orange-500/20 border-warning/40",
     high: "from-orange-400/20 to-amber-400/20 border-orange-400/40",
     moderate: "from-sky-500/20 to-blue-500/20 border-sky-500/30",
-    relaxed: "from-emerald-500/20 to-teal-500/20 border-emerald-500/30",
+    relaxed: "from-emerald-500/20 to-teal-500/20 border-success/30",
   }
 
   const urgencyIcons = {
-    critical: <Flame className="h-5 w-5 text-amber-600 dark:text-amber-400" />,
+    critical: <Flame className="text-warning h-5 w-5" />,
     high: <AlertTriangle className="h-5 w-5 text-orange-500 dark:text-orange-400" />,
     moderate: <Clock className="h-5 w-5 text-sky-600 dark:text-sky-400" />,
-    relaxed: <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />,
+    relaxed: <CheckCircle className="text-success h-5 w-5" />,
   }
 
   const phaseDescriptions = {
@@ -188,14 +188,12 @@ function TimeStrategyBanner({
           <span
             className={cn(
               "rounded-full px-2 py-1 text-xs font-medium",
-              strategy.urgencyLevel === "critical" &&
-                "bg-amber-500/20 text-amber-700 dark:text-amber-300",
+              strategy.urgencyLevel === "critical" && "bg-warning/20 text-warning",
               strategy.urgencyLevel === "high" &&
                 "bg-orange-400/20 text-orange-700 dark:text-orange-300",
               strategy.urgencyLevel === "moderate" &&
                 "bg-sky-500/20 text-sky-700 dark:text-sky-300",
-              strategy.urgencyLevel === "relaxed" &&
-                "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+              strategy.urgencyLevel === "relaxed" && "bg-success/20 text-success"
             )}
           >
             {strategy.urgencyLevel.toUpperCase()}
@@ -206,7 +204,7 @@ function TimeStrategyBanner({
       {strategy.warningMessage && (
         <div className="bg-background/50 border-border/50 mt-3 rounded-lg border p-2">
           <p className="text-foreground flex items-start gap-2 text-xs">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <AlertCircle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
             {strategy.warningMessage}
           </p>
         </div>
@@ -239,7 +237,7 @@ function AdaptiveRecommendationsCard({
 }) {
   // Action-based colors with better contrast and distinct hues
   const typeConfig = {
-    "speed-up": { icon: Zap, color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500/10" },
+    "speed-up": { icon: Zap, color: "text-warning", bg: "bg-warning/10" },
     "slow-down": { icon: Clock, color: "text-sky-600 dark:text-sky-400", bg: "bg-sky-500/10" },
     pivot: {
       icon: TrendingUp,
@@ -248,8 +246,8 @@ function AdaptiveRecommendationsCard({
     },
     maintain: {
       icon: CheckCircle,
-      color: "text-emerald-600 dark:text-emerald-400",
-      bg: "bg-emerald-500/10",
+      color: "text-success",
+      bg: "bg-success/10",
     },
     review: {
       icon: BookOpen,
@@ -266,7 +264,7 @@ function AdaptiveRecommendationsCard({
     <CollapsibleCard
       title="Action Required"
       icon={AlertTriangle}
-      iconColor="text-amber-500"
+      iconColor="text-warning"
       badge={
         criticalRecommendations.length > 0
           ? `${criticalRecommendations.length} critical`
@@ -333,9 +331,9 @@ function WhyTheseQuestionsCard({
         {/* Stats Overview */}
         <div className="grid grid-cols-4 gap-2">
           <StatBox label="Total" value={rationale.totalQuestions} />
-          <StatBox label="Easy" value={rationale.byDifficulty.easy} color="text-green-500" />
-          <StatBox label="Medium" value={rationale.byDifficulty.medium} color="text-yellow-500" />
-          <StatBox label="Hard" value={rationale.byDifficulty.hard} color="text-red-500" />
+          <StatBox label="Easy" value={rationale.byDifficulty.easy} color="text-success" />
+          <StatBox label="Medium" value={rationale.byDifficulty.medium} color="text-warning" />
+          <StatBox label="Hard" value={rationale.byDifficulty.hard} color="text-destructive" />
         </div>
 
         {/* Priority Breakdown */}
@@ -378,7 +376,7 @@ function WhyTheseQuestionsCard({
           <ul className="space-y-1.5">
             {rationale.topReasons.map((reason, i) => (
               <li key={i} className="text-foreground flex items-start gap-2 text-xs">
-                <CheckCircle className="mt-0.5 h-3 w-3 shrink-0 text-green-500" />
+                <CheckCircle className="text-success mt-0.5 h-3 w-3 shrink-0" />
                 {reason}
               </li>
             ))}
@@ -464,11 +462,11 @@ function PatternRow({
   const levelBadges = {
     unknown: {
       text: "New",
-      color: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400",
+      color: "bg-destructive/10 text-destructive",
     },
     seen: {
       text: "Seen",
-      color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+      color: "bg-warning/10 text-warning",
     },
     practiced: {
       text: "Practiced",
@@ -532,7 +530,7 @@ function PatternRow({
               <ul className="space-y-0.5">
                 {pattern.tips.slice(0, 3).map((tip, i) => (
                   <li key={i} className="text-muted-foreground flex items-start gap-1 text-[10px]">
-                    <Lightbulb className="mt-0.5 h-2.5 w-2.5 shrink-0 text-yellow-500" />
+                    <Lightbulb className="text-warning mt-0.5 h-2.5 w-2.5 shrink-0" />
                     {tip}
                   </li>
                 ))}
@@ -574,7 +572,7 @@ function PersonalizedTipsCard({
   // Category colors use distinct semantic hues with good dark mode contrast
   const categoryColors = {
     preparation: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
-    "during-interview": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+    "during-interview": "bg-success/15 text-success",
     technical: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
     behavioral: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
     mindset: "bg-teal-500/15 text-teal-600 dark:text-teal-400",
@@ -584,7 +582,7 @@ function PersonalizedTipsCard({
     <CollapsibleCard
       title={`Your ${companyName} Tips`}
       icon={Lightbulb}
-      iconColor="text-yellow-500"
+      iconColor="text-warning"
       badge={`${tips.length} personalized`}
       expanded={expanded}
       onToggle={onToggle}
@@ -639,14 +637,14 @@ function CompanyInsightsCard({
 
         {/* Success Factors */}
         <div>
-          <h4 className="mb-2 flex items-center gap-1 text-xs font-medium text-green-600 dark:text-green-400">
+          <h4 className="text-success mb-2 flex items-center gap-1 text-xs font-medium">
             <CheckCircle className="h-3 w-3" />
             Success Factors
           </h4>
           <ul className="space-y-1">
             {insights.successFactors.map((factor, i) => (
               <li key={i} className="text-muted-foreground flex items-start gap-2 text-xs">
-                <span className="text-green-500">+</span>
+                <span className="text-success">+</span>
                 {factor}
               </li>
             ))}
@@ -655,14 +653,14 @@ function CompanyInsightsCard({
 
         {/* Common Mistakes */}
         <div>
-          <h4 className="mb-2 flex items-center gap-1 text-xs font-medium text-red-600 dark:text-red-400">
+          <h4 className="text-destructive mb-2 flex items-center gap-1 text-xs font-medium">
             <AlertCircle className="h-3 w-3" />
             Common Mistakes
           </h4>
           <ul className="space-y-1">
             {insights.commonMistakes.map((mistake, i) => (
               <li key={i} className="text-muted-foreground flex items-start gap-2 text-xs">
-                <span className="text-red-500">-</span>
+                <span className="text-destructive">-</span>
                 {mistake}
               </li>
             ))}
@@ -671,15 +669,15 @@ function CompanyInsightsCard({
 
         {/* Hidden Expectations */}
         {insights.hiddenExpectations.length > 0 && (
-          <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2">
-            <h4 className="mb-1.5 flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+          <div className="border-warning/20 bg-warning/10 rounded-lg border p-2">
+            <h4 className="text-warning mb-1.5 flex items-center gap-1 text-xs font-medium">
               <Star className="h-3 w-3" />
               Hidden Expectations
             </h4>
             <ul className="space-y-1">
               {insights.hiddenExpectations.map((expectation, i) => (
                 <li key={i} className="text-foreground flex items-start gap-2 text-[11px]">
-                  <span className="text-amber-500">!</span>
+                  <span className="text-warning">!</span>
                   {expectation}
                 </li>
               ))}

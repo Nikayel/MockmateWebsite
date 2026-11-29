@@ -437,7 +437,7 @@ export default function PracticePage() {
           </div>
 
           {error && (
-            <div className="mb-6 rounded-lg border border-rose-500/10 bg-rose-500/5 p-4 text-sm text-rose-400">
+            <div className="border-destructive/10 bg-destructive/5 text-destructive mb-6 rounded-lg border p-4 text-sm">
               {error}
             </div>
           )}
@@ -540,7 +540,7 @@ export default function PracticePage() {
                 <div className="text-muted-foreground text-sm">Problems</div>
               </div>
               <div className="py-4 text-center">
-                <div className="text-2xl font-bold text-emerald-400">
+                <div className="text-success text-2xl font-bold">
                   {stats.overall.problems_mastered}
                 </div>
                 <div className="text-muted-foreground text-sm">Mastered</div>

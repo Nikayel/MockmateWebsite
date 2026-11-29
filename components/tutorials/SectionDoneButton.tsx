@@ -24,7 +24,7 @@ export function SectionDoneButton({
   if (completed) {
     return (
       <span
-        className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-300"
+        className="border-success/40 bg-success/10 text-success inline-flex w-fit items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium"
         role="status"
       >
         <CheckCircle2 className="h-4 w-4" />

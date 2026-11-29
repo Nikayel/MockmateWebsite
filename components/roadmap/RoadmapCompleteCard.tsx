@@ -144,7 +144,7 @@ export function RoadmapCompleteCard({
           ? "Research shows rest beats cramming - trust your prep"
           : "Science-backed strategies for optimal retention",
       icon: Brain,
-      color: "text-green-500 bg-green-500/10",
+      color: "text-success bg-success/10",
       priority: daysUntilInterview <= 3 ? "high" : "medium",
       tips: reviewStrategies,
     })
@@ -162,8 +162,8 @@ export function RoadmapCompleteCard({
     >
       {/* Celebration Header */}
       <div className="relative overflow-hidden bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-teal-500/10 p-6">
-        <div className="absolute -top-10 -right-10 h-32 w-32 rounded-full bg-green-500/10" />
-        <div className="absolute -bottom-5 -left-5 h-20 w-20 rounded-full bg-emerald-500/10" />
+        <div className="bg-success/10 absolute -top-10 -right-10 h-32 w-32 rounded-full" />
+        <div className="bg-success/10 absolute -bottom-5 -left-5 h-20 w-20 rounded-full" />
 
         <div className="relative flex items-start gap-4">
           <motion.div
@@ -178,7 +178,7 @@ export function RoadmapCompleteCard({
           <div className="flex-1">
             <h2 className="text-foreground text-xl font-bold">
               Roadmap Complete!
-              <PartyPopper className="ml-2 inline h-5 w-5 text-yellow-500" />
+              <PartyPopper className="text-warning ml-2 inline h-5 w-5" />
             </h2>
             <p className="text-muted-foreground mt-1 text-sm">
               Amazing work! You've completed all {questionsCompleted} questions for your{" "}
@@ -190,7 +190,7 @@ export function RoadmapCompleteCard({
         {/* Stats Row */}
         <div className="relative mt-4 grid grid-cols-3 gap-3">
           <StatBadge
-            icon={<CheckCircle2 className="h-4 w-4 text-green-500" />}
+            icon={<CheckCircle2 className="text-success h-4 w-4" />}
             value={questionsCompleted}
             label="Questions"
           />
@@ -210,7 +210,7 @@ export function RoadmapCompleteCard({
         {daysUntilInterview > 0 && (
           <div className="border-border/50 bg-background/50 mt-4 rounded-lg border p-3">
             <p className="text-foreground text-center text-sm font-medium">
-              <Sparkles className="mr-1 inline h-4 w-4 text-yellow-500" />
+              <Sparkles className="text-warning mr-1 inline h-4 w-4" />
               {daysUntilInterview} days until your interview - here's how to use them wisely
             </p>
           </div>
@@ -305,7 +305,7 @@ function RecommendationCard({
             <div className="flex items-center gap-2">
               <span className="text-foreground text-sm font-medium">{recommendation.title}</span>
               {recommendation.priority === "high" && (
-                <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px] font-medium">
                   Priority
                 </span>
               )}
@@ -330,7 +330,7 @@ function RecommendationCard({
             <ul className="space-y-1.5">
               {visibleTips.map((tip, i) => (
                 <li key={i} className="text-muted-foreground flex items-start gap-2 text-xs">
-                  <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-green-500" />
+                  <CheckCircle2 className="text-success mt-0.5 h-3 w-3 shrink-0" />
                   {tip}
                 </li>
               ))}

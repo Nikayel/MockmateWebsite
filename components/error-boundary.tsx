@@ -44,7 +44,7 @@ export class ErrorBoundary extends React.Component<
       return (
         <div className="flex min-h-screen items-center justify-center bg-black p-4">
           <div className="w-full max-w-md rounded-lg border border-gray-700 bg-gray-900 p-6 text-center">
-            <AlertCircle className="mx-auto mb-4 h-12 w-12 text-red-500" />
+            <AlertCircle className="text-destructive mx-auto mb-4 h-12 w-12" />
             <h1 className="mb-2 text-2xl font-bold text-white">Something went wrong</h1>
             <p className="mb-6 text-gray-300">
               An unexpected error occurred. Please try refreshing the page.

@@ -329,8 +329,8 @@ export default function DashboardPage() {
         <Header />
         <section className="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-xl items-center px-4 py-12">
           <div className="border-border/50 bg-card/50 w-full rounded-2xl border p-6 text-center shadow-sm sm:p-8">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10">
-              <AlertCircle className="h-6 w-6 text-amber-400" aria-hidden="true" />
+            <div className="bg-warning/10 mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl">
+              <AlertCircle className="text-warning h-6 w-6" aria-hidden="true" />
             </div>
             <h1 className="text-foreground text-lg font-semibold">
               Your dashboard is still loading
@@ -370,9 +370,9 @@ export default function DashboardPage() {
     user?.user_metadata?.full_name?.split(" ")[0] || firebaseUser?.displayName?.split(" ")[0]
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-emerald-700 dark:text-emerald-400"
-    if (score >= 60) return "text-amber-700 dark:text-amber-400"
-    return "text-red-700 dark:text-red-400"
+    if (score >= 80) return "text-success"
+    if (score >= 60) return "text-warning"
+    return "text-destructive"
   }
 
   const effectiveWeeklyGoal = Math.max(1, profile?.weekly_goal || practice?.weeklyGoal || 3)
@@ -488,11 +488,11 @@ export default function DashboardPage() {
               </div>
               <div className="mb-2 flex items-center gap-2">
                 <span
-                  className={`text-lg font-medium ${isPro ? "text-amber-400" : "text-muted-foreground"}`}
+                  className={`text-lg font-medium ${isPro ? "text-warning" : "text-muted-foreground"}`}
                 >
                   {planLabel}
                 </span>
-                {isPro && <Crown className="h-4 w-4 text-amber-400" />}
+                {isPro && <Crown className="text-warning h-4 w-4" />}
               </div>
               {!isPro && (
                 <Link href="/upgrade">
@@ -521,7 +521,7 @@ export default function DashboardPage() {
                 </div>
                 {reviewStats.overdueCount > 0 ? (
                   <>
-                    <span className="text-2xl font-light text-red-700 sm:text-3xl dark:text-red-400">
+                    <span className="text-destructive text-2xl font-light sm:text-3xl">
                       {reviewStats.overdueCount}
                     </span>
                     <p className="text-muted-foreground mt-1.5 text-[10px]">
@@ -530,7 +530,7 @@ export default function DashboardPage() {
                   </>
                 ) : reviewStats.totalDue > 0 ? (
                   <>
-                    <span className="text-2xl font-light text-amber-700 sm:text-3xl dark:text-amber-400">
+                    <span className="text-warning text-2xl font-light sm:text-3xl">
                       {reviewStats.totalDue}
                     </span>
                     <p className="text-muted-foreground mt-1.5 text-[10px]">Due today</p>
@@ -544,9 +544,7 @@ export default function DashboardPage() {
                   </>
                 ) : (
                   <>
-                    <span className="text-2xl font-light text-emerald-700 sm:text-3xl dark:text-emerald-400">
-                      —
-                    </span>
+                    <span className="text-success text-2xl font-light sm:text-3xl">—</span>
                     <p className="text-muted-foreground mt-1.5 text-[10px]">No reviews scheduled</p>
                   </>
                 )}
@@ -635,10 +633,12 @@ export default function DashboardPage() {
 
                 {sessionsError ? (
                   <div className="p-8 text-center sm:p-12">
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-500/10">
-                      <RefreshCw className="h-6 w-6 text-red-400" />
+                    <div className="bg-destructive/10 mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl">
+                      <RefreshCw className="text-destructive h-6 w-6" />
                     </div>
-                    <p className="mb-1 text-sm text-red-400">Couldn&apos;t load your sessions</p>
+                    <p className="text-destructive mb-1 text-sm">
+                      Couldn&apos;t load your sessions
+                    </p>
                     <p className="text-muted-foreground mb-4 text-xs">
                       Something went wrong while loading your recent activity.
                     </p>
@@ -646,7 +646,7 @@ export default function DashboardPage() {
                       size="sm"
                       variant="outline"
                       onClick={() => setReloadKey((key) => key + 1)}
-                      className="border-red-500/20 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                      className="border-destructive/20 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                       Retry
@@ -706,16 +706,16 @@ export default function DashboardPage() {
                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-sm sm:h-11 sm:w-11 ${
                               score !== null
                                 ? score >= 80
-                                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                  ? "bg-success/10 text-success"
                                   : score >= 60
-                                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
-                                    : "bg-red-500/10 text-red-700 dark:text-red-400"
+                                    ? "bg-warning/10 text-warning"
+                                    : "bg-destructive/10 text-destructive"
                                 : isEvaluating
                                   ? "bg-blue-500/10 text-blue-700 dark:text-blue-400"
                                   : isFeedbackFailed
-                                    ? "bg-red-500/10 text-red-700 dark:text-red-400"
+                                    ? "bg-destructive/10 text-destructive"
                                     : isInProgress
-                                      ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                                      ? "bg-warning/10 text-warning"
                                       : "bg-muted text-muted-foreground"
                             }`}
                           >
@@ -755,12 +755,12 @@ export default function DashboardPage() {
                                 </Badge>
                               )}
                               {isFeedbackFailed && (
-                                <Badge className="border-0 bg-red-500/10 px-1.5 py-0 text-[10px] text-red-400">
+                                <Badge className="bg-destructive/10 text-destructive border-0 px-1.5 py-0 text-[10px]">
                                   Feedback failed
                                 </Badge>
                               )}
                               {isInProgress && (
-                                <Badge className="border-0 bg-amber-500/10 px-1.5 py-0 text-[10px] text-amber-400">
+                                <Badge className="bg-warning/10 text-warning border-0 px-1.5 py-0 text-[10px]">
                                   {isPausedAttempt(session) ? "Paused" : "In Progress"}
                                 </Badge>
                               )}
@@ -793,10 +793,10 @@ export default function DashboardPage() {
 
           {/* Usage Warning - Show when low */}
           {!isPro && usagePercentage >= 80 && (
-            <div className="mt-6 rounded-xl border border-amber-500/20 bg-amber-500/10 p-4">
+            <div className="border-warning/20 bg-warning/10 mt-6 rounded-xl border p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm font-medium text-amber-400">Running low on sessions</p>
+                  <p className="text-warning text-sm font-medium">Running low on sessions</p>
                   <p className="text-muted-foreground mt-0.5 text-xs">
                     Upgrade to Pro for {PRICING_CONFIG.pro.sessionsPerMonth} sessions a month
                   </p>

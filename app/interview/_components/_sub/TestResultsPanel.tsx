@@ -72,7 +72,7 @@ export function TestResultsPanel({
     </div>
   ) : (
     <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
+      <div className="text-warning flex min-w-0 flex-wrap items-center gap-2 text-xs">
         {!isLanguageSupported(selectedLanguage) && <span>Use JS/Python to run tests</span>}
         {guidedLabBlocksSubmit && <span>Finish all lab milestones to submit</span>}
       </div>

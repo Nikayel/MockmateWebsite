@@ -130,7 +130,7 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
           className={cn(
             "rounded-lg border p-3",
             isSyntaxError
-              ? "border-red-500/40 bg-red-500/20"
+              ? "border-destructive/40 bg-destructive/20"
               : "border-orange-500/40 bg-orange-500/20"
           )}
         >
@@ -138,14 +138,14 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
             <AlertCircle
               className={cn(
                 "mt-0.5 h-4 w-4 flex-shrink-0",
-                isSyntaxError ? "text-red-400" : "text-orange-400"
+                isSyntaxError ? "text-destructive" : "text-orange-400"
               )}
             />
             <div className="min-w-0 flex-1">
               <div
                 className={cn(
                   "mb-1 text-xs font-medium",
-                  isSyntaxError ? "text-red-300" : "text-orange-300"
+                  isSyntaxError ? "text-destructive" : "text-orange-300"
                 )}
               >
                 {isSyntaxError ? "Syntax Error - Fix to Continue" : "Code Error"}
@@ -153,7 +153,7 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
               <div
                 className={cn(
                   "font-mono text-xs break-all",
-                  isSyntaxError ? "text-red-200" : "text-orange-200"
+                  isSyntaxError ? "text-destructive" : "text-orange-200"
                 )}
               >
                 {firstError}
@@ -168,11 +168,11 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
         <div className="flex items-center gap-2">
           <Sparra state={sparraState} size={22} onAnimationEnd={handleSparraAnimationEnd} />
           <span className="text-muted-foreground text-xs">Tests:</span>
-          <Badge className="border-green-500/30 bg-green-500/20 text-xs text-green-400">
+          <Badge className="border-success/30 bg-success/20 text-success text-xs">
             {passed} passed
           </Badge>
           {failed > 0 && (
-            <Badge className="border-red-500/30 bg-red-500/20 text-xs text-red-400">
+            <Badge className="border-destructive/30 bg-destructive/20 text-destructive text-xs">
               {failed} failed
             </Badge>
           )}
@@ -180,11 +180,7 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
         <div
           className={cn(
             "text-xs font-medium",
-            passRate === 100
-              ? "text-green-400"
-              : passRate >= 50
-                ? "text-yellow-400"
-                : "text-red-400"
+            passRate === 100 ? "text-success" : passRate >= 50 ? "text-warning" : "text-destructive"
           )}
         >
           {passRate}%
@@ -199,8 +195,8 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
             className={cn(
               "rounded border transition-colors",
               result.passed
-                ? "border-green-500/20 bg-green-500/5"
-                : "border-red-500/20 bg-red-500/5"
+                ? "border-success/20 bg-success/5"
+                : "border-destructive/20 bg-destructive/5"
             )}
           >
             {/* Test header */}
@@ -210,9 +206,9 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
             >
               <div className="flex min-w-0 flex-1 items-start gap-2">
                 {result.passed ? (
-                  <CheckCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-green-400" />
+                  <CheckCircle className="text-success mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                 ) : (
-                  <XCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-red-400" />
+                  <XCircle className="text-destructive mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                 )}
                 <span className="text-muted-foreground min-w-0 text-xs break-words">
                   {result.description}
@@ -240,14 +236,14 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
                     </div>
                     <div className="flex gap-2">
                       <span className="text-muted-foreground w-16 flex-shrink-0">Expected:</span>
-                      <code className="bg-muted/50 min-w-0 rounded px-1 break-all text-green-400">
+                      <code className="bg-muted/50 text-success min-w-0 rounded px-1 break-all">
                         {JSON.stringify(result.expected)}
                       </code>
                     </div>
                     {!result.passed && (
                       <div className="flex gap-2">
                         <span className="text-muted-foreground w-16 flex-shrink-0">Actual:</span>
-                        <code className="bg-muted/50 min-w-0 rounded px-1 break-all text-red-400">
+                        <code className="bg-muted/50 text-destructive min-w-0 rounded px-1 break-all">
                           {JSON.stringify(result.actual)}
                         </code>
                       </div>
@@ -255,7 +251,7 @@ export function TestResultsPanel({ results, isRunning = false, className }: Test
                   </>
                 )}
                 {result.error && (
-                  <div className="mt-1 rounded border border-red-500/20 bg-red-500/10 p-1.5 break-words whitespace-pre-wrap text-red-400">
+                  <div className="border-destructive/20 bg-destructive/10 text-destructive mt-1 rounded border p-1.5 break-words whitespace-pre-wrap">
                     {result.error}
                   </div>
                 )}

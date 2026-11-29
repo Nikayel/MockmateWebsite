@@ -48,10 +48,10 @@ interface RoadmapStatusBannerProps {
 const statusConfig = {
   expired: {
     icon: Clock,
-    iconBg: "bg-amber-500/10",
-    iconColor: "text-amber-600 dark:text-amber-400",
-    borderColor: "border-amber-500/30",
-    bgColor: "bg-amber-500/5",
+    iconBg: "bg-warning/10",
+    iconColor: "text-warning",
+    borderColor: "border-warning/30",
+    bgColor: "bg-warning/5",
     title: "Interview Date Passed",
     expandedTitle: "Your interview date has passed",
   },
@@ -66,10 +66,10 @@ const statusConfig = {
   },
   completed: {
     icon: Trophy,
-    iconBg: "bg-green-500/10",
-    iconColor: "text-green-600 dark:text-green-400",
-    borderColor: "border-green-500/30",
-    bgColor: "bg-green-500/5",
+    iconBg: "bg-success/10",
+    iconColor: "text-success",
+    borderColor: "border-success/30",
+    bgColor: "bg-success/5",
     title: "Roadmap Completed!",
     expandedTitle: "Congratulations! You completed all questions",
   },
@@ -127,7 +127,7 @@ export function RoadmapStatusBanner({
           <div className="text-left">
             <div className="flex items-center gap-2">
               <span className="text-foreground text-sm font-medium">{config.title}</span>
-              {type === "completed" && <Sparkles className="h-3.5 w-3.5 text-yellow-500" />}
+              {type === "completed" && <Sparkles className="text-warning h-3.5 w-3.5" />}
             </div>
             <span className="text-muted-foreground text-xs">
               {roadmap.companyName} • {progress}% complete
@@ -235,9 +235,7 @@ export function RoadmapStatusBanner({
                   <p
                     className={cn(
                       "text-lg font-bold",
-                      type === "completed"
-                        ? "text-green-600 dark:text-green-400"
-                        : "text-foreground"
+                      type === "completed" ? "text-success" : "text-foreground"
                     )}
                   >
                     {progress}%
@@ -270,7 +268,7 @@ export function RoadmapStatusBanner({
                   className={cn(
                     "mb-4 flex items-center gap-2 rounded-lg p-2.5 text-xs",
                     isExpired
-                      ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                      ? "bg-destructive/10 text-destructive"
                       : "bg-muted/50 text-muted-foreground"
                   )}
                 >
@@ -398,7 +396,7 @@ export function ArchivedRoadmapItem({
   const getStatusIcon = () => {
     switch (roadmap.status) {
       case "completed":
-        return <Trophy className="h-3 w-3 text-green-600" />
+        return <Trophy className="text-success h-3 w-3" />
       case "archived":
         return <Archive className="h-3 w-3 text-slate-500" />
       case "abandoned":
@@ -411,7 +409,7 @@ export function ArchivedRoadmapItem({
   const getStatusBadge = () => {
     if (isExpired) {
       return (
-        <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+        <span className="bg-destructive/10 text-destructive rounded px-1.5 py-0.5 text-[10px] font-medium">
           Expired
         </span>
       )
@@ -419,7 +417,7 @@ export function ArchivedRoadmapItem({
     switch (roadmap.status) {
       case "completed":
         return (
-          <span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+          <span className="bg-success/10 text-success rounded px-1.5 py-0.5 text-[10px] font-medium">
             Completed
           </span>
         )
@@ -446,7 +444,7 @@ export function ArchivedRoadmapItem({
   const getQuestionStatusIcon = (status: string) => {
     switch (status) {
       case "completed":
-        return <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+        return <CheckCircle2 className="text-success h-3.5 w-3.5" />
       case "skipped":
         return <SkipForward className="h-3.5 w-3.5 text-slate-400" />
       default:
@@ -547,7 +545,7 @@ export function ArchivedRoadmapItem({
                   <p className="text-muted-foreground text-[10px]">Studied</p>
                 </div>
                 <div className="bg-background/50 rounded-lg p-2 text-center">
-                  <CheckCircle2 className="mx-auto mb-1 h-3.5 w-3.5 text-green-600" />
+                  <CheckCircle2 className="text-success mx-auto mb-1 h-3.5 w-3.5" />
                   <p className="text-foreground text-xs font-medium">{completedQuestions.length}</p>
                   <p className="text-muted-foreground text-[10px]">Completed</p>
                 </div>
@@ -578,9 +576,9 @@ export function ArchivedRoadmapItem({
                           className={cn(
                             "font-medium",
                             pattern.percentage >= 75
-                              ? "text-green-600"
+                              ? "text-success"
                               : pattern.percentage >= 50
-                                ? "text-yellow-600"
+                                ? "text-warning"
                                 : "text-muted-foreground"
                           )}
                         >

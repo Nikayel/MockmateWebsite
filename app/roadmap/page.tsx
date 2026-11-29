@@ -772,10 +772,10 @@ export default function RoadmapPage() {
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mb-4 flex items-center gap-3 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-2"
+                  className="border-warning/30 bg-warning/10 mb-4 flex items-center gap-3 rounded-lg border px-4 py-2"
                 >
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-yellow-600" />
-                  <span className="text-sm font-medium text-yellow-700 dark:text-yellow-400">
+                  <AlertTriangle className="text-warning h-4 w-4 shrink-0" />
+                  <span className="text-warning text-sm font-medium">
                     {daysRemaining === 0
                       ? "Interview Day! Focus on confidence."
                       : `${daysRemaining} day${daysRemaining === 1 ? "" : "s"} left`}
@@ -839,12 +839,10 @@ export default function RoadmapPage() {
                           <span
                             className={cn(
                               "rounded px-1.5 py-0.5 font-medium",
-                              nextQuestion.difficulty === "easy" &&
-                                "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-                              nextQuestion.difficulty === "medium" &&
-                                "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+                              nextQuestion.difficulty === "easy" && "bg-success/10 text-success",
+                              nextQuestion.difficulty === "medium" && "bg-warning/10 text-warning",
                               nextQuestion.difficulty === "hard" &&
-                                "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                                "bg-destructive/10 text-destructive"
                             )}
                           >
                             {nextQuestion.difficulty}
@@ -873,9 +871,7 @@ export default function RoadmapPage() {
                         <Trophy className="h-5 w-5 text-white" />
                       </div>
                       <div className="text-center sm:text-left">
-                        <p className="font-semibold text-green-600 dark:text-green-400">
-                          Today complete!
-                        </p>
+                        <p className="text-success font-semibold">Today complete!</p>
                         <p className="text-muted-foreground text-xs">
                           Great work on your interview prep
                         </p>
@@ -937,7 +933,7 @@ export default function RoadmapPage() {
                             {(roadmap.ragEnhancements?.personalizedAdvice?.length ?? 0) > 0 && (
                               <div className="space-y-1.5">
                                 <p className="text-foreground flex items-center gap-1.5 text-xs font-medium">
-                                  <Sparkles className="h-3 w-3 text-yellow-500" />
+                                  <Sparkles className="text-warning h-3 w-3" />
                                   Personalized for You
                                 </p>
                                 {(
@@ -1068,7 +1064,7 @@ export default function RoadmapPage() {
                             className={cn(
                               "rounded-lg border p-2.5 text-center",
                               milestone.isCompleted
-                                ? "border-green-200 bg-green-50 dark:border-green-800/30 dark:bg-green-900/20"
+                                ? "border-success/30 bg-success/10"
                                 : "bg-muted/50 border-border"
                             )}
                           >
@@ -1170,7 +1166,7 @@ export default function RoadmapPage() {
               <div className="border-border flex items-center justify-end border-t pt-4">
                 <button
                   onClick={() => setShowEndRoadmapDialog(true)}
-                  className="text-muted-foreground text-xs transition-colors hover:text-red-500"
+                  className="text-muted-foreground hover:text-destructive text-xs transition-colors"
                 >
                   <StopCircle className="mr-1 inline h-3 w-3" />
                   End Roadmap
@@ -1213,7 +1209,7 @@ export default function RoadmapPage() {
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                <AlertTriangle className="text-warning h-5 w-5" />
                 End This Roadmap?
               </DialogTitle>
               <div className="text-muted-foreground pt-2 text-left text-sm">

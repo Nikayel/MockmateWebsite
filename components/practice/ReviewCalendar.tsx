@@ -31,11 +31,11 @@ function getDifficultyColor(difficulty: string | undefined): string {
 function getDifficultyBorder(difficulty: string | undefined): string {
   switch (difficulty?.toLowerCase()) {
     case "hard":
-      return "border-red-500/40 bg-red-500/10"
+      return "border-destructive/40 bg-destructive/10"
     case "medium":
-      return "border-amber-500/40 bg-amber-500/10"
+      return "border-warning/40 bg-warning/10"
     case "easy":
-      return "border-emerald-500/40 bg-emerald-500/10"
+      return "border-success/40 bg-success/10"
     default:
       return "border-indigo-500/40 bg-indigo-500/10"
   }
@@ -80,7 +80,11 @@ function CalendarDay({
       <span
         className={cn(
           "text-xs font-medium",
-          day.isToday ? "text-indigo-400" : day.isCurrentMonth ? "text-foreground" : "text-muted-foreground",
+          day.isToday
+            ? "text-indigo-400"
+            : day.isCurrentMonth
+              ? "text-foreground"
+              : "text-muted-foreground",
           day.isPast && !day.isToday && "text-muted-foreground"
         )}
       >
@@ -112,17 +116,17 @@ function TodayFocusCard({ items }: { items: DueItem[] }) {
       {/* Summary badges */}
       <div className="flex flex-wrap gap-1.5">
         {hardCount > 0 && (
-          <span className="rounded-md bg-red-500/20 px-2 py-0.5 text-xs font-medium text-red-400">
+          <span className="bg-destructive/20 text-destructive rounded-md px-2 py-0.5 text-xs font-medium">
             {hardCount} Hard
           </span>
         )}
         {mediumCount > 0 && (
-          <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-400">
+          <span className="bg-warning/20 text-warning rounded-md px-2 py-0.5 text-xs font-medium">
             {mediumCount} Medium
           </span>
         )}
         {easyCount > 0 && (
-          <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-400">
+          <span className="bg-success/20 text-success rounded-md px-2 py-0.5 text-xs font-medium">
             {easyCount} Easy
           </span>
         )}
@@ -133,18 +137,18 @@ function TodayFocusCard({ items }: { items: DueItem[] }) {
         {items.slice(0, 8).map((item) => (
           <div
             key={item.problem_id}
-            className="flex items-center justify-between rounded-lg border border-border bg-foreground/5 px-3 py-2"
+            className="border-border bg-foreground/5 flex items-center justify-between rounded-lg border px-3 py-2"
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{item.pattern}</p>
+              <p className="text-foreground truncate text-sm font-medium">{item.title}</p>
+              <p className="text-muted-foreground truncate text-xs">{item.pattern}</p>
             </div>
             <span
               className={cn(
                 "ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
-                item.difficulty?.toLowerCase() === "hard" && "bg-red-500/20 text-red-400",
-                item.difficulty?.toLowerCase() === "medium" && "bg-amber-500/20 text-amber-400",
-                item.difficulty?.toLowerCase() === "easy" && "bg-emerald-500/20 text-emerald-400"
+                item.difficulty?.toLowerCase() === "hard" && "bg-destructive/20 text-destructive",
+                item.difficulty?.toLowerCase() === "medium" && "bg-warning/20 text-warning",
+                item.difficulty?.toLowerCase() === "easy" && "bg-success/20 text-success"
               )}
             >
               {item.difficulty?.charAt(0)}
@@ -152,7 +156,7 @@ function TodayFocusCard({ items }: { items: DueItem[] }) {
           </div>
         ))}
         {items.length > 8 && (
-          <p className="text-center text-xs text-muted-foreground">+{items.length - 8} more</p>
+          <p className="text-muted-foreground text-center text-xs">+{items.length - 8} more</p>
         )}
       </div>
     </div>
@@ -175,10 +179,10 @@ function SelectedDayPanel({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <span className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
             {isToday ? "Today" : isFuture ? "Scheduled" : "Past Due"}
           </span>
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-foreground text-sm font-semibold">
             {date.toLocaleDateString("en-US", {
               weekday: "short",
               month: "short",
@@ -188,31 +192,31 @@ function SelectedDayPanel({
         </div>
         <button
           onClick={onClose}
-          className="rounded p-1 text-lg leading-none text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+          className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground rounded p-1 text-lg leading-none transition-colors"
         >
           ×
         </button>
       </div>
 
       {items.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No reviews scheduled</p>
+        <p className="text-muted-foreground text-xs">No reviews scheduled</p>
       ) : (
         <div className="max-h-[280px] space-y-1.5 overflow-y-auto pr-1">
           {items.map((item) => (
             <div
               key={item.problem_id}
-              className="flex items-center justify-between rounded-lg border border-border bg-foreground/5 px-3 py-2"
+              className="border-border bg-foreground/5 flex items-center justify-between rounded-lg border px-3 py-2"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{item.pattern}</p>
+                <p className="text-foreground truncate text-sm font-medium">{item.title}</p>
+                <p className="text-muted-foreground truncate text-xs">{item.pattern}</p>
               </div>
               <span
                 className={cn(
                   "ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
-                  item.difficulty?.toLowerCase() === "hard" && "bg-red-500/20 text-red-400",
-                  item.difficulty?.toLowerCase() === "medium" && "bg-amber-500/20 text-amber-400",
-                  item.difficulty?.toLowerCase() === "easy" && "bg-emerald-500/20 text-emerald-400"
+                  item.difficulty?.toLowerCase() === "hard" && "bg-destructive/20 text-destructive",
+                  item.difficulty?.toLowerCase() === "medium" && "bg-warning/20 text-warning",
+                  item.difficulty?.toLowerCase() === "easy" && "bg-success/20 text-success"
                 )}
               >
                 {item.difficulty?.charAt(0)}
@@ -322,19 +326,19 @@ export function ReviewCalendar({
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Brain className="h-4 w-4 text-indigo-400" />
-          <h2 className="text-base font-semibold text-foreground">Review Schedule</h2>
+          <h2 className="text-foreground text-base font-semibold">Review Schedule</h2>
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+        <div className="text-muted-foreground flex items-center gap-3 text-[10px]">
           <div className="flex items-center gap-1">
-            <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <div className="bg-success h-1.5 w-1.5 rounded-full" />
             <span>Easy</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+            <div className="bg-warning h-1.5 w-1.5 rounded-full" />
             <span>Med</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
+            <div className="bg-destructive h-1.5 w-1.5 rounded-full" />
             <span>Hard</span>
           </div>
         </div>
@@ -344,21 +348,21 @@ export function ReviewCalendar({
       <div className="flex gap-4">
         {/* Calendar - Left side */}
         <div className="min-w-0 flex-1">
-          <div className="rounded-xl border border-border bg-foreground/5 p-3">
+          <div className="border-border bg-foreground/5 rounded-xl border p-3">
             {/* Month Navigation */}
             <div className="mb-2 flex items-center justify-between">
               <button
                 onClick={handlePrevMonth}
-                className="rounded p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground rounded p-1 transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-foreground text-sm font-medium">
                 {MONTHS[currentDate.getMonth()]} {currentDate.getFullYear()}
               </span>
               <button
                 onClick={handleNextMonth}
-                className="rounded p-1 text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground rounded p-1 transition-colors"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -369,7 +373,7 @@ export function ReviewCalendar({
               {DAYS_OF_WEEK.map((day, idx) => (
                 <div
                   key={idx}
-                  className="flex h-6 items-center justify-center text-[10px] font-medium text-muted-foreground"
+                  className="text-muted-foreground flex h-6 items-center justify-center text-[10px] font-medium"
                 >
                   {day}
                 </div>
@@ -389,7 +393,7 @@ export function ReviewCalendar({
             </div>
 
             {/* Stats footer */}
-            <div className="mt-2 flex items-center justify-center gap-3 border-t border-border pt-2 text-[10px] text-muted-foreground">
+            <div className="border-border text-muted-foreground mt-2 flex items-center justify-center gap-3 border-t pt-2 text-[10px]">
               <div className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 <span>{monthStats.daysWithReviews} days scheduled</span>
@@ -402,11 +406,11 @@ export function ReviewCalendar({
 
         {/* Side Panel - Right side */}
         <div className="w-64 shrink-0">
-          <div className="h-full rounded-xl border border-border bg-foreground/5 p-3">
+          <div className="border-border bg-foreground/5 h-full rounded-xl border p-3">
             {/* Panel Header */}
             <div className="mb-3 flex items-center gap-2">
               <Play className="h-3.5 w-3.5 text-indigo-400" />
-              <span className="text-xs font-semibold text-foreground">
+              <span className="text-foreground text-xs font-semibold">
                 {showTodayPanel ? "Today's Review" : showSelectedPanel ? "Selected Day" : "Reviews"}
               </span>
               {(showTodayPanel || showSelectedPanel) && (
@@ -429,9 +433,9 @@ export function ReviewCalendar({
 
             {showEmptyState && (
               <div className="flex flex-col items-center justify-center py-8 text-center">
-                <Calendar className="mb-2 h-8 w-8 text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">No reviews due today</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <Calendar className="text-muted-foreground mb-2 h-8 w-8" />
+                <p className="text-muted-foreground text-xs">No reviews due today</p>
+                <p className="text-muted-foreground mt-1 text-[10px]">
                   Click a date to see scheduled reviews
                 </p>
               </div>

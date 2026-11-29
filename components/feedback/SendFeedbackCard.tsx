@@ -204,9 +204,9 @@ export function SendFeedbackCard() {
               aria-live="polite"
               className={`text-xs ${
                 state.status === "error"
-                  ? "text-red-500"
+                  ? "text-destructive"
                   : state.status === "sent"
-                    ? "text-green-600 dark:text-green-400"
+                    ? "text-success"
                     : "text-muted-foreground"
               }`}
             >

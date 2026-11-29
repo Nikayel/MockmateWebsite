@@ -336,10 +336,10 @@ export default function NewRoadmapPage() {
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mx-auto mb-6 max-w-2xl rounded-xl border border-yellow-500/30 bg-gradient-to-r from-yellow-500/10 to-orange-500/10 p-6"
+            className="border-warning/30 mx-auto mb-6 max-w-2xl rounded-xl border bg-gradient-to-r from-yellow-500/10 to-orange-500/10 p-6"
           >
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-yellow-500">
+              <div className="bg-warning flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
                 <Crown className="h-6 w-6 text-black" />
               </div>
               <div className="flex-1">
@@ -354,7 +354,7 @@ export default function NewRoadmapPage() {
                   <Link
                     href="/upgrade?source=roadmap"
                     onClick={handleUpgradeClick}
-                    className="inline-flex items-center gap-2 rounded-lg bg-yellow-500 px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-yellow-400"
+                    className="bg-warning text-warning-foreground hover:bg-warning/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
                   >
                     Upgrade to Pro
                     <ArrowRight className="h-4 w-4" />
@@ -378,22 +378,20 @@ export default function NewRoadmapPage() {
             animate={{ opacity: 1, y: 0 }}
             className={`mx-auto mb-6 max-w-2xl rounded-lg border p-4 ${
               isRateLimited
-                ? "border-yellow-200 bg-yellow-50 dark:border-yellow-800/30 dark:bg-yellow-900/20"
-                : "border-red-200 bg-red-50 dark:border-red-800/30 dark:bg-red-900/20"
+                ? "border-warning/30 bg-warning/10"
+                : "border-destructive/30 bg-destructive/10"
             }`}
           >
             <div className="flex items-start gap-3">
               <AlertCircle
-                className={`mt-0.5 h-5 w-5 shrink-0 ${isRateLimited ? "text-yellow-600" : "text-red-600"}`}
+                className={`mt-0.5 h-5 w-5 shrink-0 ${isRateLimited ? "text-warning" : "text-destructive"}`}
               />
               <div className="flex-1">
-                <p
-                  className={`font-medium ${isRateLimited ? "text-yellow-800 dark:text-yellow-200" : "text-red-800 dark:text-red-200"}`}
-                >
+                <p className={`font-medium ${isRateLimited ? "text-warning" : "text-destructive"}`}>
                   {isRateLimited ? "Too Many Requests" : "Error"}
                 </p>
                 <p
-                  className={`mt-1 text-sm ${isRateLimited ? "text-yellow-700 dark:text-yellow-300" : "text-red-700 dark:text-red-300"}`}
+                  className={`mt-1 text-sm ${isRateLimited ? "text-warning" : "text-destructive"}`}
                 >
                   {isRateLimited
                     ? "You've made too many requests. Please wait a moment and try again."
@@ -563,5 +561,5 @@ function StepIndicator({
 }
 
 function StepConnector({ completed }: { completed: boolean }) {
-  return <div className={`h-0.5 w-12 ${completed ? "bg-green-500" : "bg-muted"}`} />
+  return <div className={`h-0.5 w-12 ${completed ? "bg-success" : "bg-muted"}`} />
 }

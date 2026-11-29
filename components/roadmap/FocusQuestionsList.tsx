@@ -56,8 +56,8 @@ export function FocusQuestionsList({
 
       {/* Skipped Questions */}
       {skippedQuestions.length > 0 && (
-        <div className="bg-yellow-50/50 p-4 dark:bg-yellow-900/5">
-          <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide text-yellow-700 uppercase dark:text-yellow-400">
+        <div className="bg-warning/50 p-4">
+          <h3 className="text-warning mb-3 flex items-center gap-2 text-xs font-semibold tracking-wide uppercase">
             <SkipForward className="h-3 w-3" />
             Skipped ({skippedQuestions.length})
           </h3>
@@ -80,19 +80,19 @@ export function FocusQuestionsList({
 
       {/* Completed Questions - Collapsible */}
       {completedQuestions.length > 0 && (
-        <div className="bg-green-50/50 dark:bg-green-900/5">
+        <div className="bg-success/50">
           <button
             onClick={() => setShowCompleted(!showCompleted)}
-            className="flex w-full items-center justify-between p-4 transition-colors hover:bg-green-100/50 dark:hover:bg-green-900/10"
+            className="hover:bg-success/50 flex w-full items-center justify-between p-4 transition-colors"
           >
-            <h3 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-green-700 uppercase dark:text-green-400">
+            <h3 className="text-success flex items-center gap-2 text-xs font-semibold tracking-wide uppercase">
               <CheckCircle2 className="h-3 w-3" />
               Completed ({completedQuestions.length})
             </h3>
             {showCompleted ? (
-              <ChevronUp className="h-4 w-4 text-green-600" />
+              <ChevronUp className="text-success h-4 w-4" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-green-600" />
+              <ChevronDown className="text-success h-4 w-4" />
             )}
           </button>
           <AnimatePresence>
