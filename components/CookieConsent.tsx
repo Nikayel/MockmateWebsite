@@ -177,31 +177,42 @@ export function CookieConsent() {
   if (!showBanner) return null
 
   return (
-    <div className="fixed right-0 bottom-0 left-0 z-[100] border-t border-gray-700 bg-gray-900/95 p-4 shadow-2xl backdrop-blur-sm">
+    // On a phone this banner shares the first screen with the hero, so below
+    // `sm` it drops the icon and heading and keeps one short sentence plus one
+    // row of buttons.
+    <div className="fixed right-0 bottom-0 left-0 z-[100] border-t border-gray-700 bg-gray-900/95 p-3 shadow-2xl backdrop-blur-sm sm:p-4">
       <div className="container mx-auto max-w-4xl">
         {!showSettings ? (
           // Main Banner
-          <div className="flex flex-col items-start gap-4 md:flex-row md:items-center">
+          <div className="flex flex-col items-start gap-3 sm:gap-4 md:flex-row md:items-center">
             <div className="flex flex-1 items-start gap-3">
-              <Cookie className="mt-1 h-6 w-6 flex-shrink-0 text-[#c4703f]" />
+              <Cookie className="mt-1 hidden h-6 w-6 flex-shrink-0 text-[#c4703f] sm:block" />
               <div>
-                <h3 className="mb-1 font-semibold text-white">We value your privacy</h3>
+                <h3 className="mb-1 hidden font-semibold text-white sm:block">
+                  We value your privacy
+                </h3>
                 <p className="text-sm text-gray-400">
-                  We use cookies and similar technologies to improve your experience, analyze
-                  traffic, and personalize content. By clicking "Accept All", you consent to our use
-                  of cookies.{" "}
+                  <span className="sm:hidden">
+                    We use cookies to measure and improve the site. &quot;Accept All&quot; allows
+                    all of them.{" "}
+                  </span>
+                  <span className="hidden sm:inline">
+                    We use cookies and similar technologies to improve your experience, analyze
+                    traffic, and personalize content. By clicking &quot;Accept All&quot;, you
+                    consent to our use of cookies.{" "}
+                  </span>
                   <Link href="/legal" prefetch={false} className="text-[#c4703f] hover:underline">
                     Learn more
                   </Link>
                 </p>
               </div>
             </div>
-            <div className="flex w-full flex-wrap gap-2 md:w-auto">
+            <div className="flex w-full gap-2 md:w-auto">
               <Button
                 onClick={() => setShowSettings(true)}
                 variant="outline"
                 size="sm"
-                className="border-gray-600 bg-transparent text-gray-300 hover:bg-gray-800"
+                className="flex-1 border-gray-600 bg-transparent text-gray-300 hover:bg-gray-800 md:flex-none"
               >
                 Customize
               </Button>
@@ -209,14 +220,14 @@ export function CookieConsent() {
                 onClick={acceptNecessaryOnly}
                 variant="outline"
                 size="sm"
-                className="border-gray-600 bg-transparent text-gray-300 hover:bg-gray-800"
+                className="flex-1 border-gray-600 bg-transparent text-gray-300 hover:bg-gray-800 md:flex-none"
               >
                 Necessary Only
               </Button>
               <Button
                 onClick={acceptAll}
                 size="sm"
-                className="bg-[#c4703f] text-black hover:bg-[#c4703f]/90"
+                className="flex-1 bg-[#c4703f] text-black hover:bg-[#c4703f]/90 md:flex-none"
               >
                 Accept All
               </Button>
