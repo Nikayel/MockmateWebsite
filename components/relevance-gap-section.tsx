@@ -43,10 +43,15 @@ export function RelevanceGapSection() {
             <span className="bg-border h-px flex-1" aria-hidden />
           </div>
         </ScrollReveal>
+      </div>
 
-        {/* Outside ScrollReveal: the tour pins itself with position: sticky while it scrolls. */}
+      {/* Wider than the text column so the product reads at a useful size. Outside ScrollReveal:
+          the tour pins itself with position: sticky while it scrolls. */}
+      <div className="mx-auto max-w-[1280px] px-6">
         <ProductTour />
+      </div>
 
+      <div className="mx-auto max-w-[1080px] px-6">
         <ScrollReveal delay={0.15}>
           <div className="mt-14 text-center">
             <p className="text-muted-foreground mx-auto max-w-xl text-lg leading-relaxed">
