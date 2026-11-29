@@ -12,6 +12,7 @@ import { verifyToken } from "@/lib/admin/rbac"
 import { Timestamp, FieldValue } from "firebase-admin/firestore"
 import { logger } from "@/lib/logger"
 import type { Announcement } from "@/lib/types/announcements"
+import { isAnnouncementForViewer } from "@/lib/announcements/audience"
 
 export const dynamic = "force-dynamic"
 
@@ -149,23 +150,9 @@ export async function GET(request: NextRequest) {
         continue
       }
 
-      // Check target audience
-      const targetAudience = data.targetAudience || "all"
-      if (targetAudience !== "all") {
-        if (targetAudience === "specific") {
-          // Check if user is in the specific list
-          const targetUserIds = data.targetUserIds || []
-          if (!userId || !targetUserIds.includes(userId)) {
-            logger.debug("[Announcements] Skipping - user not in specific list", { announcementId })
-            continue
-          }
-        } else {
-          // Check subscription tier
-          if (targetAudience !== userTier) {
-            logger.debug("[Announcements] Skipping - tier mismatch", { announcementId })
-            continue
-          }
-        }
+      if (!isAnnouncementForViewer(data, { userId, tier: userTier })) {
+        logger.debug("[Announcements] Skipping - not for this viewer", { announcementId })
+        continue
       }
 
       logger.debug("[Announcements] Including announcement", { announcementId, title: data.title })
