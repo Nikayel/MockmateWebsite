@@ -49,6 +49,12 @@ export interface Announcement {
 export interface FullAnnouncement extends Announcement {
   targetAudience: AnnouncementAudience
   targetUserIds?: string[]
+  /**
+   * Signed-out visitors see an announcement only when this is true. Most
+   * announcements are product updates for people who have used the product;
+   * shown to a first-time visitor they read as "this thing is broken".
+   */
+  showToGuests?: boolean
   startDate: string
   endDate?: string
   active: boolean
@@ -69,6 +75,7 @@ export interface CreateAnnouncementInput {
   priority: AnnouncementPriority
   targetAudience: AnnouncementAudience
   targetUserIds?: string[]
+  showToGuests?: boolean
   startDate: string
   endDate?: string
   dismissible: boolean
