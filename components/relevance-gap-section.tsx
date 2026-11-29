@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react"
 import Link from "next/link"
 import { trackEvent } from "@/lib/analytics"
 import { GapScreeningStrip } from "@/components/gap/gap-screening-strip"
-import { GapWorkspace } from "@/components/gap/gap-workspace"
+import { ProductTour } from "@/components/landing/ProductTour"
 
 /**
  * RelevanceGapSection — the post-hero "problem" beat (HANDOFF-GapSection.md,
@@ -13,10 +13,8 @@ import { GapWorkspace } from "@/components/gap/gap-workspace"
  *
  * Two stacked, unequal-height bands instead of a second hero: a collapsed
  * screening-round strip (an LLM clears it in seconds, you still have to
- * understand it), then the full-width onsite-round workspace that decides
- * the loop — a real ticket, a copilot that's enabled and correct, and an
- * interviewer asking the candidate to explain the fix. Stacking states the
- * relationship before a word is read; the two are never side by side.
+ * understand it), then a scroll-driven tour of a real debugging round, built
+ * from captures of the product rather than a drawn mockup.
  *
  * No vanity metrics anywhere in this section — the only comparison is
  * `your runtime · 0 ms` vs `an LLM · 9s, first try`, inside the strip.
@@ -38,21 +36,22 @@ export function RelevanceGapSection() {
         </ScrollReveal>
 
         <ScrollReveal delay={0.1}>
-          <div className="mt-10 mb-5 flex items-center gap-3">
+          <div className="mt-10 flex items-center gap-3">
             <span className="text-muted-foreground shrink-0 text-xs font-semibold tracking-[0.14em] uppercase">
               The round that decides
             </span>
             <span className="bg-border h-px flex-1" aria-hidden />
           </div>
-          <GapWorkspace />
         </ScrollReveal>
+
+        {/* Outside ScrollReveal: the tour pins itself with position: sticky while it scrolls. */}
+        <ProductTour />
 
         <ScrollReveal delay={0.15}>
           <div className="mt-14 text-center">
-            {/* Case labs are Coming soon, so this line names what a visitor can open today. */}
             <p className="text-muted-foreground mx-auto max-w-xl text-lg leading-relaxed">
-              Case labs open soon. Today you can practice puzzles out loud and debug real code with
-              an interviewer asking why.
+              That was a real round from the debugging track. Your first one is free and works
+              without an account.
             </p>
             <Link
               href="/interview?track=debugging"
@@ -64,7 +63,7 @@ export function RelevanceGapSection() {
               }
               className="text-accent-strong group mt-4 inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
             >
-              Try a free debugging round
+              Try this round free
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
