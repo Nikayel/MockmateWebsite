@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
-import { Button } from "../button"
+import { Button, buttonVariants } from "../button"
 
 describe("Button asChild", () => {
   it("slots a child that has multiple descendants without throwing (React.Children.only regression)", () => {
@@ -39,5 +39,31 @@ describe("Button asChild", () => {
     const html = renderToStaticMarkup(<Button loading>Save</Button>)
     expect(html).toContain("Save")
     expect(html).toContain("<button")
+  })
+})
+
+describe("Button hover colors", () => {
+  // Outline and ghost used to hover to an orange fill with white text. A call site that overrode
+  // only the hover background (Run Tests sets hover:bg-muted) then showed white text on cream, so
+  // the button looked disabled whenever the pointer rested on it. Their hover text must match a
+  // neutral hover fill.
+  it.each(["outline", "ghost"] as const)(
+    "%s hovers to a neutral fill with foreground text",
+    (variant) => {
+      const classes = buttonVariants({ variant })
+      expect(classes).toContain("hover:bg-muted")
+      expect(classes).toContain("hover:text-foreground")
+      expect(classes).not.toContain("hover:text-accent-foreground")
+    }
+  )
+
+  it("keeps foreground text when a caller overrides only the hover background", () => {
+    const html = renderToStaticMarkup(
+      <Button variant="outline" className="hover:bg-muted">
+        Run Tests
+      </Button>
+    )
+    expect(html).toContain("hover:text-foreground")
+    expect(html).not.toContain("hover:text-accent-foreground")
   })
 })
