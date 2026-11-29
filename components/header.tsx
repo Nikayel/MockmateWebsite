@@ -375,10 +375,7 @@ export function Header() {
                     </Link>
                   ))}
                   <ThemeToggle />
-                  {/* Join us — quiet text link, de-emphasized vs the accent Sign-in CTA. */}
-                  <Link href="/careers" prefetch={false} className={marketingTabClass(false)}>
-                    Join us
-                  </Link>
+                  {/* Careers lives in the footer; the header is for finding the product. */}
                   {authSlot(false)}
                 </>
               )}
@@ -502,14 +499,6 @@ export function Header() {
                       <span className="text-muted-foreground text-sm">Theme</span>
                       <ThemeToggle />
                     </div>
-                    <Link
-                      href="/careers"
-                      prefetch={false}
-                      className="hover:text-accent text-muted-foreground cursor-pointer text-sm transition-colors duration-300"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      Join us
-                    </Link>
                     {authSlot(true)}
                   </>
                 )}
