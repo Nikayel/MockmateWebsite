@@ -139,7 +139,7 @@ export function ProductTour({
           <motion.div
             aria-hidden
             style={{ opacity: glow }}
-            className="pointer-events-none absolute -inset-x-10 -inset-y-14 rounded-[48px] bg-[radial-gradient(ellipse_at_center,var(--product-glow),transparent_68%)] blur-2xl"
+            className="pointer-events-none absolute -inset-x-3 -inset-y-10 rounded-[48px] bg-[radial-gradient(ellipse_at_center,var(--product-glow),transparent_68%)] blur-2xl md:-inset-x-10 md:-inset-y-14"
           />
           <motion.div
             style={{ rotateX: tilt, scale: lift, transformOrigin: "50% 100%" }}
