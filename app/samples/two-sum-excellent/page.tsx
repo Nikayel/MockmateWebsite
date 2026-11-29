@@ -116,7 +116,7 @@ export default function TwoSumExcellentPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="bg-background rounded-lg p-4">
-                    <pre className="text-foreground font-mono text-sm leading-relaxed">
+                    <pre className="text-foreground overflow-x-auto font-mono text-sm leading-relaxed">
                       <code>{`function twoSum(nums, target) {
     const map = new Map();
     
