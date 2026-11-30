@@ -986,7 +986,6 @@ function InterviewPageContent() {
       if (codebaseFiles.length > 0) {
         const contextFiles = toWorkspaceContextFiles(codebaseFiles)
         setWorkspaceContext(contextFiles)
-        toast.success(`Loaded ${contextFiles.length} codebase file(s) for ${selectedLanguage}`)
       } else if (
         selectedScenario.type === "bugfix" ||
         selectedScenario.type === "add-functionality"

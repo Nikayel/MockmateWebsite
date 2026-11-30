@@ -39,6 +39,9 @@ import { isUsageBlocked } from "./useGuestQuota"
 import type { UsageLimit } from "./useGuestQuota"
 import type { NextPracticeEntry } from "@/lib/interview/next-practice-entry"
 
+/** Free accounts get 3 sessions a month, so they always see the count; Pro sees it near the end. */
+const LOW_SESSIONS_NOTICE_THRESHOLD = 3
+
 type ScoreBreakdown = {
   understandingScore?: number
   problemSolvingScore?: number
@@ -269,9 +272,11 @@ export function useInterviewSessionStart(opts: UseInterviewSessionStartOptions) 
         } else if (result.usedPaidSession && result.freeOpensRemaining > 0) {
           toast.success(`Session started! You now have ${result.freeOpensRemaining} free opens.`)
         } else if (result.usedPaidSession && result.sessionsLimit > 0) {
-          toast.success(
-            `Session started! ${Math.max(0, result.sessionsLimit - result.sessionsUsed)} of ${result.sessionsLimit} sessions left this month.`
-          )
+          // Only worth interrupting the start when the allowance is nearly gone.
+          const sessionsLeft = Math.max(0, result.sessionsLimit - result.sessionsUsed)
+          if (sessionsLeft <= LOW_SESSIONS_NOTICE_THRESHOLD) {
+            toast(`${sessionsLeft} of ${result.sessionsLimit} sessions left this month.`)
+          }
         }
         // Refresh usage limit
         void opts
