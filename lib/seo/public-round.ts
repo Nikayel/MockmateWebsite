@@ -13,6 +13,8 @@ import type {
   DifficultyLevel,
 } from "@/lib/scenarios/types"
 import { canonicalPageMetadata } from "./page-metadata"
+import { ROUND_NOTES } from "./round-notes"
+import { ROUND_SLUG_RENAMES } from "./round-slugs.mjs"
 
 export type DebuggingScenario = BugFixScenario | AddFunctionalityScenario
 
@@ -30,6 +32,8 @@ export interface PublicRound {
   title: string
   type: PublicRoundType
   summary: string
+  /** Hand-written note on the system and what the round practices (see round-notes.ts). */
+  focus: string
   incidentBrief: string
   fileNames: string[]
   whatIsAssessed: string[]
@@ -45,6 +49,7 @@ export const ALLOWED_PUBLIC_ROUND_KEYS = [
   "difficulty",
   "estimatedMinutes",
   "fileNames",
+  "focus",
   "id",
   "incidentBrief",
   "language",
@@ -115,6 +120,23 @@ const DUPLICATE_RAW_TITLES: ReadonlySet<string> = (() => {
   }
   return new Set([...counts.entries()].filter(([, count]) => count > 1).map(([title]) => title))
 })()
+
+/**
+ * Public titles for rounds whose internal title names another company's product. The rounds are
+ * original work, so their public pages describe the system generically.
+ */
+const PUBLIC_TITLE_OVERRIDES: Record<string, string> = {
+  "palantir-foundry-usage-rollup": "Compute usage rollup bills one account too much",
+  "palantir-pipeline-order-dependence":
+    "Pipeline report over-counts one transform's materialized records",
+  "palantir-ontology-link-rollup": "Object link report undercounts one object type",
+  "palantir-ontology-org-build": "Org Graph Explorer: Learn the API, Then Query It",
+}
+
+/** Drop product names from public prose; "Foundry usage rollup" reads fine as "usage rollup". */
+function stripProductNames(text: string): string {
+  return text.replace(/\bFoundry\s+/g, "").replace(/\bOntology\b/g, "ontology")
+}
 
 /** Replace en/em dashes with plain ASCII punctuation so public copy obeys the dash guard. */
 function normalizePublicCopy(text: string): string {
@@ -213,16 +235,16 @@ function extractLanguageLabel(scenario: DebuggingScenario): string {
  */
 export function toPublicRound(scenario: DebuggingScenario): PublicRound {
   const language = extractLanguageLabel(scenario)
-  const title = DUPLICATE_RAW_TITLES.has(scenario.title)
-    ? `${scenario.title} (${language})`
-    : scenario.title
+  const baseTitle = PUBLIC_TITLE_OVERRIDES[scenario.id] ?? scenario.title
+  const title = DUPLICATE_RAW_TITLES.has(scenario.title) ? `${baseTitle} (${language})` : baseTitle
 
   return {
     id: scenario.id,
     title: normalizePublicCopy(title),
     type: scenario.type === "add-functionality" ? "Add feature" : "Bug fix",
-    summary: normalizePublicCopy(scenario.description),
-    incidentBrief: extractIncidentBrief(scenario),
+    summary: stripProductNames(normalizePublicCopy(scenario.description)),
+    focus: ROUND_NOTES[scenario.id] ?? "",
+    incidentBrief: stripProductNames(extractIncidentBrief(scenario)),
     fileNames: extractVisibleFileNames(scenario),
     whatIsAssessed:
       scenario.type === "add-functionality"
@@ -257,8 +279,22 @@ export function getPublicRoundById(id: string): PublicRound | undefined {
   }
 }
 
+/** The URL segment for a round: its scenario id, unless that id names a company. */
+export function publicRoundSlug(id: string): string {
+  return ROUND_SLUG_RENAMES[id] ?? id
+}
+
+const PUBLIC_ROUNDS_BY_SLUG: ReadonlyMap<string, string> = new Map(
+  PUBLIC_ROUNDS.map((round) => [publicRoundSlug(round.id), round.id])
+)
+
+export function getPublicRoundBySlug(slug: string): PublicRound | undefined {
+  const id = PUBLIC_ROUNDS_BY_SLUG.get(slug)
+  return id ? getPublicRoundById(id) : undefined
+}
+
 export function publicRoundPath(id: string): string {
-  return `${DEBUGGING_ROUNDS_HUB_PATH}/${id}`
+  return `${DEBUGGING_ROUNDS_HUB_PATH}/${publicRoundSlug(id)}`
 }
 
 /**

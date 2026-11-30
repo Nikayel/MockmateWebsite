@@ -1,6 +1,8 @@
 import bundleAnalyzer from '@next/bundle-analyzer'
 import { withPostHogConfig } from '@posthog/nextjs-config'
 
+import { roundSlugRedirects } from './lib/seo/round-slugs.mjs'
+
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 })
@@ -52,6 +54,7 @@ const nextConfig = {
   // Permanent because the retirement is permanent and the old URLs were in the submitted sitemap.
   async redirects() {
     return [
+      ...roundSlugRedirects(),
       {
         source: '/learn/sql',
         destination: '/learn/data-engineering',

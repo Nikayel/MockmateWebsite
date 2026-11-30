@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Security sealing gate for public debugging round pages (`/rounds/debugging/[scenarioId]`).
+ * Security sealing gate for public debugging round pages (`/rounds/debugging/[slug]`).
  *
  * Every debugging and feature-addition round is statically generated from `PublicRound`.
  * Anything that survives `toPublicRound` is published to crawlers and end users permanently,

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, Clock, Code2, FileCode2, Layers } from "lucide-react"
+import { ArrowRight, CheckCircle2, FileCode2 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import type { PublicRound } from "@/lib/seo/public-round"
+import { publicRoundPath, type PublicRound } from "@/lib/seo/public-round"
 import { DIFFICULTY_BADGE_CLASSES, DIFFICULTY_LABELS } from "./debugging-round-styles"
 
 interface DebuggingRoundDetailProps {
@@ -13,29 +13,6 @@ interface DebuggingRoundDetailProps {
   startHref: string
   hubPath: string
 }
-
-const ROUND_STEPS: readonly { title: string; detail: string }[] = [
-  {
-    title: "Work with the AI interviewer",
-    detail:
-      "Read the incident brief and talk through what you want to check first, by voice or text. State a hypothesis before you change code.",
-  },
-  {
-    title: "Run tests in the browser",
-    detail:
-      "Execute the test suite or replay command directly in your browser. Inspect real stack traces and output before and after each edit.",
-  },
-  {
-    title: "Submit your fix",
-    detail:
-      "When visible checks pass, submit your patch. Your code is checked against hidden tests as well, so hard-coding the example fails.",
-  },
-  {
-    title: "Review your scored report",
-    detail:
-      "Get a breakdown across investigation, root-cause understanding, patch quality, and communication, tied to what you actually did and said.",
-  },
-]
 
 /** Render inline backtick code spans, bold segments, and italic segments without raw markdown. */
 function renderInlineText(text: string): ReactNode[] {
@@ -230,6 +207,19 @@ export function DebuggingRoundDetail({
           </div>
         </section>
 
+        {/* What this round practices */}
+        {round.focus && (
+          <section aria-labelledby="focus-heading">
+            <h2
+              id="focus-heading"
+              className="text-foreground mb-4 text-xl font-semibold tracking-tight sm:text-2xl"
+            >
+              What this round practices
+            </h2>
+            <p className="text-muted-foreground text-base leading-7">{round.focus}</p>
+          </section>
+        )}
+
         {/* Files you will work in */}
         <section aria-labelledby="files-heading">
           <h2
@@ -282,49 +272,6 @@ export function DebuggingRoundDetail({
           </ul>
         </section>
 
-        {/* Difficulty and time */}
-        <section aria-labelledby="difficulty-time-heading">
-          <h2
-            id="difficulty-time-heading"
-            className="text-foreground mb-4 text-xl font-semibold tracking-tight sm:text-2xl"
-          >
-            Difficulty and time
-          </h2>
-          <dl className="border-border bg-card grid grid-cols-2 gap-4 rounded-xl border p-5 sm:grid-cols-4 sm:p-6">
-            <div>
-              <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                <Layers className="size-3.5" aria-hidden="true" />
-                Difficulty
-              </dt>
-              <dd className="text-foreground mt-1.5 text-sm font-semibold">{difficultyLabel}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                <Clock className="size-3.5" aria-hidden="true" />
-                Estimated time
-              </dt>
-              <dd className="text-foreground mt-1.5 text-sm font-semibold">
-                {round.estimatedMinutes} minutes
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                <Code2 className="size-3.5" aria-hidden="true" />
-                Language
-              </dt>
-              <dd className="text-foreground mt-1.5 text-sm font-semibold">{round.language}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground text-xs font-medium">Round type</dt>
-              <dd className="text-foreground mt-1.5 text-sm font-semibold">{round.type}</dd>
-            </div>
-          </dl>
-          <p className="text-muted-foreground mt-3 text-sm leading-6">
-            Code runs directly in your browser with no local setup. You can pace the session freely
-            or practice under interview timing.
-          </p>
-        </section>
-
         {/* How the round works */}
         <section aria-labelledby="how-it-works-heading">
           <h2
@@ -333,17 +280,13 @@ export function DebuggingRoundDetail({
           >
             How the round works
           </h2>
-          <ol className="grid gap-4 sm:grid-cols-2">
-            {ROUND_STEPS.map((step, index) => (
-              <li key={step.title} className="border-border bg-card rounded-xl border p-5">
-                <p className="text-accent-strong text-xs font-semibold tracking-wider uppercase">
-                  Step {index + 1}
-                </p>
-                <h3 className="text-foreground mt-2 text-base font-semibold">{step.title}</h3>
-                <p className="text-muted-foreground mt-2 text-sm leading-6">{step.detail}</p>
-              </li>
-            ))}
-          </ol>
+          <p className="text-muted-foreground text-base leading-7">
+            You get {round.estimatedMinutes} minutes in a {round.language} workspace that runs in
+            your browser, with no setup. Talk through your plan with the AI interviewer by voice or
+            text, run the tests as often as you like, and submit when the visible checks pass.
+            Hidden tests run on submit, and the scored report covers what you did and what you
+            explained.
+          </p>
         </section>
 
         {/* Bottom CTA */}
@@ -392,7 +335,7 @@ export function DebuggingRoundDetail({
               {relatedRounds.map((related) => (
                 <li key={related.id}>
                   <Link
-                    href={`${hubPath}/${related.id}`}
+                    href={publicRoundPath(related.id)}
                     className="border-border bg-card hover:border-accent/50 focus-visible:ring-ring flex h-full flex-col rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
                     <div className="mb-2.5 flex flex-wrap items-center gap-1.5">

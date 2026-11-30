@@ -8,7 +8,7 @@ import DebuggingRoundPage, {
   dynamicParams,
   generateMetadata,
   generateStaticParams,
-} from "@/app/rounds/debugging/[scenarioId]/page"
+} from "@/app/rounds/debugging/[slug]/page"
 import { buildDebuggingRoundSchema } from "@/components/seo/DebuggingRoundJsonLd"
 import {
   DEBUGGING_ROUNDS_HUB_PATH,
@@ -17,28 +17,31 @@ import {
   publicRoundMetaDescription,
   publicRoundPath,
   publicRoundSeoTitle,
+  publicRoundSlug,
 } from "@/lib/seo/public-round"
 import { SITE_ORIGIN } from "@/lib/seo/site"
 
-describe("/rounds/debugging/[scenarioId]", () => {
+describe("/rounds/debugging/[slug]", () => {
   it("generates static params for every debugging round and disables unknown dynamic params", () => {
     expect(dynamicParams).toBe(false)
     const params = generateStaticParams()
     const rounds = listPublicRounds()
     expect(params).toHaveLength(rounds.length)
-    expect(params.map((p) => p.scenarioId)).toEqual(rounds.map((r) => r.id))
+    expect(params.map((p) => p.slug)).toEqual(rounds.map((r) => publicRoundSlug(r.id)))
   })
 
   it("produces indexable metadata with unique canonical URLs and noindexes unknown ids", async () => {
     const sample = listPublicRounds()[0]
-    const meta = await generateMetadata({ params: Promise.resolve({ scenarioId: sample.id }) })
+    const meta = await generateMetadata({
+      params: Promise.resolve({ slug: publicRoundSlug(sample.id) }),
+    })
 
     expect(meta.title).toEqual({ absolute: publicRoundSeoTitle(sample) })
     expect(meta.alternates?.canonical).toBe(`${SITE_ORIGIN}${publicRoundPath(sample.id)}`)
     expect(meta.robots).toBeUndefined()
 
     const missing = await generateMetadata({
-      params: Promise.resolve({ scenarioId: "non-existent-dsa-id" }),
+      params: Promise.resolve({ slug: "non-existent-dsa-id" }),
     })
     expect(missing.robots).toEqual({ index: false, follow: false })
   })
@@ -65,16 +68,16 @@ describe("/rounds/debugging/[scenarioId]", () => {
   it("renders all required sections, CTA deep-link, 3 related rounds, JSON-LD, and zero em dashes", async () => {
     const round = getPublicRoundById("generic-cache-eviction-mutation")!
     const element = await DebuggingRoundPage({
-      params: Promise.resolve({ scenarioId: round.id }),
+      params: Promise.resolve({ slug: publicRoundSlug(round.id) }),
     })
     const html = renderToStaticMarkup(element)
 
     expect(html).toContain(`<h1`)
     expect(html).toContain(round.title)
     expect(html).toContain("The incident")
+    expect(html).toContain("What this round practices")
     expect(html).toContain("Files you will work in")
     expect(html).toContain("What you are assessed on")
-    expect(html).toContain("Difficulty and time")
     expect(html).toContain("How the round works")
     expect(html).toContain("Related rounds")
 
@@ -103,7 +106,7 @@ describe("/rounds/debugging/[scenarioId]", () => {
     const rounds = listPublicRounds()
     for (const round of rounds) {
       const element = await DebuggingRoundPage({
-        params: Promise.resolve({ scenarioId: round.id }),
+        params: Promise.resolve({ slug: publicRoundSlug(round.id) }),
       })
       const html = renderToStaticMarkup(element)
       expect(html, `${round.id} contains em/en dash`).not.toMatch(/[—–]/)
