@@ -25,6 +25,7 @@ import {
 import { loadSealedPack } from "@/lib/scenarios/sealed/registry.server"
 import {
   ALLOWED_PUBLIC_ROUND_KEYS,
+  canonicalPublicRoundId,
   GATED_ROUND_FIELD_NAMES,
   getPublicRoundById,
   getRelatedPublicRounds,
@@ -277,20 +278,25 @@ describe("public debugging round sealing", () => {
       ).toBeGreaterThan(0)
 
       const metadata = publicRoundMetadata(round)
-      const title = typeof metadata.title === "string" ? metadata.title : ""
+      const title =
+        metadata.title && typeof metadata.title === "object" && "absolute" in metadata.title
+          ? metadata.title.absolute
+          : ""
       const description = publicRoundMetaDescription(round)
       const canonical = String(metadata.alternates?.canonical ?? "")
 
       expect(title.length).toBeGreaterThan(0)
       expect(description.length).toBeLessThanOrEqual(160)
-      expect(canonical).toContain(publicRoundPath(round.id))
+      // A language twin's canonical is its primary's page.
+      expect(canonical).toContain(publicRoundPath(canonicalPublicRoundId(round.id)))
       expect(startRoundHref(round.id)).toBe(
         `/interview?track=debugging&scenario=${encodeURIComponent(round.id)}&practice=true`
       )
 
       titles.add(title)
-      descriptions.add(description)
-      canonicals.add(canonical)
+      // A twin shares its primary's summary, and its canonical is the primary's page anyway.
+      if (canonicalPublicRoundId(round.id) === round.id) descriptions.add(description)
+      if (canonicalPublicRoundId(round.id) === round.id) canonicals.add(canonical)
 
       const related = getRelatedPublicRounds(round, 3)
       expect(related).toHaveLength(3)
@@ -298,8 +304,9 @@ describe("public debugging round sealing", () => {
     }
 
     expect(titles.size).toBe(publicRounds.length)
-    expect(descriptions.size).toBe(publicRounds.length)
-    expect(canonicals.size).toBe(publicRounds.length)
+    const primaries = publicRounds.filter((round) => canonicalPublicRoundId(round.id) === round.id)
+    expect(descriptions.size).toBe(primaries.length)
+    expect(canonicals.size).toBe(primaries.length)
   })
 
   it("never leaks bugDescription, root cause, reference code, hidden tests, hints, or oracles on any round", async () => {

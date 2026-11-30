@@ -42,11 +42,15 @@ import { getAllBlogPosts } from "@/lib/mdx"
 import { listCaseLabs } from "@/lib/labs/case-labs"
 import { isLabsPathComingSoon } from "@/components/labs/labs-tracks"
 import {
+  canonicalPublicRoundId,
   DEBUGGING_ROUNDS_HUB_PATH,
   listPublicRounds,
   publicRoundPath,
 } from "@/lib/seo/public-round"
 import { scenarios as allScenarios } from "@/lib/scenarios"
+
+const primaryRounds = () =>
+  listPublicRounds().filter((round) => canonicalPublicRoundId(round.id) === round.id)
 
 /**
  * Hand-listed non-Learn pages in `app/sitemap.ts`: marketing, guides, comparisons, the roadmap
@@ -158,8 +162,8 @@ describe("sitemap", () => {
     // 2 = the hub plus the flat /learn/all lesson index.
     const expectedLearn = 2 + COURSE_IDS.length + listAllCourseLevels().length
     const expectedLessons = listAllCatalogEntries().length
-    // 1 = the /rounds/debugging hub plus every debugging/add-functionality round page.
-    const expectedDebuggingRounds = 1 + listPublicRounds().length
+    // 1 = the /rounds/debugging hub plus every primary debugging/add-functionality round page.
+    const expectedDebuggingRounds = 1 + primaryRounds().length
     const availableCaseLabs = listCaseLabs().filter(
       (lab) => !isLabsPathComingSoon(`/labs/${lab.id}`)
     )
@@ -174,12 +178,19 @@ describe("sitemap", () => {
     const present = new Set(urls)
     expect(present).toContain(`${SITE_ORIGIN}${DEBUGGING_ROUNDS_HUB_PATH}`)
 
-    const expectedRounds = listPublicRounds().map(
+    const expectedRounds = primaryRounds().map(
       (round) => `${SITE_ORIGIN}${publicRoundPath(round.id)}`
     )
-    expect(expectedRounds.length).toBeGreaterThanOrEqual(32)
+    expect(expectedRounds.length).toBeGreaterThanOrEqual(31)
     const missing = expectedRounds.filter((url) => !present.has(url))
     expect(missing).toEqual([])
+
+    // A language twin points its canonical at the primary, so submitting it would contradict that.
+    const twins = listPublicRounds()
+      .filter((round) => canonicalPublicRoundId(round.id) !== round.id)
+      .map((round) => `${SITE_ORIGIN}${publicRoundPath(round.id)}`)
+    expect(twins.length).toBeGreaterThan(0)
+    expect(twins.filter((url) => present.has(url))).toEqual([])
 
     const dsaUrls = allScenarios
       .filter((scenario) => scenario.type === "dsa")

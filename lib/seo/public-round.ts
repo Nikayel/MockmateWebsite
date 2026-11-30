@@ -12,7 +12,6 @@ import type {
   BugFixScenario,
   DifficultyLevel,
 } from "@/lib/scenarios/types"
-import { truncateForDescription } from "./learn-metadata"
 import { canonicalPageMetadata } from "./page-metadata"
 
 export type DebuggingScenario = BugFixScenario | AddFunctionalityScenario
@@ -300,18 +299,84 @@ export function getRelatedPublicRounds(round: PublicRound, count = 3): PublicRou
     }))
 }
 
+/** Search results cut titles at about 60 characters and descriptions at about 160. */
+export const SEO_TITLE_MAX = 60
+export const SEO_DESCRIPTION_MAX = 160
+const BRAND_SUFFIX = " | CodeSparring"
+
+/** Search titles for rounds whose page title is too long to show in full on a results page. */
+const SHORT_SEO_TITLES: Record<string, string> = {
+  "bugfix-billing-webhook-idempotency": "Billing: Duplicate Credits After Webhook Replays",
+  "bugfix-http-client-library": "Client Library: Requests Interfere and Change Shape",
+  "bugfix-onboarding": "Warm-up: The Matcher Pairs Already-Settled Money",
+  "bugfix-rate-limiter-error-handling": "Rate Limiter: Requests Slip Through in an Outage",
+  "bugfix-rate-limiter-error-handling-python": "Rate Limiter Outage Round (Python)",
+  "datadog-alert-dedup-order": "Alert Rollup Hides a Monitor's Second Page",
+  "datadog-metric-window-rollup": "Metric Rollup Pages On-Call for a Spike That Never Happened",
+  "datadog-monitor-empty-series": "Monitor Board Reads OK for a Silent Series",
+  "palantir-entity-resolution-merge": "Entity Resolution Merges Two Tenants' Entities",
+  "palantir-pipeline-order-dependence": "Pipeline Report Over-Counts One Transform",
+  "stripe-ledger-double-post": "Overlapping Batches Over-Credit One Balance",
+}
+
+/**
+ * Language twins of one round. The twin's page stays reachable from the hub, but search engines
+ * are pointed at the primary so the two near-identical pages do not compete.
+ */
+const CANONICAL_ROUND_IDS: Record<string, string> = {
+  "bugfix-rate-limiter-error-handling-python": "bugfix-rate-limiter-error-handling",
+}
+
+export function canonicalPublicRoundId(id: string): string {
+  return CANONICAL_ROUND_IDS[id] ?? id
+}
+
+/** The title shown in search results, with the brand suffix only when it fits. */
+export function publicRoundSeoTitle(round: PublicRound): string {
+  const title = SHORT_SEO_TITLES[round.id] ?? round.title
+  return title.length + BRAND_SUFFIX.length <= SEO_TITLE_MAX ? `${title}${BRAND_SUFFIX}` : title
+}
+
+/** Whole sentences only, so a description never stops mid-sentence. */
 export function publicRoundMetaDescription(round: PublicRound): string {
-  const typeLabel = round.type === "Add feature" ? "feature" : "bug-fix"
-  return truncateForDescription(
-    `${round.language} ${typeLabel} debugging interview round (${round.difficulty}, ${round.estimatedMinutes} min). ${round.summary}`
-  )
+  const isFeature = round.type === "Add feature"
+  const prefix = `${round.language} ${isFeature ? "feature" : "bug-fix"} debugging interview round (${round.difficulty}, ${round.estimatedMinutes} min).`
+  const sentences = round.summary
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .map((sentence) => (/[.!?)"']$/.test(sentence) ? sentence : `${sentence}.`))
+  const fits = (text: string) => text.length <= SEO_DESCRIPTION_MAX
+
+  let description = prefix
+  for (const sentence of sentences) {
+    if (!fits(`${description} ${sentence}`)) break
+    description = `${description} ${sentence}`
+  }
+  if (description !== prefix) return description
+  if (sentences[0] && fits(sentences[0])) return sentences[0]
+
+  // The summary opens with a sentence too long for a snippet: lead with the round's own title.
+  const task = isFeature
+    ? "Read the codebase, build the feature, and explain your design."
+    : "Reproduce the bug, find the cause, and ship a minimal fix."
+  const titled = `${round.title.replace(/[.!?:]+$/, "")}. ${prefix}`
+  if (fits(`${titled} ${task}`)) return `${titled} ${task}`
+  if (fits(titled)) return titled
+  return fits(`${prefix} ${task}`) ? `${prefix} ${task}` : prefix
 }
 
 export function publicRoundMetadata(round: PublicRound): Metadata {
-  return canonicalPageMetadata({
-    path: publicRoundPath(round.id),
-    title: round.title,
-    description: publicRoundMetaDescription(round),
-    openGraphType: "article",
-  })
+  const title = publicRoundSeoTitle(round)
+  return {
+    ...canonicalPageMetadata({
+      path: publicRoundPath(canonicalPublicRoundId(round.id)),
+      title,
+      description: publicRoundMetaDescription(round),
+      openGraphType: "article",
+    }),
+    // Absolute, because the title already carries the brand suffix when it fits.
+    title: { absolute: title },
+  }
 }

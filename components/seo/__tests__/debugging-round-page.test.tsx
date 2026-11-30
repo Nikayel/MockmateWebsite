@@ -16,6 +16,7 @@ import {
   listPublicRounds,
   publicRoundMetaDescription,
   publicRoundPath,
+  publicRoundSeoTitle,
 } from "@/lib/seo/public-round"
 import { SITE_ORIGIN } from "@/lib/seo/site"
 
@@ -32,7 +33,7 @@ describe("/rounds/debugging/[scenarioId]", () => {
     const sample = listPublicRounds()[0]
     const meta = await generateMetadata({ params: Promise.resolve({ scenarioId: sample.id }) })
 
-    expect(meta.title).toBe(sample.title)
+    expect(meta.title).toEqual({ absolute: publicRoundSeoTitle(sample) })
     expect(meta.alternates?.canonical).toBe(`${SITE_ORIGIN}${publicRoundPath(sample.id)}`)
     expect(meta.robots).toBeUndefined()
 

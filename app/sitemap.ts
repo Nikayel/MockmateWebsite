@@ -54,6 +54,7 @@ import {
   trackPath,
 } from "@/lib/tutorials/lesson-routes"
 import {
+  canonicalPublicRoundId,
   DEBUGGING_ROUNDS_HUB_PATH,
   listPublicRounds,
   publicRoundPath,
@@ -121,11 +122,14 @@ function buildDebuggingRoundPages(): MetadataRoute.Sitemap {
     },
   ]
 
-  const rounds: MetadataRoute.Sitemap = listPublicRounds().map((round) => ({
-    url: absoluteUrl(publicRoundPath(round.id)),
-    changeFrequency: "monthly" as const,
-    priority: 0.7,
-  }))
+  // Language twins point at their primary page, so only primaries are submitted.
+  const rounds: MetadataRoute.Sitemap = listPublicRounds()
+    .filter((round) => canonicalPublicRoundId(round.id) === round.id)
+    .map((round) => ({
+      url: absoluteUrl(publicRoundPath(round.id)),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    }))
 
   return [...hub, ...rounds]
 }
