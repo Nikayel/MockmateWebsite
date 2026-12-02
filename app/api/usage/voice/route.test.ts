@@ -7,6 +7,11 @@ const mocks = vi.hoisted(() => ({
   trackVoiceUsage: vi.fn(),
   loggerInfo: vi.fn(),
   loggerError: vi.fn(),
+  isGuestSessionOwner: vi.fn(),
+}))
+
+vi.mock("@/lib/voice/guest-voice-auth", () => ({
+  isGuestSessionOwner: mocks.isGuestSessionOwner,
 }))
 
 vi.mock("@/lib/rate-limiting", () => ({
@@ -40,11 +45,13 @@ vi.mock("@/lib/logger", () => ({
 
 function createRequest(
   body: unknown,
-  authHeader: string | null = "Bearer valid-token"
+  authHeader: string | null = "Bearer valid-token",
+  guestId: string | null = null
 ): NextRequest {
   return {
     headers: {
-      get: (name: string) => (name === "Authorization" ? authHeader : null),
+      get: (name: string) =>
+        name === "Authorization" ? authHeader : name === "X-Guest-Id" ? guestId : null,
     },
     json: () => Promise.resolve(body),
   } as unknown as NextRequest
@@ -125,5 +132,54 @@ describe("/api/usage/voice", () => {
     expect(response).toBe(blocked)
     expect(mocks.verifyIdToken).not.toHaveBeenCalled()
     expect(mocks.trackVoiceUsage).not.toHaveBeenCalled()
+  })
+
+  describe("guests", () => {
+    const GUEST_ID = "guest-12345678-1234-1234-1234-123456789abc"
+
+    it("tracks a guest's minutes against the guest id when they own the session", async () => {
+      mocks.isGuestSessionOwner.mockResolvedValue(true)
+      const { POST } = await import("./route")
+
+      const response = await POST(createRequest(validBody, null, GUEST_ID))
+
+      expect(response.status).toBe(200)
+      expect(mocks.isGuestSessionOwner).toHaveBeenCalledWith({
+        guestId: GUEST_ID,
+        sessionId: "session-1",
+      })
+      expect(mocks.trackVoiceUsage).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: GUEST_ID, sessionId: "session-1" })
+      )
+      expect(mocks.verifyIdToken).not.toHaveBeenCalled()
+    })
+
+    it("returns 401 without tracking when the guest does not own the session", async () => {
+      mocks.isGuestSessionOwner.mockResolvedValue(false)
+      const { POST } = await import("./route")
+
+      const response = await POST(createRequest(validBody, null, GUEST_ID))
+
+      expect(response.status).toBe(401)
+      expect(mocks.trackVoiceUsage).not.toHaveBeenCalled()
+    })
+
+    it("returns 401 with neither a bearer token nor a guest id", async () => {
+      const { POST } = await import("./route")
+
+      const response = await POST(createRequest(validBody, null, null))
+
+      expect(response.status).toBe(401)
+      expect(mocks.trackVoiceUsage).not.toHaveBeenCalled()
+    })
+
+    it("returns 401 for a non-bearer Authorization header instead of trying it", async () => {
+      const { POST } = await import("./route")
+
+      const response = await POST(createRequest(validBody, "Basic abc", GUEST_ID))
+
+      expect(response.status).toBe(401)
+      expect(mocks.verifyIdToken).not.toHaveBeenCalled()
+    })
   })
 })

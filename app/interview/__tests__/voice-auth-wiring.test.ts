@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest"
  * Guards the wiring, because the bug was in the wiring and every unit underneath it was already
  * green.
  *
- * `useVoiceInput` needs `getAuthToken` to authenticate the Deepgram token grant. Without it
+ * `useVoiceInput` needs `getAuthHeaders` to authenticate the Deepgram token grant. Without it
  * `DeepgramVoiceService.isConfigured()` returns false, and because the interview asks for
  * `fallbackToWebSpeech: true` the hook quietly downgrades to the browser recognizer. Nothing
  * throws, nothing logs, and the user still sees a transcript, so the failure is invisible.
@@ -53,11 +53,11 @@ describe("interview voice auth wiring", () => {
     expect(calls.length).toBeGreaterThan(0)
   })
 
-  it("passes getAuthToken to every useVoiceInput call", () => {
+  it("passes getAuthHeaders to every useVoiceInput call", () => {
     calls.forEach((options, i) => {
       expect(
-        options.includes("getAuthToken"),
-        `useVoiceInput call #${i + 1} in app/interview/page.tsx does not pass getAuthToken. ` +
+        options.includes("getAuthHeaders"),
+        `useVoiceInput call #${i + 1} in app/interview/page.tsx does not pass getAuthHeaders. ` +
           `Deepgram cannot authenticate its token grant without it, and fallbackToWebSpeech will ` +
           `silently downgrade the interview to the browser recognizer.`
       ).toBe(true)
@@ -67,6 +67,13 @@ describe("interview voice auth wiring", () => {
   it("resolves the token through firebaseUser.getIdToken, not a captured string", () => {
     // getIdToken() refreshes a token close to expiry. A string captured at mount goes stale after
     // an hour, and a long interview would lose Deepgram partway through with no visible error.
-    expect(source).toMatch(/getVoiceAuthToken[\s\S]{0,200}firebaseUser\.getIdToken\(\)/)
+    expect(source).toMatch(/getVoiceAuthHeaders[\s\S]{0,200}firebaseUser\.getIdToken\(\)/)
+  })
+
+  it("gives guests voice through their guest id and trial session id", () => {
+    // Guests used to get a null credential and a "Sign in to use voice" wall at the mic.
+    expect(source).toMatch(
+      /getVoiceAuthHeaders[\s\S]{0,400}"X-Guest-Id": guestId, \[GUEST_SESSION_HEADER\]: currentSessionId/
+    )
   })
 })

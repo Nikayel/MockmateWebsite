@@ -52,6 +52,10 @@ describe("classifyVoiceError", () => {
       ).toBe("not-signed-in")
     })
 
+    it("classifies a guest whose trial replies are used up", () => {
+      expect(classifyVoiceError(new Error("Guest voice limit reached"))).toBe("guest-limit")
+    })
+
     it("classifies the 503 refusal", () => {
       expect(
         classifyVoiceError(
@@ -87,6 +91,7 @@ describe("classifyVoiceError", () => {
 describe("voiceUnavailableCopy", () => {
   const ALL: VoiceUnavailableReason[] = [
     "not-signed-in",
+    "guest-limit",
     "service-unavailable",
     "credentials",
     "mic-denied",
@@ -113,9 +118,12 @@ describe("voiceUnavailableCopy", () => {
     }
   })
 
-  it("marks the one reason that retrying cannot fix", () => {
-    expect(voiceUnavailableCopy("not-signed-in").canRetry).toBe(false)
-    for (const reason of ALL.filter((r) => r !== "not-signed-in")) {
+  it("marks the reasons that retrying cannot fix", () => {
+    const needsAccount: VoiceUnavailableReason[] = ["not-signed-in", "guest-limit"]
+    for (const reason of needsAccount) {
+      expect(voiceUnavailableCopy(reason).canRetry).toBe(false)
+    }
+    for (const reason of ALL.filter((r) => !needsAccount.includes(r))) {
       expect(voiceUnavailableCopy(reason).canRetry).toBe(true)
     }
   })

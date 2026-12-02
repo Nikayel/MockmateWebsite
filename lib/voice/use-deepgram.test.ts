@@ -28,7 +28,7 @@ vi.mock("./deepgram-service", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./deepgram-service")>()
 
   class FakeDeepgramVoiceService {
-    setAuthTokenProvider() {}
+    setAuthHeadersProvider() {}
     setOnTranscript() {}
     setOnError() {}
     setOnStatus(callback: NonNullable<typeof fakeService.onStatus>) {
@@ -67,7 +67,10 @@ function reportedBody(call = 0) {
 
 function renderVoiceHook() {
   return renderHook(() =>
-    useDeepgram({ sessionId: "session-1", getAuthToken: async () => "id-token" })
+    useDeepgram({
+      sessionId: "session-1",
+      getAuthHeaders: async () => ({ Authorization: "Bearer id-token" }),
+    })
   )
 }
 

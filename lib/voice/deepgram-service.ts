@@ -138,7 +138,7 @@ export class DeepgramVoiceService {
   private maxDurationTimeout: ReturnType<typeof setTimeout> | null = null
   private lastSentTranscript: string = ""
   private maxDurationMs: number = 180000 // 3 minutes default
-  private getAuthToken: (() => Promise<string | null>) | null = null
+  private getAuthHeaders: (() => Promise<Record<string, string> | null>) | null = null
   private accessToken: string = ""
   private transcriptMuted: boolean = false
 
@@ -167,15 +167,17 @@ export class DeepgramVoiceService {
   }
 
   /**
-   * Supply the way to get a Firebase ID token, used to authenticate the token-grant call.
+   * Supply the request headers that authenticate the token-grant call: a fresh Firebase ID token
+   * for signed-in users, or the guest id and trial session id for guests. Null means there is no
+   * credential (a guest with no trial session), and voice reports "not signed in".
    *
-   * A provider rather than a token string, because Firebase ID tokens expire after an hour and
-   * `getIdToken()` refreshes one that is close to expiry. A string captured when the hook mounted
-   * would be stale in any interview that ran longer than that, and the failure would be silent:
-   * the grant 401s, Deepgram never connects, and the caller falls back to Web Speech.
+   * A provider rather than fixed headers, because Firebase ID tokens expire after an hour and
+   * `getIdToken()` refreshes one that is close to expiry. Headers captured when the hook mounted
+   * would be stale in any interview that ran longer than that, and a guest's session id is only
+   * known once the trial session starts.
    */
-  setAuthTokenProvider(provider: (() => Promise<string | null>) | null): void {
-    this.getAuthToken = provider
+  setAuthHeadersProvider(provider: (() => Promise<Record<string, string> | null>) | null): void {
+    this.getAuthHeaders = provider
   }
 
   /**
@@ -186,15 +188,17 @@ export class DeepgramVoiceService {
    * by the second recording. Granting per connection cannot go stale at all.
    */
   private async fetchAccessToken(): Promise<void> {
-    const authToken = this.getAuthToken ? await this.getAuthToken() : null
-    if (!authToken) {
+    const authHeaders = this.getAuthHeaders ? await this.getAuthHeaders() : null
+    if (!authHeaders) {
       throw new Error("Auth token required to fetch a Deepgram access token")
     }
 
-    const response = await sessionFetch("/api/voice/token", {
-      headers: { Authorization: `Bearer ${authToken}` },
-    })
+    const response = await sessionFetch("/api/voice/token", { headers: authHeaders })
 
+    if (response.status === 403) {
+      // A guest whose trial session has no interviewer replies left.
+      throw new Error("Guest voice limit reached")
+    }
     if (!response.ok) {
       // 503 = the server refused to serve a credential; typing input keeps
       // working, so tell the user that instead of a generic failure.
@@ -216,7 +220,7 @@ export class DeepgramVoiceService {
    * Check if Deepgram is configured (has API key or can fetch one)
    */
   isConfigured(): boolean {
-    return !!this.config.apiKey || !!this.getAuthToken
+    return !!this.config.apiKey || !!this.getAuthHeaders
   }
 
   /**

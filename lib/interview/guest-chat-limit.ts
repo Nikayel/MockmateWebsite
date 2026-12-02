@@ -10,6 +10,8 @@ export const GUEST_CHAT_TURN_LIMIT = 3
 export const GUEST_CHAT_LIMIT_CODE = "GUEST_CHAT_LIMIT_REACHED" as const
 export const GUEST_TURNS_REMAINING_HEADER = "X-Guest-Turns-Remaining"
 export const GUEST_TURNS_LIMIT_HEADER = "X-Guest-Turns-Limit"
+/** Header carrying the guest's active trial session id on voice requests. */
+export const GUEST_SESSION_HEADER = "X-Guest-Session-Id"
 
 const GUEST_ID_PATTERN = /^guest-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

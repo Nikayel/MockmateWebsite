@@ -1,9 +1,9 @@
 /**
  * Why voice is not working, and what to tell the candidate about it.
  *
- * `DeepgramVoiceService.isConfigured()` is `!!apiKey || !!getAuthToken`, and
- * `getAuthToken` is a FUNCTION that the interview page always passes (a test
- * enforces it). So isConfigured is true even for a guest whose token resolves
+ * `DeepgramVoiceService.isConfigured()` is `!!apiKey || !!getAuthHeaders`, and
+ * `getAuthHeaders` is a FUNCTION that the interview page always passes (a test
+ * enforces it). So isConfigured is true even for a guest whose headers resolve
  * to null, and gating the microphone on it would gate on nothing. Every real
  * failure happens later, when startTranscription actually tries to get a
  * credential and a microphone.
@@ -17,6 +17,8 @@
 export type VoiceUnavailableReason =
   /** No auth token, so the token grant was never attempted. Guests land here. */
   | "not-signed-in"
+  /** A guest whose trial session has no interviewer replies left. */
+  | "guest-limit"
   /** Our own endpoint declined to issue a credential (503, spend guard, outage). */
   | "service-unavailable"
   /** A credential was refused or could not be obtained for another reason. */
@@ -72,6 +74,7 @@ export function classifyVoiceError(error: unknown): VoiceUnavailableReason {
   const message = error instanceof Error ? error.message : String(error ?? "")
 
   if (message.includes("Auth token required")) return "not-signed-in"
+  if (message.includes("Guest voice limit reached")) return "guest-limit"
   if (message.includes("temporarily unavailable")) return "service-unavailable"
   if (message.includes("Failed to fetch voice token")) return "credentials"
   if (message.includes("credentials not available")) return "credentials"
@@ -95,6 +98,12 @@ export function voiceUnavailableCopy(reason: VoiceUnavailableReason): VoiceUnava
       return {
         title: "Sign in to use voice",
         detail: "Voice transcription needs an account. You can keep typing your answers.",
+        canRetry: false,
+      }
+    case "guest-limit":
+      return {
+        title: "Create a free account to keep using voice",
+        detail: "Your free trial replies are used up. You can keep typing your answers.",
         canRetry: false,
       }
     case "service-unavailable":

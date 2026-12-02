@@ -31,13 +31,14 @@ export interface UseDeepgramOptions extends DeepgramConfig {
   // Usage tracking
   sessionId?: string
   /**
-   * How to get a Firebase ID token. Required: without it the token grant cannot be authenticated,
-   * the service reports itself unconfigured, and voice is unavailable for the session. There is no
-   * fallback recognizer any more, deliberately - see useVoiceInput.
+   * How to get the headers that authenticate voice requests: a Firebase ID token for signed-in
+   * users, or the guest id and trial session id for guests. Required: without it the token grant
+   * cannot be authenticated, the service reports itself unconfigured, and voice is unavailable for
+   * the session. There is no fallback recognizer any more, deliberately - see useVoiceInput.
    *
-   * A getter rather than a string so the token is always fresh; see `setAuthTokenProvider`.
+   * A getter rather than fixed headers so the token is always fresh; see `setAuthHeadersProvider`.
    */
-  getAuthToken?: () => Promise<string | null>
+  getAuthHeaders?: () => Promise<Record<string, string> | null>
 }
 
 export interface UseDeepgramReturn {
@@ -60,9 +61,9 @@ export interface UseDeepgramReturn {
   // Info
   /**
    * Whether a credential source EXISTS. Not whether voice will work: this is
-   * `!!apiKey || !!getAuthToken`, and getAuthToken is a function the interview
-   * page always supplies, so it stays true even for a guest whose token
-   * resolves to null. Use `unavailableReason` to decide what to show.
+   * `!!apiKey || !!getAuthHeaders`, and getAuthHeaders is a function the interview
+   * page always supplies, so it stays true even for a guest whose headers
+   * resolve to null. Use `unavailableReason` to decide what to show.
    */
   isConfigured: boolean
   /**
@@ -136,11 +137,11 @@ export function useDeepgram(options: UseDeepgramOptions = {}): UseDeepgramReturn
   const onMaxDurationRef = useRef(options.onMaxDuration)
   // Held in a ref like the callbacks above: callers pass an inline arrow, so depending on its
   // identity would tear down and rebuild the service (and its socket) on every render.
-  const getAuthTokenRef = useRef(options.getAuthToken)
+  const getAuthHeadersRef = useRef(options.getAuthHeaders)
   onUtteranceEndRef.current = options.onUtteranceEnd
   onTranscriptRef.current = options.onTranscript
   onMaxDurationRef.current = options.onMaxDuration
-  getAuthTokenRef.current = options.getAuthToken
+  getAuthHeadersRef.current = options.getAuthHeaders
 
   // One report per recording session. `stopRecording` and the unmount cleanup can both run for
   // the same audio (stop, then navigate away), and Deepgram must not be billed twice for it.
@@ -158,7 +159,7 @@ export function useDeepgram(options: UseDeepgramOptions = {}): UseDeepgramReturn
   const reportUsageRef = useRef<(finalTranscript: string) => void>(() => {})
   reportUsageRef.current = (finalTranscript: string) => {
     const startedAt = recordingStartTimeRef.current
-    if (usageReportedRef.current || !startedAt || !getAuthTokenRef.current) return
+    if (usageReportedRef.current || !startedAt || !getAuthHeadersRef.current) return
 
     const payload = buildVoiceUsagePayload({
       startedAt,
@@ -176,13 +177,13 @@ export function useDeepgram(options: UseDeepgramOptions = {}): UseDeepgramReturn
     // the token that was current when recording started.
     void (async () => {
       try {
-        const authToken = await getAuthTokenRef.current?.()
-        if (!authToken) return
+        const authHeaders = await getAuthHeadersRef.current?.()
+        if (!authHeaders) return
         await sessionFetch("/api/usage/voice", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${authToken}`,
+            ...authHeaders,
           },
           // The unmount path fires while the page may already be tearing down, and keepalive lets
           // the request outlive the document. sendBeacon cannot be used instead: the route
@@ -215,8 +216,8 @@ export function useDeepgram(options: UseDeepgramOptions = {}): UseDeepgramReturn
 
     // Pass the token provider so the service can grant itself a Deepgram access token. Read
     // through the ref at call time, so the service sees the current getter without being rebuilt.
-    service.setAuthTokenProvider(
-      options.getAuthToken ? () => getAuthTokenRef.current?.() ?? Promise.resolve(null) : null
+    service.setAuthHeadersProvider(
+      options.getAuthHeaders ? () => getAuthHeadersRef.current?.() ?? Promise.resolve(null) : null
     )
 
     serviceRef.current = service
@@ -456,11 +457,11 @@ export function useVoiceInput(options: UseDeepgramOptions = {}) {
     if (!deepgram.isConfigured && !warned.current) {
       warned.current = true
       logger.warn("Voice unavailable: Deepgram reported itself unconfigured", {
-        hasAuthTokenGetter: Boolean(options.getAuthToken),
+        hasAuthHeadersGetter: Boolean(options.getAuthHeaders),
         sessionId: options.sessionId,
       })
     }
-  }, [deepgram.isConfigured, options.getAuthToken, options.sessionId])
+  }, [deepgram.isConfigured, options.getAuthHeaders, options.sessionId])
 
   return {
     ...deepgram,

@@ -15,6 +15,7 @@ import "@/lib/firebase-admin" // Initialize Firebase Admin
 import { apiRateLimit } from "@/lib/rate-limiting"
 import { trackVoiceUsage, DEEPGRAM_COSTS } from "@/lib/usage-tracking"
 import { logger } from "@/lib/logger"
+import { isGuestSessionOwner } from "@/lib/voice/guest-voice-auth"
 
 // A single voice turn cannot bill more than one hour, and the transcript length
 // is bounded so a forged value cannot inflate stored usage metadata.
@@ -30,15 +31,13 @@ export async function POST(req: NextRequest) {
     const rateLimitResult = await apiRateLimit(req)
     if (rateLimitResult) return rateLimitResult
 
-    // Verify authentication
+    // Signed-in users send a Firebase ID token; guests send their guest id and
+    // must own the session the minutes are billed to.
     const authHeader = req.headers.get("Authorization")
-    if (!authHeader?.startsWith("Bearer ")) {
+    const guestId = authHeader ? null : req.headers.get("X-Guest-Id")
+    if (authHeader ? !authHeader.startsWith("Bearer ") : !guestId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
-
-    const token = authHeader.split("Bearer ")[1]
-    const decodedToken = await getAuth().verifyIdToken(token)
-    const userId = decodedToken.uid
 
     // Parse + validate request body (rejects out-of-range duration and bounds
     // the transcript length before the values reach usage/cost tracking).
@@ -48,6 +47,18 @@ export async function POST(req: NextRequest) {
     }
 
     const { sessionId, durationSeconds, model, transcriptLength } = parsed.data
+
+    let userId: string
+    if (guestId) {
+      if (!(await isGuestSessionOwner({ guestId, sessionId }))) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      }
+      userId = guestId
+    } else {
+      const token = authHeader!.split("Bearer ")[1]
+      const decodedToken = await getAuth().verifyIdToken(token)
+      userId = decodedToken.uid
+    }
 
     // Keep the model whitelist against the known Deepgram cost table
     if (!Object.keys(DEEPGRAM_COSTS).includes(model)) {

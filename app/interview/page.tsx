@@ -59,6 +59,7 @@ import { useStreamingFeedback } from "@/lib/hooks/use-streaming-feedback"
 import { useScoringProgress } from "@/lib/interview/useScoringProgress"
 import { useHintAgent } from "@/lib/hooks/useHintAgent"
 import { voiceUnavailableCopy } from "@/lib/voice/voice-availability"
+import { GUEST_SESSION_HEADER } from "@/lib/interview/guest-chat-limit"
 import { getInitialPartnerMessage, getProblemTypeLabel } from "./_utils/interview-messages"
 import { EDITOR_LANGUAGES, getBugfixScenarioLanguage, type EditorLanguage } from "./_utils/language"
 import {
@@ -263,23 +264,29 @@ function InterviewPageContent() {
     partner: false,
   })
 
+  // Declared before the voice/hint hooks below, which stamp it onto their
+  // usage reports for per-session cost attribution.
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
+
   // Voice recording - using Deepgram with Web Speech API fallback
   // Auto-send enabled: sends automatically after 500ms pause
   //
-  // `getAuthToken` is not optional. The Deepgram service authenticates its token grant with it,
+  // `getAuthHeaders` is not optional. The Deepgram service authenticates its token grant with it,
   // so without one it reports itself unconfigured and voice is unavailable for the whole session.
   // That used to be survivable-looking, because the hook fell back to the browser recognizer and
   // an interview still produced a transcript; what it actually meant was that Nova-3, the keyterm
   // vocabulary and the Big-O repair were all inert while their tests passed. The fallback is gone,
   // so this now fails visibly instead.
-  const getVoiceAuthToken = useCallback(async () => {
-    if (!firebaseUser) return null
-    return firebaseUser.getIdToken()
-  }, [firebaseUser])
-
-  // Declared before the voice/hint hooks below, which stamp it onto their
-  // usage reports for per-session cost attribution.
-  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
+  //
+  // Guests authenticate with their guest id and trial session id, the same pair guest chat uses,
+  // and the server grants voice only while that session has interviewer replies left.
+  const getVoiceAuthHeaders = useCallback(async (): Promise<Record<string, string> | null> => {
+    if (firebaseUser) return { Authorization: `Bearer ${await firebaseUser.getIdToken()}` }
+    if (guestId && currentSessionId) {
+      return { "X-Guest-Id": guestId, [GUEST_SESSION_HEADER]: currentSessionId }
+    }
+    return null
+  }, [firebaseUser, guestId, currentSessionId])
 
   useEffect(() => {
     setSystemDesignFeedbackQueued(false)
@@ -288,7 +295,7 @@ function InterviewPageContent() {
   const interviewerVoice = useVoiceInput({
     autoSendEnabled: true,
     autoSendDelayMs: 500,
-    getAuthToken: getVoiceAuthToken,
+    getAuthHeaders: getVoiceAuthHeaders,
     // Bills the Deepgram minutes to the session (the hook reads the CURRENT
     // value at report time, so starting a session mid-recording still tags).
     sessionId: currentSessionId ?? undefined,
@@ -311,9 +318,9 @@ function InterviewPageContent() {
 
   // Backwards compatible aliases
   // Only surfaced once something has actually failed. `isConfigured` cannot
-  // carry this: it is `!!apiKey || !!getAuthToken`, and getAuthToken is a
-  // function we always pass, so it reads true even for a guest whose token
-  // resolves to null. The truth is only known after a start attempt.
+  // carry this: it is `!!apiKey || !!getAuthHeaders`, and getAuthHeaders is a
+  // function we always pass, so it reads true even for a guest whose headers
+  // resolve to null. The truth is only known after a start attempt.
   const interviewerVoiceUnavailable = interviewerVoice.unavailableReason
     ? voiceUnavailableCopy(interviewerVoice.unavailableReason)
     : null
