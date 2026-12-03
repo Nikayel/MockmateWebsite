@@ -98,6 +98,10 @@ export function buildListenUrl(config: DeepgramConfig): string {
     smart_format: String(config.smartFormat),
     utterance_end_ms: String(config.utteranceEndMs),
     vad_events: String(config.vadEvents),
+    // Opt every stream out of Deepgram's Model Improvement Program so Deepgram does
+    // not keep our users' audio to train its own models. The privacy policy and
+    // voice consent copy rely on this; do not remove it without updating both.
+    mip_opt_out: "true",
   })
 
   if (config.endpointing !== false) {

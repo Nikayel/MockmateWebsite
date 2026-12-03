@@ -72,6 +72,11 @@ describe("buildListenUrl", () => {
     expect(params.get("vad_events")).toBe("true")
   })
 
+  it("always opts out of Deepgram's Model Improvement Program", () => {
+    const params = new URL(buildListenUrl(resolvedConfig())).searchParams
+    expect(params.get("mip_opt_out")).toBe("true")
+  })
+
   it("sends endpointing when it is a number", () => {
     const params = new URL(buildListenUrl(resolvedConfig({ endpointing: 500 }))).searchParams
 
