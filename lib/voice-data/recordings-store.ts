@@ -12,6 +12,7 @@ import { voiceRecordingsBucketName } from "./config"
 import type { VoicePurpose } from "./consent-copy"
 import type { VoiceDataConsent } from "./consent"
 import type { ResolvedVoicePolicy, VoiceLocation } from "./jurisdictions/types"
+import { recordVoiceDataEvent } from "./events"
 import {
   RECORDING_SCHEMA_VERSION,
   fileExtensionFor,
@@ -158,11 +159,19 @@ export async function purgeExpiredRecordings(
     .get()
 
   const files = bucket()
+  const deletedPerUser = new Map<string, number>()
   for (const doc of snapshot.docs) {
-    const { storagePath } = doc.data() as VoiceRecordingDoc
+    const { storagePath, userId } = doc.data() as VoiceRecordingDoc
     // The document goes only after its audio is gone, so a failed file delete is retried next run.
     await files.file(storagePath).delete({ ignoreNotFound: true })
     await doc.ref.delete()
+    deletedPerUser.set(userId, (deletedPerUser.get(userId) ?? 0) + 1)
+  }
+  for (const [userId, count] of deletedPerUser) {
+    await recordVoiceDataEvent(
+      { type: "recordings_deleted", userId, reason: "retention", count },
+      now
+    )
   }
   return { deleted: snapshot.size, hasMore: snapshot.size === limit }
 }

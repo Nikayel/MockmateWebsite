@@ -12,6 +12,7 @@ import {
   recordingUploadSchema,
 } from "@/lib/voice-data/recording-schema"
 import { deleteUserRecordings, storeRecording } from "@/lib/voice-data/recordings-store"
+import { recordVoiceDataEvent } from "@/lib/voice-data/events"
 
 export const dynamic = "force-dynamic"
 
@@ -75,6 +76,12 @@ export const POST = withAuth(async ({ userId, request }) => {
 export const DELETE = withAuth(async ({ userId }) => {
   try {
     const deleted = await deleteUserRecordings(userId)
+    await recordVoiceDataEvent({
+      type: "recordings_deleted",
+      userId,
+      reason: "user_request",
+      count: deleted,
+    })
     return NextResponse.json({ deleted })
   } catch (error) {
     logger.error("Voice recordings were not deleted", { userId, error })

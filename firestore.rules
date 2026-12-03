@@ -668,6 +668,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Opt-in, opt-out and deletion log for the admin panel. Server-only.
+    match /voice_data_events/{eventId} {
+      allow read, write: if false;
+    }
+
     // Feedback jobs contain private prompt text and sealed grading context.
     // The Admin SDK worker is the only reader/writer.
     match /feedback_jobs/{jobId} {

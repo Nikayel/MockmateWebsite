@@ -131,6 +131,11 @@ export const USER_KEYED_QUERIES: readonly UserKeyedQuery[] = [
     note: "Normally already removed with their audio by deleteUserRecordings; listed so no document can survive.",
   },
   {
+    collection: "voice_data_events",
+    fields: ["userId"],
+    note: "Opt-in, opt-out and deletion log (lib/voice-data/events.ts).",
+  },
+  {
     collection: "payment_history",
     fields: ["user_id"],
     note: "Stripe remains the record of the transaction itself for tax purposes; this is our copy.",

@@ -22,6 +22,8 @@ export interface VoiceDataConsent {
   userId: string
   /** The `VOICE_CONSENT_VERSION` of the text the user saw. */
   version: string
+  /** True when any purpose is on. Stored, not derived, so the admin list can filter on it. */
+  optedIn: boolean
   /** Which form the user agreed through. A single checkbox never covers an "explicit" location. */
   style: VoiceConsentStyle
   purposes: Record<VoicePurpose, boolean>
@@ -126,6 +128,7 @@ export async function saveVoiceConsent(
   const consent: VoiceDataConsent = {
     userId,
     version: decision.version,
+    optedIn,
     style: decision.style,
     purposes: decision.purposes,
     ageConfirmed: optedIn && decision.ageConfirmed,

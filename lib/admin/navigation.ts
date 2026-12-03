@@ -108,6 +108,13 @@ export const ADMIN_NAV: readonly AdminNavEntry[] = [
     section: "Operations",
     permission: "view_analytics",
   },
+  // Lists users by email, so the Users-page gate rather than view_analytics.
+  {
+    name: "Voice Data",
+    href: "/admin/voice-data",
+    section: "Operations",
+    permission: "view_users",
+  },
   {
     name: "Learn Usage",
     href: "/admin/learn-usage",

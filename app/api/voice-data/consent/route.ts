@@ -14,6 +14,7 @@ import { resolveVoicePolicy } from "@/lib/voice-data/jurisdictions/resolve"
 import { locationFromHeaders } from "@/lib/voice-data/location"
 import { deleteUserRecordings } from "@/lib/voice-data/recordings-store"
 import { buildConsentStatus } from "@/lib/voice-data/status"
+import { recordVoiceDataEvent } from "@/lib/voice-data/events"
 
 // Reads auth and geo headers, so it must run per request.
 export const dynamic = "force-dynamic"
@@ -66,8 +67,25 @@ export const PUT = withAuth(async ({ userId, request }) => {
 
   try {
     const consent = await saveVoiceConsent(userId, decision, policy)
-    if (!optingIn) {
+    if (optingIn) {
+      await recordVoiceDataEvent({
+        type: "consent_given",
+        userId,
+        style: consent.style,
+        purposes: consent.purposes,
+        location: consent.location,
+        version: consent.version,
+      })
+    } else {
+      await recordVoiceDataEvent({ type: "consent_withdrawn", userId, location: consent.location })
       const deleted = await deleteUserRecordings(userId)
+      // Logged even at zero, so the panel shows the withdrawal deletion actually ran.
+      await recordVoiceDataEvent({
+        type: "recordings_deleted",
+        userId,
+        reason: "withdrawal",
+        count: deleted,
+      })
       logger.info("Voice consent withdrawn; recordings deleted", { userId, deleted })
     }
     return NextResponse.json(buildConsentStatus(available, consent, policy))

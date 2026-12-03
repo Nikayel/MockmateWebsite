@@ -255,6 +255,7 @@ const ROUTE_RULES: RouteRule[] = [
     roles: PEOPLE_HANDLERS,
   },
   { route: "users", method: "GET", permission: PERMISSIONS.VIEW_USERS, roles: ALL_ROLES },
+  { route: "voice-data", method: "GET", permission: PERMISSIONS.VIEW_USERS, roles: ALL_ROLES },
   {
     route: "users",
     method: "DELETE",

@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({
   storeRecording: vi.fn(),
   deleteUserRecordings: vi.fn(),
   loggerError: vi.fn(),
+  recordVoiceDataEvent: vi.fn(),
 }))
+
+vi.mock("@/lib/voice-data/events", () => ({ recordVoiceDataEvent: mocks.recordVoiceDataEvent }))
 
 vi.mock("@/lib/auth-helpers", () => ({
   withAuth:
@@ -37,7 +40,7 @@ vi.mock("@/lib/voice-data/consent", async () => {
 import { VOICE_CONSENT_VERSION } from "@/lib/voice-data/consent-copy"
 import type { VoiceDataConsent } from "@/lib/voice-data/consent"
 import { PUT } from "../consent/route"
-import { POST } from "../recordings/route"
+import { DELETE, POST } from "../recordings/route"
 
 function requestFrom(location: string, init: RequestInit): NextRequest {
   const [country, region] = location.split("-")
@@ -200,5 +203,72 @@ describe("PUT /api/voice-data/consent", () => {
   it("refuses an opt-in when storage is off", async () => {
     mocks.available.mockResolvedValue(false)
     expect((await PUT(decisionRequest("US-NY", optIn))).status).toBe(409)
+  })
+})
+
+describe("voice data events", () => {
+  const eventTypes = () => mocks.recordVoiceDataEvent.mock.calls.map(([event]) => event.type)
+
+  it("logs an opt-in with its form and location", async () => {
+    await PUT(
+      decisionRequest("US-NY", {
+        style: "single-checkbox",
+        purposes: { productImprovement: true, cuesModelTraining: true },
+        ageConfirmed: true,
+        signatureName: null,
+        disclosuresShown: ["us-transfer"],
+        version: VOICE_CONSENT_VERSION,
+      })
+    )
+    expect(mocks.recordVoiceDataEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "consent_given", userId: "user-1", style: "single-checkbox" })
+    )
+    expect(eventTypes()).not.toContain("recordings_deleted")
+  })
+
+  it("logs a withdrawal and the deletion it triggered, with the count", async () => {
+    await PUT(
+      decisionRequest("US-NY", {
+        style: "explicit",
+        purposes: { productImprovement: false, cuesModelTraining: false },
+        ageConfirmed: false,
+        signatureName: null,
+        disclosuresShown: [],
+        version: VOICE_CONSENT_VERSION,
+      })
+    )
+    expect(eventTypes()).toEqual(["consent_withdrawn", "recordings_deleted"])
+    expect(mocks.recordVoiceDataEvent).toHaveBeenLastCalledWith({
+      type: "recordings_deleted",
+      userId: "user-1",
+      reason: "withdrawal",
+      count: 2,
+    })
+  })
+
+  it("logs a user's own delete-all as a user request", async () => {
+    const res = await DELETE(new Request("https://codesparring.dev/api") as unknown as NextRequest)
+    expect(res.status).toBe(200)
+    expect(mocks.recordVoiceDataEvent).toHaveBeenCalledWith({
+      type: "recordings_deleted",
+      userId: "user-1",
+      reason: "user_request",
+      count: 2,
+    })
+  })
+
+  it("logs nothing for a refused opt-in", async () => {
+    mocks.available.mockResolvedValue(false)
+    await PUT(
+      decisionRequest("US-NY", {
+        style: "single-checkbox",
+        purposes: { productImprovement: true, cuesModelTraining: true },
+        ageConfirmed: true,
+        signatureName: null,
+        disclosuresShown: ["us-transfer"],
+        version: VOICE_CONSENT_VERSION,
+      })
+    )
+    expect(mocks.recordVoiceDataEvent).not.toHaveBeenCalled()
   })
 })
