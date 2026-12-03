@@ -45,6 +45,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { SubscriptionStatusBanner } from "@/components/ui/subscription-status-banner"
 import { ResearchConsentCard } from "@/components/account/ResearchConsentCard"
+import { VoiceDataConsentCard } from "@/components/account/VoiceDataConsentCard"
 import { SendFeedbackCard } from "@/components/feedback/SendFeedbackCard"
 import { Profile, ProfileQuota, PaymentHistory } from "@/lib/types"
 import { useEmailPreferences } from "@/components/account/useEmailPreferences"
@@ -969,6 +970,7 @@ export default function AccountPage() {
               {expandedSections.has("privacy") && (
                 <div className="space-y-2 px-4 pb-4">
                   <ResearchConsentCard />
+                  <VoiceDataConsentCard />
                   <Button
                     size="sm"
                     variant="outline"
