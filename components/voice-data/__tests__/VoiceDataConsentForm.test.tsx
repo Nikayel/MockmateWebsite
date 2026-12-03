@@ -21,7 +21,10 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver
 
-function statusFor(requiresSignature: boolean): VoiceConsentStatus {
+function statusFor(
+  requiresSignature: boolean,
+  consentStyle: "single-checkbox" | "explicit" = "explicit"
+): VoiceConsentStatus {
   return {
     available: true,
     currentVersion: VOICE_CONSENT_VERSION,
@@ -33,6 +36,7 @@ function statusFor(requiresSignature: boolean): VoiceConsentStatus {
       minAge: 18,
       maxRetentionDays: 365,
       requiresSignature,
+      consentStyle,
       disclosures: requiresSignature ? ["us-transfer", "illinois-bipa"] : ["us-transfer"],
     },
   }
@@ -64,6 +68,7 @@ describe("VoiceDataConsentForm", () => {
 
     fireEvent.click(submitButton())
     expect(onSubmit).toHaveBeenCalledWith({
+      style: "explicit",
       purposes: { productImprovement: false, cuesModelTraining: true },
       ageConfirmed: true,
       signatureName: null,
@@ -94,6 +99,36 @@ describe("VoiceDataConsentForm", () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ signatureName: "Ada Lovelace" })
     )
+  })
+
+  it("shows one unticked checkbox with a privacy policy link where allowed, meaning yes to both", () => {
+    const onSubmit = vi.fn()
+    render(
+      <VoiceDataConsentForm
+        status={statusFor(false, "single-checkbox")}
+        saving={false}
+        onSubmit={onSubmit}
+        declineLabel="No thanks"
+        onDecline={vi.fn()}
+      />
+    )
+    const boxes = screen.getAllByRole("checkbox")
+    expect(boxes).toHaveLength(1)
+    expect(boxes[0].getAttribute("aria-checked")).toBe("false")
+    expect(submitButton().disabled).toBe(true)
+    expect(screen.getByRole("link", { name: /privacy policy/i }).getAttribute("href")).toBe(
+      "/legal#voice-recordings"
+    )
+    expect(screen.getByText(DISCLOSURE_TEXT["us-transfer"])).toBeTruthy()
+
+    fireEvent.click(boxes[0])
+    fireEvent.click(submitButton())
+    expect(onSubmit).toHaveBeenCalledWith({
+      style: "single-checkbox",
+      purposes: { productImprovement: true, cuesModelTraining: true },
+      ageConfirmed: true,
+      signatureName: null,
+    })
   })
 
   it("lets the user decline without ticking anything", () => {

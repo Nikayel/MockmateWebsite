@@ -3,7 +3,7 @@ import type { JurisdictionRule, VoiceLocation } from "./types"
 /**
  * Applies everywhere storage is offered. Built to the strictest common standard
  * found across the jurisdictions we researched (Dec 2026): adults only, separate
- * opt-in per purpose, 12-month retention, deletion within 30 days of withdrawal,
+ * unticked opt-in, 12-month retention, deletion within 30 days of withdrawal,
  * and disclosure that audio is processed in the US.
  */
 export const BASELINE_RULE: JurisdictionRule = {
@@ -16,6 +16,7 @@ export const BASELINE_RULE: JurisdictionRule = {
   maxRetentionDays: 365,
   withdrawalDeletionDays: 30,
   requiresSignature: false,
+  consentStyle: "single-checkbox",
   disclosures: ["us-transfer"],
   excludedAiProviders: [],
   legalReferences: [

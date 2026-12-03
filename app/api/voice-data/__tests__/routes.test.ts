@@ -50,6 +50,7 @@ function requestFrom(location: string, init: RequestInit): NextRequest {
 const consent: VoiceDataConsent = {
   userId: "user-1",
   version: VOICE_CONSENT_VERSION,
+  style: "single-checkbox",
   purposes: { productImprovement: true, cuesModelTraining: false },
   ageConfirmed: true,
   signature: null,
@@ -113,6 +114,15 @@ describe("POST /api/voice-data/recordings", () => {
     expect((await POST(uploadRequest("US-IL"))).status).toBe(403)
   })
 
+  it("refuses a single-checkbox consent in the EU, which needs the full form", async () => {
+    mocks.getVoiceConsent.mockResolvedValue({
+      ...consent,
+      disclosuresShown: ["us-transfer", "gdpr-explicit", "ai-act-transparency"],
+    })
+    expect((await POST(uploadRequest("DE"))).status).toBe(403)
+    expect(mocks.storeRecording).not.toHaveBeenCalled()
+  })
+
   it("refuses in a blocked region", async () => {
     expect((await POST(uploadRequest("CN"))).status).toBe(403)
   })
@@ -130,6 +140,7 @@ describe("POST /api/voice-data/recordings", () => {
 
 describe("PUT /api/voice-data/consent", () => {
   const optIn = {
+    style: "single-checkbox",
     purposes: { productImprovement: true, cuesModelTraining: true },
     ageConfirmed: true,
     signatureName: null,
@@ -150,6 +161,21 @@ describe("PUT /api/voice-data/consent", () => {
     )
     expect(res.status).toBe(400)
     expect(mocks.saveVoiceConsent).not.toHaveBeenCalled()
+  })
+
+  it("rejects a single-checkbox opt-in from the EU and accepts the full form there", async () => {
+    const euDisclosures = ["us-transfer", "gdpr-explicit", "ai-act-transparency"]
+    const single = { ...optIn, disclosuresShown: euDisclosures }
+    expect((await PUT(decisionRequest("DE", single))).status).toBe(400)
+    expect(mocks.saveVoiceConsent).not.toHaveBeenCalled()
+
+    const explicit = { ...single, style: "explicit" }
+    expect((await PUT(decisionRequest("DE", explicit))).status).toBe(200)
+  })
+
+  it("rejects a decision without a consent style", async () => {
+    const { style: _style, ...noStyle } = optIn
+    expect((await PUT(decisionRequest("US-NY", noStyle))).status).toBe(400)
   })
 
   it("treats choosing no purposes as a withdrawal and deletes recordings", async () => {

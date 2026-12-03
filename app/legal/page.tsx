@@ -514,9 +514,10 @@ export default function LegalPage() {
                   <p className="mb-3 text-sm">
                     Starting December 3, 2026, signed-in users aged 18 or older can choose to let us
                     save their voice answers. It is separate from using voice mode, which works the
-                    same whether or not you opt in. You choose each purpose separately, nothing is
-                    pre-selected, and you can change your choice at any time in Account → Voice
-                    recordings.
+                    same whether or not you opt in. Nothing is pre-selected. In most places you opt
+                    in with one checkbox that covers both purposes below. In Illinois, the EU, EEA,
+                    Switzerland and the UK you choose each purpose separately, and in Illinois you
+                    also sign. You can change your choice at any time in Account → Voice recordings.
                   </p>
                   <ul className="list-inside list-disc space-y-1 text-sm">
                     <li>

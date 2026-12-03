@@ -8,7 +8,7 @@ import type { VoiceDisclosureKey } from "./jurisdictions/types"
  * A consent recorded against an older version stops authorising new recordings, and
  * the user is asked again.
  */
-export const VOICE_CONSENT_VERSION = "2026-12-03"
+export const VOICE_CONSENT_VERSION = "2026-12-03.2"
 
 export type VoicePurpose = "productImprovement" | "cuesModelTraining"
 
@@ -20,6 +20,19 @@ export const PURPOSE_LABELS: Record<VoicePurpose, string> = {
   cuesModelTraining:
     "Use my recordings to train CodeSparring's own speaking-cues model (pace, pauses, composure, confidence).",
 }
+
+/**
+ * The one box shown where a single checkbox is allowed. It covers both purposes and
+ * the age check, so agreeing to it is recorded as yes to both purposes.
+ */
+export const SINGLE_CHECKBOX_LABEL =
+  "I'm 18 or older and agree to CodeSparring saving my voice answers and timed transcripts to improve its AI interviewer and train its own speaking-cues model."
+
+/** The short notice above the single checkbox. The privacy policy link carries the rest. */
+export const SINGLE_CHECKBOX_SUMMARY: readonly string[] = [
+  "Optional. Voice mode works the same if you say no.",
+  "We keep each recording up to 12 months, never sell it or use it to identify you, and never share it with employers, recruiters or schools. Withdraw or delete any time in Account → Voice recordings.",
+]
 
 export const CONSENT_SUMMARY: readonly string[] = [
   "This is optional and only for adults (18+). Voice mode works exactly the same if you say no.",

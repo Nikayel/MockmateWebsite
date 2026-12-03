@@ -28,6 +28,19 @@ export type VoiceDisclosureKey =
   | "nigeria-ndpa"
 
 /**
+ * How consent is collected.
+ *
+ * - "single-checkbox": one unticked box covering both purposes and the age check,
+ *   with the required notices and a link to the privacy policy.
+ * - "explicit": a separate box per purpose plus a separate age box (and, where the
+ *   rule requires it, a typed signature). Used where the law asks for specific,
+ *   granular or written consent to biometric or special-category data.
+ *
+ * When rules combine, "explicit" wins.
+ */
+export type VoiceConsentStyle = "single-checkbox" | "explicit"
+
+/**
  * One place's legal requirements for storing voice recordings.
  *
  * Each jurisdiction lives in its own file so a legal change touches one small module
@@ -52,6 +65,7 @@ export interface JurisdictionRule {
   withdrawalDeletionDays: number
   /** Illinois BIPA: a written release, which may be an electronic signature. */
   requiresSignature: boolean
+  consentStyle: VoiceConsentStyle
   disclosures: VoiceDisclosureKey[]
   /** AI providers that must not receive this user's transcripts (e.g. no adequate transfer basis). */
   excludedAiProviders: string[]
@@ -68,6 +82,7 @@ export interface ResolvedVoicePolicy {
   maxRetentionDays: number
   withdrawalDeletionDays: number
   requiresSignature: boolean
+  consentStyle: VoiceConsentStyle
   disclosures: VoiceDisclosureKey[]
   excludedAiProviders: string[]
   /** e.g. ["baseline@1", "us-il@1"]. Stamped on every recording. */

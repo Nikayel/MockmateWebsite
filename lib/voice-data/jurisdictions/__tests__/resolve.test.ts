@@ -68,6 +68,17 @@ describe("resolveVoicePolicy", () => {
   })
 })
 
+describe("consent style", () => {
+  it("uses the full form in Illinois, the EU/EEA/Switzerland and the UK, one checkbox elsewhere", () => {
+    const styleAt = (code: string) => resolveVoicePolicy(parseLocationCode(code)).consentStyle
+    for (const code of ["US-IL", "DE", "FR", "NO", "CH", "GB"])
+      expect(styleAt(code), code).toBe("explicit")
+    for (const code of ["US-NY", "US-CA", "US-TX", "CA-ON", "IN"]) {
+      expect(styleAt(code), code).toBe("single-checkbox")
+    }
+  })
+})
+
 describe("parseLocationCode", () => {
   it("splits country and region and rejects placeholders", () => {
     expect(parseLocationCode("us-il")).toEqual({ country: "US", region: "IL" })

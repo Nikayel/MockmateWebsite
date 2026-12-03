@@ -9,9 +9,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useVoiceDataConsent } from "@/lib/voice-data/client/use-voice-data-consent"
+import { VOICE_CONSENT_VERSION } from "@/lib/voice-data/consent-copy"
+import { shouldPromptForVoiceConsent } from "@/lib/voice-data/status"
 import { VoiceDataConsentForm } from "./VoiceDataConsentForm"
 
-const DISMISSED_KEY = "codesparring:voice-consent-prompt-dismissed"
+// Keyed by consent version, so a material change to the text asks once more even on a
+// device where the old prompt was closed.
+const DISMISSED_KEY = `codesparring:voice-consent-prompt-dismissed:${VOICE_CONSENT_VERSION}`
 
 function wasDismissed(): boolean {
   try {
@@ -25,15 +29,16 @@ function wasDismissed(): boolean {
  * Asks once, the first time a signed-in user uses voice mode, whether they want to
  * help improve CodeSparring with their recordings. Mount it only after voice has been
  * used. It never appears for guests, where storage is blocked or unavailable, or for
- * anyone who has already decided. Closing it ("not now") asks again on another device
+ * anyone who has already decided, unless they had opted in and that consent no longer
+ * covers new recordings (the text changed, or they are now somewhere that needs the
+ * full form). Then it asks again rather than silently stopping. Closing it ("not now") asks again on another device
  * only; "No thanks" records a decision.
  */
 export function VoiceDataConsentPrompt() {
   const { status, saving, error, save, withdraw } = useVoiceDataConsent()
   const [closed, setClosed] = useState(() => typeof window !== "undefined" && wasDismissed())
 
-  const eligible =
-    status?.available === true && status.policy.storageAllowed && status.consent === null
+  const eligible = shouldPromptForVoiceConsent(status)
 
   const close = () => {
     try {

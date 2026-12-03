@@ -15,6 +15,7 @@ import { parseLocationCode } from "../location"
 const policyAt = (code: string) => resolveVoicePolicy(parseLocationCode(code))
 
 const optIn = (overrides: Partial<VoiceConsentDecision> = {}): VoiceConsentDecision => ({
+  style: "explicit",
   purposes: { productImprovement: true, cuesModelTraining: false },
   ageConfirmed: true,
   signatureName: null,
@@ -26,6 +27,7 @@ const optIn = (overrides: Partial<VoiceConsentDecision> = {}): VoiceConsentDecis
 const storedConsent = (overrides: Partial<VoiceDataConsent> = {}): VoiceDataConsent => ({
   userId: "u1",
   version: VOICE_CONSENT_VERSION,
+  style: "single-checkbox",
   purposes: { productImprovement: true, cuesModelTraining: true },
   ageConfirmed: true,
   signature: null,
@@ -78,6 +80,47 @@ describe("checkDecision", () => {
         illinois
       )
     ).toEqual({ ok: true })
+  })
+})
+
+describe("single-checkbox consent", () => {
+  const singleBox = (overrides: Partial<VoiceConsentDecision> = {}) =>
+    optIn({
+      style: "single-checkbox",
+      purposes: { productImprovement: true, cuesModelTraining: true },
+      ...overrides,
+    })
+
+  it("is accepted where the policy allows one checkbox", () => {
+    expect(checkDecision(singleBox(), policyAt("US-NY"))).toEqual({ ok: true })
+  })
+
+  it("is refused in Illinois, the EU and the UK, which need the full form", () => {
+    for (const [code, disclosures] of [
+      ["US-IL", ["us-transfer", "illinois-bipa"]],
+      ["DE", ["us-transfer", "gdpr-explicit", "ai-act-transparency"]],
+      ["GB", ["us-transfer", "gdpr-explicit"]],
+    ] as const) {
+      const result = checkDecision(
+        singleBox({ disclosuresShown: [...disclosures], signatureName: "Ada Lovelace" }),
+        policyAt(code)
+      )
+      expect(result.ok, code).toBe(false)
+    }
+  })
+
+  it("can only mean yes to both purposes", () => {
+    const partial = singleBox({ purposes: { productImprovement: true, cuesModelTraining: false } })
+    expect(checkDecision(partial, policyAt("US-NY")).ok).toBe(false)
+  })
+
+  it("does not carry into the EU: a New York single-box consent stops covering Germany", () => {
+    const consent = storedConsent({
+      disclosuresShown: ["us-transfer", "gdpr-explicit", "ai-act-transparency"],
+    })
+    expect(canStoreRecording(consent, policyAt("US-NY"))).toBe(true)
+    expect(canStoreRecording(consent, policyAt("DE"))).toBe(false)
+    expect(canStoreRecording({ ...consent, style: "explicit" }, policyAt("DE"))).toBe(true)
   })
 })
 

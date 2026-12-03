@@ -19,6 +19,7 @@ import { buildConsentStatus } from "@/lib/voice-data/status"
 export const dynamic = "force-dynamic"
 
 const decisionSchema = z.object({
+  style: z.enum(["single-checkbox", "explicit"]),
   purposes: z.object({ productImprovement: z.boolean(), cuesModelTraining: z.boolean() }),
   ageConfirmed: z.boolean(),
   signatureName: z.string().max(200).nullable(),

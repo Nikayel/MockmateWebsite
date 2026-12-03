@@ -9,7 +9,12 @@
  */
 import { adminDb } from "@/lib/firebase-admin"
 import { VOICE_CONSENT_VERSION, type VoicePurpose } from "./consent-copy"
-import type { ResolvedVoicePolicy, VoiceDisclosureKey, VoiceLocation } from "./jurisdictions/types"
+import type {
+  ResolvedVoicePolicy,
+  VoiceConsentStyle,
+  VoiceDisclosureKey,
+  VoiceLocation,
+} from "./jurisdictions/types"
 
 export const VOICE_CONSENT_COLLECTION = "voice_data_consent"
 
@@ -17,6 +22,8 @@ export interface VoiceDataConsent {
   userId: string
   /** The `VOICE_CONSENT_VERSION` of the text the user saw. */
   version: string
+  /** Which form the user agreed through. A single checkbox never covers an "explicit" location. */
+  style: VoiceConsentStyle
   purposes: Record<VoicePurpose, boolean>
   ageConfirmed: boolean
   /** Illinois written release. Null where no signature was required or given. */
@@ -28,6 +35,7 @@ export interface VoiceDataConsent {
 }
 
 export interface VoiceConsentDecision {
+  style: VoiceConsentStyle
   purposes: Record<VoicePurpose, boolean>
   ageConfirmed: boolean
   signatureName: string | null
@@ -52,6 +60,15 @@ export function checkDecision(
   if (decision.version !== VOICE_CONSENT_VERSION) {
     return { ok: false, error: "The consent text has changed. Please reload and review it." }
   }
+  if (decision.style === "single-checkbox") {
+    if (policy.consentStyle === "explicit") {
+      return { ok: false, error: "Please reload: where you are needs the full consent form." }
+    }
+    // The single box names both purposes, so it can only ever mean yes to both.
+    if (!decision.purposes.productImprovement || !decision.purposes.cuesModelTraining) {
+      return { ok: false, error: "Invalid consent decision" }
+    }
+  }
   if (!decision.ageConfirmed) return { ok: false, error: "You must confirm you are 18 or older." }
   if (policy.requiresSignature && !decision.signatureName?.trim()) {
     return { ok: false, error: "Type your full name to sign." }
@@ -74,6 +91,8 @@ export function canStoreRecording(
 ): boolean {
   if (!consent || !policy.storageAllowed) return false
   if (consent.version !== VOICE_CONSENT_VERSION) return false
+  // A single-checkbox consent does not carry into Illinois, the EU/EEA/CH or the UK.
+  if (policy.consentStyle === "explicit" && consent.style !== "explicit") return false
   if (!hasAnyPurpose(consent.purposes) || !consent.ageConfirmed) return false
   if (policy.requiresSignature && !consent.signature) return false
   return policy.disclosures.every((key) => consent.disclosuresShown.includes(key))
@@ -107,6 +126,7 @@ export async function saveVoiceConsent(
   const consent: VoiceDataConsent = {
     userId,
     version: decision.version,
+    style: decision.style,
     purposes: decision.purposes,
     ageConfirmed: optedIn && decision.ageConfirmed,
     signature:

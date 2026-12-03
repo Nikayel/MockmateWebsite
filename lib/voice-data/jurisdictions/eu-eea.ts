@@ -52,6 +52,8 @@ export const EU_EEA_RULE: JurisdictionRule = {
   name: "European Union, EEA and Switzerland",
   version: "1",
   appliesTo: (location) => location.country !== null && EEA_AND_CH_COUNTRIES.has(location.country),
+  // GDPR consent must be specific and granular: one box per purpose.
+  consentStyle: "explicit",
   disclosures: ["gdpr-explicit", "ai-act-transparency"],
   excludedAiProviders: ["deepseek"],
   legalReferences: [

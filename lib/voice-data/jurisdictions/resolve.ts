@@ -3,7 +3,7 @@ import type { JurisdictionRule, ResolvedVoicePolicy, VoiceLocation } from "./typ
 
 /**
  * Combine every rule that applies to a location into one policy, always taking the
- * stricter side: any block wins, the highest minimum age, the shortest retention, and
+ * stricter side: any block wins, explicit consent beats a single checkbox, the highest minimum age, the shortest retention, and
  * the union of disclosures and excluded providers.
  */
 export function resolveVoicePolicy(
@@ -21,6 +21,9 @@ export function resolveVoicePolicy(
     maxRetentionDays: Math.min(...applicable.map((rule) => rule.maxRetentionDays)),
     withdrawalDeletionDays: Math.min(...applicable.map((rule) => rule.withdrawalDeletionDays)),
     requiresSignature: applicable.some((rule) => rule.requiresSignature),
+    consentStyle: applicable.some((rule) => rule.consentStyle === "explicit")
+      ? "explicit"
+      : "single-checkbox",
     disclosures: unique(applicable.flatMap((rule) => rule.disclosures)),
     excludedAiProviders: unique(applicable.flatMap((rule) => rule.excludedAiProviders)),
     ruleVersions: applicable.map((rule) => `${rule.id}@${rule.version}`),

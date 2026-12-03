@@ -15,6 +15,8 @@ export const ILLINOIS_RULE: JurisdictionRule = {
   version: "1",
   appliesTo: (location) => isAt(location, "US", "IL"),
   requiresSignature: true,
+  // BIPA wants a specific written release, so no combined checkbox here.
+  consentStyle: "explicit",
   disclosures: ["illinois-bipa"],
   legalReferences: ["740 ILCS 14/15(a)-(e)", "740 ILCS 14/20", "PA 103-769 (2024)"],
 }

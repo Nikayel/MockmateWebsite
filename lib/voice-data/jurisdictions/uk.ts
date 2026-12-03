@@ -11,6 +11,8 @@ export const UK_RULE: JurisdictionRule = {
   name: "United Kingdom",
   version: "1",
   appliesTo: (location) => isAt(location, "GB"),
+  // GDPR consent must be specific and granular: one box per purpose.
+  consentStyle: "explicit",
   disclosures: ["gdpr-explicit"],
   excludedAiProviders: ["deepseek"],
   legalReferences: [

@@ -1,6 +1,10 @@
 import { VOICE_CONSENT_VERSION } from "./consent-copy"
 import { canStoreRecording, type VoiceDataConsent } from "./consent"
-import type { ResolvedVoicePolicy, VoiceDisclosureKey } from "./jurisdictions/types"
+import type {
+  ResolvedVoicePolicy,
+  VoiceConsentStyle,
+  VoiceDisclosureKey,
+} from "./jurisdictions/types"
 
 /**
  * What the browser needs to render the consent UI and decide whether to record.
@@ -19,6 +23,7 @@ export interface VoiceConsentStatus {
     minAge: number
     maxRetentionDays: number
     requiresSignature: boolean
+    consentStyle: VoiceConsentStyle
     disclosures: VoiceDisclosureKey[]
   }
 }
@@ -39,7 +44,22 @@ export function buildConsentStatus(
       minAge: policy.minAge,
       maxRetentionDays: policy.maxRetentionDays,
       requiresSignature: policy.requiresSignature,
+      consentStyle: policy.consentStyle,
       disclosures: policy.disclosures,
     },
   }
+}
+
+/**
+ * Whether to ask the user about saving voice recordings. Ask anyone who has not
+ * decided yet, and anyone who opted in but whose consent no longer covers new
+ * recordings (the text changed, or they are now somewhere that needs the full form),
+ * so storage never stops silently. Someone who said no is not asked again.
+ */
+export function shouldPromptForVoiceConsent(status: VoiceConsentStatus | null): boolean {
+  if (!status?.available || !status.policy.storageAllowed) return false
+  if (status.consent === null) return true
+  const optedIn =
+    status.consent.purposes.productImprovement || status.consent.purposes.cuesModelTraining
+  return optedIn && !status.canStore
 }

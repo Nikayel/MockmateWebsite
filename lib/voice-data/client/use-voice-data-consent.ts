@@ -7,6 +7,7 @@ import type { VoiceConsentStatus } from "../status"
 import { announceVoiceConsentChanged } from "./consent-events"
 
 export interface VoiceConsentSubmission {
+  style: "single-checkbox" | "explicit"
   purposes: Record<VoicePurpose, boolean>
   ageConfirmed: boolean
   signatureName: string | null
@@ -83,6 +84,8 @@ export function useVoiceDataConsent() {
   const withdraw = useCallback(
     () =>
       save({
+        // Withdrawing is accepted whatever the style; "explicit" is the neutral record.
+        style: "explicit",
         purposes: { productImprovement: false, cuesModelTraining: false },
         ageConfirmed: false,
         signatureName: null,
