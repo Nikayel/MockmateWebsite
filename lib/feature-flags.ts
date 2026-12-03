@@ -80,6 +80,11 @@ export const FLAGS = {
   // worse failure than no microphone at all. Default OFF: voice works normally.
   DISABLE_VOICE_MODE: false,
 
+  // Opt-in voice-recording storage (lib/voice-data). Kill switch: OFF hides the consent
+  // UI and rejects uploads; consent records and existing recordings are kept and the
+  // retention cron keeps deleting on schedule. Also needs VOICE_RECORDINGS_BUCKET set.
+  VOICE_DATA_COLLECTION: true,
+
   // Sprint Labs: the whole surface (catalog, workbook, workspace) renders only
   // when this is on (docs/sprint-labs/PLAN.md, global constraints). NOT an
   // orphan: no reader exists yet because Task 1 lands this flag ahead of the
