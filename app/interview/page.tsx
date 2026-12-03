@@ -102,6 +102,7 @@ import { SparraLoader } from "@/components/brand/SparraLoader"
 import { guestDebriefResumePath } from "@/lib/interview/guest-debrief-resume"
 import { usePostInterviewResumeKickoff } from "./_hooks/usePostInterviewResumeKickoff"
 import { needsProfilePersonalization } from "@/lib/onboarding/profile-personalization"
+import { VoiceDataConsentPrompt } from "@/components/voice-data/VoiceDataConsentPrompt"
 
 // Dynamic imports for heavy components to reduce initial bundle size
 const ScenarioBrowser = nextDynamic(
@@ -326,6 +327,17 @@ function InterviewPageContent() {
     : null
 
   const isRecordingInterviewer = interviewerVoice.isRecording
+
+  // The voice-recording consent prompt waits until the user's first voice answer has
+  // finished, so it never interrupts someone mid-sentence.
+  const [voiceAnswerFinished, setVoiceAnswerFinished] = useState(false)
+  const wasRecordingInterviewerRef = useRef(false)
+  useEffect(() => {
+    if (wasRecordingInterviewerRef.current && !isRecordingInterviewer) {
+      setVoiceAnswerFinished(true)
+    }
+    wasRecordingInterviewerRef.current = isRecordingInterviewer
+  }, [isRecordingInterviewer])
 
   // AI hints states
   const [isAIPartnerExpanded, setIsAIPartnerExpanded] = useState(false) // Collapsed by default
@@ -2291,6 +2303,7 @@ function InterviewPageContent() {
         onExit={lifecycle.blockedByOtherTab ? () => router.push("/dashboard") : saveAndExit}
       />
       {!isInterviewMode && <Header />}
+      {voiceAnswerFinished && firebaseUser && !isGuestMode && <VoiceDataConsentPrompt />}
 
       {/* Guest Mode Banner - fixed below the header when it exists, at the very
           top in the chrome-less interview view */}
