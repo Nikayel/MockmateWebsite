@@ -40,7 +40,7 @@ export default function LegalPage() {
   // Bump `lastUpdated` whenever anything on this page changes. A privacy policy
   // whose date is older than its own contents misstates when the terms changed,
   // and the Terms below commit us to telling users about material changes.
-  const lastUpdated = "November 29, 2026"
+  const lastUpdated = "December 3, 2026"
   const effectiveDate = "December 27, 2025"
 
   return (
@@ -65,11 +65,14 @@ export default function LegalPage() {
               Last updated: {lastUpdated} | Effective: {effectiveDate}
             </p>
             <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-sm">
-              <strong className="text-muted-foreground">What changed in this update:</strong> we
-              added PostHog to our third-party processors and analytics cookie disclosures,
-              clarified Free-tier distinct-scenario session metering and course/streak tracking, and
-              documented how Coming Soon and Beta features (such as Case Labs and Sprint Labs) are
-              handled.
+              <strong className="text-muted-foreground">What changed in this update:</strong> from
+              December 3, 2026 you can choose to let us save your voice recordings with their
+              word-timed transcripts, to improve the interviewer and to train our own speaking-cues
+              model. It is off unless you opt in, and we explain{" "}
+              <a href="#voice-recordings" className="underline">
+                how recordings are kept, used and deleted
+              </a>
+              . We also no longer send requests from the EU, EEA, Switzerland or the UK to DeepSeek.
             </p>
           </div>
         </div>
@@ -190,8 +193,18 @@ export default function LegalPage() {
                     </li>
                     <li>
                       Audio is streamed live to Deepgram over an encrypted connection for real-time
-                      transcription. We do not record it to a file, and neither we nor Deepgram
-                      retain the audio after the connection closes.
+                      transcription. Unless you opt in to saving recordings (below), we do not keep
+                      a copy of the audio.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">Saved voice recordings (opt-in):</strong>{" "}
+                      from December 3, 2026, if you choose to, we keep a copy of each voice answer
+                      together with its word-by-word timed transcript. Nothing recorded before you
+                      opted in is kept. See{" "}
+                      <a href="#voice-recordings" className="underline">
+                        Voice recordings
+                      </a>
+                      .
                     </li>
                     <li>
                       The resulting text transcript becomes an ordinary message in your interview
@@ -286,7 +299,10 @@ export default function LegalPage() {
                         </tr>
                         <tr className="border-border border-b">
                           <td className="py-2">DeepSeek</td>
-                          <td className="py-2">AI fallback provider</td>
+                          <td className="py-2">
+                            AI fallback provider (not used for requests from the EU, EEA,
+                            Switzerland or UK)
+                          </td>
                           <td className="py-2">Code, conversations, first name, email</td>
                         </tr>
                         <tr className="border-border border-b">
@@ -306,8 +322,10 @@ export default function LegalPage() {
                         </tr>
                         <tr className="border-border border-b">
                           <td className="py-2">Firebase (Google)</td>
-                          <td className="py-2">Authentication & database</td>
-                          <td className="py-2">Account data, sessions</td>
+                          <td className="py-2">Authentication, database & file storage</td>
+                          <td className="py-2">
+                            Account data, sessions, saved voice recordings (only if you opt in)
+                          </td>
                         </tr>
                         <tr className="border-border border-b">
                           <td className="py-2">Deepgram</td>
@@ -370,10 +388,10 @@ export default function LegalPage() {
                       creation, or until account deletion
                     </li>
                     <li>
-                      <strong className="text-foreground">Voice audio:</strong> Not retained.
-                      Microphone audio is streamed for transcription and discarded as it is
-                      processed; only the text transcript is kept, and it follows the interview
-                      session period above
+                      <strong className="text-foreground">Voice audio:</strong> Not kept unless you
+                      opt in to saving recordings. Saved recordings and their timed transcripts are
+                      deleted 12 months after each recording, within 30 days of withdrawing consent,
+                      or when you delete them or your account, whichever comes first
                     </li>
                     <li>
                       <strong className="text-foreground">Payment records:</strong> 7 years, held by
@@ -478,6 +496,95 @@ export default function LegalPage() {
                       service, as described above
                     </li>
                     <li>We do NOT store sensitive payment details (handled by Stripe)</li>
+                    <li>
+                      We do NOT sell, lease, trade or license your voice recordings, use them to
+                      identify you, or share them with employers, recruiters or schools
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Voice recordings and biometric data */}
+                <div id="voice-recordings" className="scroll-mt-24">
+                  <h4 className="text-foreground mb-3 font-semibold">
+                    Voice recordings and biometric data policy
+                  </h4>
+                  <p className="mb-3 text-sm">
+                    Starting December 3, 2026, signed-in users aged 18 or older can choose to let us
+                    save their voice answers. It is separate from using voice mode, which works the
+                    same whether or not you opt in. You choose each purpose separately, nothing is
+                    pre-selected, and you can change your choice at any time in Account → Voice
+                    recordings.
+                  </p>
+                  <ul className="list-inside list-disc space-y-1 text-sm">
+                    <li>
+                      <strong className="text-foreground">What we keep:</strong> the audio of each
+                      voice answer, its transcript with word timings and confidence scores, the
+                      transcription model used, the audio format and length, your browser type, the
+                      country and region your request came from, and the consent version you agreed
+                      to.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">Why:</strong> (1) to improve CodeSparring
+                      and its AI interviewer, and (2) to train our own speaking-cues model, which
+                      looks at delivery such as pace, pauses, filler words and steadiness to give
+                      you feedback on how you communicate. We use each recording only for the
+                      purposes you chose.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">What we do not do:</strong> we do not use
+                      recordings to identify or verify who you are, infer health conditions, or make
+                      decisions about you. Speaking-cues feedback is for your own practice and is
+                      never offered for hiring or education decisions.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">Retention and destruction:</strong> each
+                      recording is deleted 12 months after it was made. If you withdraw consent we
+                      delete your recordings within 30 days and stop using them for training. You
+                      can also delete them yourself at any time without changing your choice.
+                      Deleting your account deletes them too.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">Where it is stored:</strong> Google Cloud
+                      (Firebase Storage) in the United States, accessible only from our servers.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">Where saving is not offered:</strong>{" "}
+                      mainland China and Quebec, and anywhere we cannot determine your location.
+                      Voice mode still works there; we just do not keep the audio.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">Illinois:</strong> voice recordings and
+                      data derived from them may be biometric identifiers or information under the
+                      Biometric Information Privacy Act. We ask for a written release by typed
+                      electronic signature before saving anything, follow the retention schedule
+                      above as our publicly available policy, and never sell, lease, trade or
+                      otherwise profit from this data.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">
+                        Texas, Washington, Colorado and California:
+                      </strong>{" "}
+                      we ask for your consent before saving, use recordings only for the purposes
+                      you chose, and honour your rights to access, delete and limit use of this
+                      sensitive data.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">EU, EEA, Switzerland and UK:</strong> our
+                      legal basis is your explicit consent (GDPR Articles 6(1)(a) and 9(2)(a)).
+                      Transfers to the US rely on the EU-US Data Privacy Framework or Standard
+                      Contractual Clauses. Under the EU AI Act, the speaking-cues model is an
+                      emotion recognition system, and we tell you before it is used. You may
+                      complain to your data protection authority.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">India, Brazil and Nigeria:</strong> we
+                      rely on your consent under the DPDP Act 2023, the LGPD and the NDPA
+                      respectively, and you may withdraw it, access, correct or erase your data.
+                    </li>
+                    <li>
+                      <strong className="text-foreground">Questions or requests:</strong>{" "}
+                      privacy@codesparring.dev.
+                    </li>
                   </ul>
                 </div>
 

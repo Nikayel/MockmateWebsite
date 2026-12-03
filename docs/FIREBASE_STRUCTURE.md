@@ -273,6 +273,23 @@ is owner-read, writes denied (server-owned, Task 14).
 
 ---
 
+### `voice_data_consent/{userId}` - Voice Recording Consent (server-only)
+
+Current per-purpose consent (`productImprovement`, `cuesModelTraining`), consent text
+`version`, age confirmation, Illinois typed-name `signature`, the jurisdiction
+`ruleVersions` and request `location` it was given under. Every change is also appended to
+the `history` subcollection, so the record of what a user agreed to is never overwritten.
+Rules live in `lib/voice-data/jurisdictions/`; bump a rule's `version` when it changes.
+
+### `voice_recordings` - Saved Voice Answers (server-only)
+
+One doc per consented voice answer: `userId`, `storagePath` (audio in the private
+`VOICE_RECORDINGS_BUCKET` under `voice-recordings/{uid}/`), `transcript`, word timings,
+`transcriber` model, the consent and policy versions it was taken under, `schemaVersion`,
+and `deleteAfter` (12 months). Purged daily by `/api/cron/voice-recordings-retention`, on
+withdrawal, and on account deletion. Before using a recording for training, check
+`isUsableForPurpose()` against the user's *current* consent.
+
 ### `payment_history` - Stripe Payments
 
 ```typescript
