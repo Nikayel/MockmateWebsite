@@ -657,6 +657,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Voice-recording consent and recording metadata (incl. word-timed
+    // transcripts) are biometric-adjacent data. Server-only: the API routes in
+    // app/api/voice-data check consent and jurisdiction before every read/write.
+    match /voice_data_consent/{userId}/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /voice_recordings/{recordingId} {
+      allow read, write: if false;
+    }
+
     // Feedback jobs contain private prompt text and sealed grading context.
     // The Admin SDK worker is the only reader/writer.
     match /feedback_jobs/{jobId} {
