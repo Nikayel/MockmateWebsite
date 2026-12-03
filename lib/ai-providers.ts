@@ -44,6 +44,7 @@ import {
   RateLimitTier,
 } from "./rate-limiter"
 import { logger } from "./logger"
+import { aiProvidersExcludedForRequest, isProviderExcluded } from "./ai/provider-exclusions"
 
 // Provider types
 //
@@ -960,6 +961,11 @@ export async function generateAIResponse(
     ]
   } else {
     providerOrder = FALLBACK_ORDER[complexity]
+  }
+  // Some vendors may not process data from some places (DeepSeek for EU/UK users).
+  const excludedVendors = await aiProvidersExcludedForRequest()
+  if (excludedVendors.length > 0) {
+    providerOrder = providerOrder.filter((p) => !isProviderExcluded(p, excludedVendors))
   }
 
   // Filter to only enabled providers

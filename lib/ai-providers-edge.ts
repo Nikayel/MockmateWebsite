@@ -27,6 +27,7 @@ import {
   type OpenAIReasoningEffort,
 } from "./ai/model-ids"
 import { getOpenAIChatSamplingParameters } from "./ai/openai-chat-options"
+import { aiProvidersExcludedForRequest, isProviderExcluded } from "./ai/provider-exclusions"
 
 export interface EdgeAIResponse {
   text: string
@@ -351,9 +352,11 @@ export async function generateAIResponseEdge(
   ]
 
   const failures: string[] = []
+  // Some vendors may not process data from some places (DeepSeek for EU/UK users).
+  const excludedVendors = await aiProvidersExcludedForRequest()
 
   for (const rung of chain) {
-    if (!rung.configured) continue
+    if (!rung.configured || isProviderExcluded(rung.provider, excludedVendors)) continue
     try {
       const response = await rung.call()
 
