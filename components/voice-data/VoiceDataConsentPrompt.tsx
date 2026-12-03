@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog"
 import { useVoiceDataConsent } from "@/lib/voice-data/client/use-voice-data-consent"
 import { VOICE_CONSENT_VERSION } from "@/lib/voice-data/consent-copy"
-import { shouldPromptForVoiceConsent } from "@/lib/voice-data/status"
+import { shouldPromptForVoiceConsent } from "@/lib/voice-data/prompt-eligibility"
 import { VoiceDataConsentForm } from "./VoiceDataConsentForm"
 
 // Keyed by consent version, so a material change to the text asks once more even on a

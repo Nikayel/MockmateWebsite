@@ -6,7 +6,8 @@ import { VOICE_CONSENT_VERSION } from "../consent-copy"
 import type { VoiceDataConsent } from "../consent"
 import { resolveVoicePolicy } from "../jurisdictions/resolve"
 import { parseLocationCode } from "../location"
-import { buildConsentStatus, shouldPromptForVoiceConsent } from "../status"
+import { buildConsentStatus } from "../status"
+import { shouldPromptForVoiceConsent } from "../prompt-eligibility"
 
 const consent = (overrides: Partial<VoiceDataConsent> = {}): VoiceDataConsent => ({
   userId: "u1",
