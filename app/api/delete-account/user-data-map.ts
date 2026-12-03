@@ -97,6 +97,10 @@ export const USER_KEYED_DOCUMENTS: readonly UserKeyedDocument[] = [
     note: "Voice-recording consent and its decision history (lib/voice-data/consent.ts).",
   },
   {
+    collection: "voice_storage_usage",
+    note: "Bytes of saved voice audio this user holds, for the storage cap (lib/voice-data/storage-quota.ts).",
+  },
+  {
     collection: "algorithm_research_metrics",
     subcollections: ["daily", "summary"],
   },

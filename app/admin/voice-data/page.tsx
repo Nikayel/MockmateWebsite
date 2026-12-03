@@ -168,7 +168,10 @@ export default function VoiceDataAdminPage() {
     void load(view)
   }, [view, load])
 
-  const stats: Array<{ label: string; value: number | undefined; alert?: boolean }> = [
+  const storageShare = summary ? summary.storageBytes / summary.storageCapBytes : 0
+  const gb = (bytes: number) => (bytes / 1e9).toFixed(2)
+
+  const stats: Array<{ label: string; value: number | string | undefined; alert?: boolean }> = [
     { label: "Opted in", value: summary?.optedIn },
     { label: "Opted out", value: summary?.optedOut },
     { label: "Recordings held", value: summary?.recordings },
@@ -176,6 +179,12 @@ export default function VoiceDataAdminPage() {
       label: "Overdue for deletion",
       value: summary?.overdueRecordings,
       alert: (summary?.overdueRecordings ?? 0) > 0,
+    },
+    {
+      // New recordings stop saving at the cap, which keeps R2 inside its free tier.
+      label: "Storage used (GB)",
+      value: summary ? `${gb(summary.storageBytes)} of ${gb(summary.storageCapBytes)}` : undefined,
+      alert: storageShare >= 0.8,
     },
   ]
 
@@ -188,7 +197,7 @@ export default function VoiceDataAdminPage() {
       onRefresh={() => void load(view)}
       refreshing={loading}
     >
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
         {stats.map((stat) => (
           <Card key={stat.label} className={stat.alert ? "border-destructive" : undefined}>
             <CardContent className="p-4">

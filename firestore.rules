@@ -668,6 +668,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Saved-voice storage counters behind the R2 free-tier cap. Server-only.
+    match /voice_storage_usage/{userId} {
+      allow read, write: if false;
+    }
+
+    match /voice_data_meta/{docId} {
+      allow read, write: if false;
+    }
+
     // Opt-in, opt-out and deletion log for the admin panel. Server-only.
     match /voice_data_events/{eventId} {
       allow read, write: if false;

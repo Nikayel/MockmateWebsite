@@ -14,6 +14,7 @@ import {
 } from "./events"
 import { BASELINE_RULE } from "./jurisdictions/baseline"
 import { VOICE_RECORDINGS_COLLECTION, type VoiceRecordingDoc } from "./recordings-store"
+import { VOICE_STORAGE_TOTAL_CAP_BYTES, voiceStorageUsedBytes } from "./storage-quota"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -54,6 +55,9 @@ export interface VoiceDataSummary {
   optedOut: number
   recordings: number
   overdueRecordings: number
+  /** Saved audio held in R2, against the cap that keeps it inside the free tier. */
+  storageBytes: number
+  storageCapBytes: number
 }
 
 const recordings = () => adminDb.collection(VOICE_RECORDINGS_COLLECTION)
@@ -170,16 +174,19 @@ export async function listVoiceDataEvents(
 
 export async function voiceDataSummary(now: Date = new Date()): Promise<VoiceDataSummary> {
   const consents = adminDb.collection(VOICE_CONSENT_COLLECTION)
-  const [optedIn, optedOut, total, overdue] = await Promise.all([
+  const [optedIn, optedOut, total, overdue, storageBytes] = await Promise.all([
     consents.where("optedIn", "==", true).count().get(),
     consents.where("optedIn", "==", false).count().get(),
     recordings().count().get(),
     recordings().where("deleteAfter", "<=", now.toISOString()).count().get(),
+    voiceStorageUsedBytes(),
   ])
   return {
     optedIn: optedIn.data().count,
     optedOut: optedOut.data().count,
     recordings: total.data().count,
     overdueRecordings: overdue.data().count,
+    storageBytes,
+    storageCapBytes: VOICE_STORAGE_TOTAL_CAP_BYTES,
   }
 }

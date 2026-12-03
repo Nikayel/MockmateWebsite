@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { VOICE } from "@/lib/constants"
 
 /**
  * Shape of a stored recording document. Bump `RECORDING_SCHEMA_VERSION` when the
@@ -6,11 +7,19 @@ import { z } from "zod"
  */
 export const RECORDING_SCHEMA_VERSION = 1
 
-/** Uploads larger than this are rejected. A 3-minute Opus recording is well under 2 MB. */
-export const MAX_RECORDING_BYTES = 4 * 1024 * 1024
+/**
+ * The mic stops each answer at VOICE.MAX_RECORDING_SECONDS; allow a minute of
+ * headroom. Derived so raising the mic limit cannot silently drop long answers.
+ */
+export const MAX_RECORDING_DURATION_MS = (VOICE.MAX_RECORDING_SECONDS + 60) * 1000
 
-/** The voice service stops each recording at 3 minutes; this allows some headroom. */
-export const MAX_RECORDING_DURATION_MS = 4 * 60 * 1000
+/**
+ * Uploads larger than this are rejected. Chrome records at 16 kbps (~2 KB/s), but
+ * Safari ignores the bitrate hint and can run near 128 kbps (~16 KB/s), so this
+ * allows ~16 KB/s for the longest answer. The per-user and total caps in
+ * storage-quota.ts are what bound the bill; this only stops one oversized upload.
+ */
+export const MAX_RECORDING_BYTES = Math.ceil(MAX_RECORDING_DURATION_MS / 1000) * 16 * 1024
 
 /** One word as Deepgram returned it. Times are seconds from the start of the audio file. */
 export const wordTimingSchema = z.object({

@@ -14,6 +14,12 @@ import type { VoiceDataConsent } from "./consent"
 import type { ResolvedVoicePolicy, VoiceLocation } from "./jurisdictions/types"
 import { recordVoiceDataEvent } from "./events"
 import {
+  releaseVoiceStorage,
+  reserveVoiceStorage,
+  voiceStorageUserBytes,
+  type QuotaDecision,
+} from "./storage-quota"
+import {
   RECORDING_SCHEMA_VERSION,
   fileExtensionFor,
   type RecordingUpload,
@@ -86,7 +92,17 @@ export function buildRecordingDoc(params: {
   }
 }
 
-/** Upload the audio, then write its document. A failed write removes the orphaned file. */
+/** Thrown when saving would pass a storage cap. Voice still works; the audio is just not kept. */
+export class VoiceStorageFullError extends Error {
+  constructor(readonly reason: Exclude<QuotaDecision, "ok">) {
+    super(`Voice storage cap reached (${reason})`)
+  }
+}
+
+/**
+ * Reserve quota, upload the audio, then write its document. A failed step undoes
+ * the ones before it; bytes are released only once their audio is confirmed gone.
+ */
 export async function storeRecording(params: {
   userId: string
   audio: Buffer
@@ -97,7 +113,19 @@ export async function storeRecording(params: {
 }): Promise<string> {
   const docRef = adminDb.collection(VOICE_RECORDINGS_COLLECTION).doc()
   const storagePath = `${userRecordingsPrefix(params.userId)}${docRef.id}.${fileExtensionFor(params.upload.mimeType)}`
-  await putAudio(storagePath, params.audio, params.upload.mimeType)
+  const bytes = params.audio.length
+  const quota = await reserveVoiceStorage(params.userId, bytes)
+  if (quota !== "ok") throw new VoiceStorageFullError(quota)
+
+  try {
+    await putAudio(storagePath, params.audio, params.upload.mimeType)
+  } catch (error) {
+    // A failed PUT may still have landed; delete before giving the bytes back.
+    await deleteAudio(storagePath)
+      .then(() => releaseVoiceStorage(params.userId, bytes))
+      .catch(() => {})
+    throw error
+  }
 
   try {
     await docRef.set(
@@ -105,14 +133,16 @@ export async function storeRecording(params: {
         userId: params.userId,
         storagePath,
         upload: params.upload,
-        bytes: params.audio.length,
+        bytes,
         consent: params.consent,
         policy: params.policy,
         now: params.now ?? new Date(),
       })
     )
   } catch (error) {
-    await deleteAudio(storagePath).catch(() => {})
+    await deleteAudio(storagePath)
+      .then(() => releaseVoiceStorage(params.userId, bytes))
+      .catch(() => {})
     throw error
   }
   return docRef.id
@@ -121,7 +151,9 @@ export async function storeRecording(params: {
 /** Delete every recording a user has: files under their prefix, then their documents. */
 export async function deleteUserRecordings(userId: string): Promise<number> {
   if (voiceRecordingsBucketName()) {
+    const held = await voiceStorageUserBytes(userId)
     await deleteAudioPrefix(userRecordingsPrefix(userId))
+    await releaseVoiceStorage(userId, held)
   }
   const snapshot = await adminDb
     .collection(VOICE_RECORDINGS_COLLECTION)
@@ -148,10 +180,11 @@ export async function purgeExpiredRecordings(
 
   const deletedPerUser = new Map<string, number>()
   for (const doc of snapshot.docs) {
-    const { storagePath, userId } = doc.data() as VoiceRecordingDoc
+    const { storagePath, userId, audio } = doc.data() as VoiceRecordingDoc
     // The document goes only after its audio is gone, so a failed file delete is retried next run.
     await deleteAudio(storagePath)
     await doc.ref.delete()
+    await releaseVoiceStorage(userId, audio?.bytes ?? 0)
     deletedPerUser.set(userId, (deletedPerUser.get(userId) ?? 0) + 1)
   }
   for (const [userId, count] of deletedPerUser) {

@@ -11,7 +11,11 @@ import {
   isAllowedAudioType,
   recordingUploadSchema,
 } from "@/lib/voice-data/recording-schema"
-import { deleteUserRecordings, storeRecording } from "@/lib/voice-data/recordings-store"
+import {
+  VoiceStorageFullError,
+  deleteUserRecordings,
+  storeRecording,
+} from "@/lib/voice-data/recordings-store"
 import { recordVoiceDataEvent } from "@/lib/voice-data/events"
 
 export const dynamic = "force-dynamic"
@@ -68,6 +72,14 @@ export const POST = withAuth(async ({ userId, request }) => {
     })
     return NextResponse.json({ id }, { status: 201 })
   } catch (error) {
+    if (error instanceof VoiceStorageFullError) {
+      // Expected at the cap: voice keeps working, the audio is just not kept.
+      logger.warn("Voice recording not stored: storage cap reached", {
+        userId,
+        reason: error.reason,
+      })
+      return NextResponse.json({ error: "Voice storage is full" }, { status: 507 })
+    }
     logger.error("Voice recording was not stored", { userId, error })
     return NextResponse.json({ error: "Failed to store recording" }, { status: 500 })
   }
