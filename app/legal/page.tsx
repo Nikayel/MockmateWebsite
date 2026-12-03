@@ -193,8 +193,9 @@ export default function LegalPage() {
                     </li>
                     <li>
                       Audio is streamed live to Deepgram over an encrypted connection for real-time
-                      transcription. Unless you opt in to saving recordings (below), we do not keep
-                      a copy of the audio.
+                      transcription. We opt every stream out of Deepgram&apos;s Model Improvement
+                      Program, so Deepgram does not keep your audio to train its own models. Unless
+                      you opt in to saving recordings (below), we do not keep a copy of the audio.
                     </li>
                     <li>
                       <strong className="text-foreground">Saved voice recordings (opt-in):</strong>{" "}
@@ -329,7 +330,9 @@ export default function LegalPage() {
                         </tr>
                         <tr className="border-border border-b">
                           <td className="py-2">Deepgram</td>
-                          <td className="py-2">Voice transcription</td>
+                          <td className="py-2">
+                            Voice transcription (opted out of model training)
+                          </td>
                           <td className="py-2">Audio (if voice enabled)</td>
                         </tr>
                         <tr className="border-border border-b">
