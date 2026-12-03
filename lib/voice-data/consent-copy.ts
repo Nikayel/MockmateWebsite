@@ -8,7 +8,7 @@ import type { VoiceDisclosureKey } from "./jurisdictions/types"
  * A consent recorded against an older version stops authorising new recordings, and
  * the user is asked again.
  */
-export const VOICE_CONSENT_VERSION = "2026-12-03.2"
+export const VOICE_CONSENT_VERSION = "2026-12-03.3"
 
 export type VoicePurpose = "productImprovement" | "cuesModelTraining"
 
@@ -44,9 +44,9 @@ export const CONSENT_SUMMARY: readonly string[] = [
 
 export const DISCLOSURE_TEXT: Record<VoiceDisclosureKey, string> = {
   "us-transfer":
-    "Recordings are stored by CodeSparring in the United States on Google Cloud (Firebase Storage). Deepgram, Inc. transcribes your audio as it is spoken, as it already does for every voice answer, and we opt out of Deepgram keeping it to train Deepgram's own models.",
+    "Recordings are stored by CodeSparring in a private Cloudflare R2 bucket (Cloudflare, Inc., United States). Deepgram, Inc. transcribes your audio as it is spoken, as it already does for every voice answer, and we opt out of Deepgram keeping it to train Deepgram's own models.",
   "illinois-bipa":
-    "Illinois residents: your recordings and data derived from them may be voiceprints or other biometric identifiers or information under the Illinois Biometric Information Privacy Act. CodeSparring and its service providers Deepgram, Inc. (transcription) and Google Cloud (storage) will collect, store and use them only for the purposes you select above, for no longer than our retention schedule (12 months from each recording, or sooner when you withdraw), and will not sell, lease, trade or otherwise profit from them. Typing your full name below is your electronic signature and written release.",
+    "Illinois residents: your recordings and data derived from them may be voiceprints or other biometric identifiers or information under the Illinois Biometric Information Privacy Act. CodeSparring and its service providers Deepgram, Inc. (transcription) and Cloudflare, Inc. (storage) will collect, store and use them only for the purposes you select above, for no longer than our retention schedule (12 months from each recording, or sooner when you withdraw), and will not sell, lease, trade or otherwise profit from them. Typing your full name below is your electronic signature and written release.",
   "colorado-biometric":
     "Colorado residents: our written biometric data policy, including retention and deletion schedules, is published in our Privacy Policy under Voice recordings.",
   "texas-cubi":

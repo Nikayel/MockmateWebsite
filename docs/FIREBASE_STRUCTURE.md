@@ -283,7 +283,7 @@ Rules live in `lib/voice-data/jurisdictions/`; bump a rule's `version` when it c
 
 ### `voice_recordings` - Saved Voice Answers (server-only)
 
-One doc per consented voice answer: `userId`, `storagePath` (audio in the private
+One doc per consented voice answer: `userId`, `storagePath` (audio in the private Cloudflare R2
 `VOICE_RECORDINGS_BUCKET` under `voice-recordings/{uid}/`), `transcript`, word timings,
 `transcriber` model, the consent and policy versions it was taken under, `schemaVersion`,
 and `deleteAfter` (12 months). Purged daily by `/api/cron/voice-recordings-retention`, on

@@ -325,7 +325,14 @@ export default function LegalPage() {
                           <td className="py-2">Firebase (Google)</td>
                           <td className="py-2">Authentication, database & file storage</td>
                           <td className="py-2">
-                            Account data, sessions, saved voice recordings (only if you opt in)
+                            Account data, sessions, saved voice transcripts (only if you opt in)
+                          </td>
+                        </tr>
+                        <tr className="border-border border-b">
+                          <td className="py-2">Cloudflare</td>
+                          <td className="py-2">Network delivery and audio storage (R2)</td>
+                          <td className="py-2">
+                            Requests to the site; saved voice audio (only if you opt in)
                           </td>
                         </tr>
                         <tr className="border-border border-b">
@@ -548,8 +555,10 @@ export default function LegalPage() {
                       Deleting your account deletes them too.
                     </li>
                     <li>
-                      <strong className="text-foreground">Where it is stored:</strong> Google Cloud
-                      (Firebase Storage) in the United States, accessible only from our servers.
+                      <strong className="text-foreground">Where it is stored:</strong> the audio is
+                      in a private Cloudflare R2 bucket and its transcript and details are in
+                      Firebase (Google), both run by US companies and accessible only from our
+                      servers.
                     </li>
                     <li>
                       <strong className="text-foreground">Where saving is not offered:</strong>{" "}

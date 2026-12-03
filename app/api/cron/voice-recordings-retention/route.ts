@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!voiceRecordingsBucketName()) {
-    return NextResponse.json({ skipped: "VOICE_RECORDINGS_BUCKET not configured", deleted: 0 })
+    return NextResponse.json({ skipped: "R2 voice bucket not configured", deleted: 0 })
   }
 
   try {

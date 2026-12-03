@@ -1,13 +1,13 @@
 /**
  * Stored voice recordings (Admin SDK, server-only).
  *
- * Audio lives in Cloud Storage at `voice-recordings/{uid}/{recordingId}.{ext}`; its
+ * Audio lives in Cloudflare R2 at `voice-recordings/{uid}/{recordingId}.{ext}`; its
  * metadata, word timings and provenance stamps live in Firestore at
  * `voice_recordings/{recordingId}`. Both are deleted together on withdrawal, account
  * deletion, or when `deleteAfter` passes.
  */
-import { getStorage } from "firebase-admin/storage"
 import { adminDb } from "@/lib/firebase-admin"
+import { deleteAudio, deleteAudioPrefix, putAudio } from "./audio-store"
 import { voiceRecordingsBucketName } from "./config"
 import type { VoicePurpose } from "./consent-copy"
 import type { VoiceDataConsent } from "./consent"
@@ -44,12 +44,6 @@ export interface VoiceRecordingDoc {
   audio: { mimeType: string; durationMs: number; bytes: number; userAgent: string | null }
   transcript: string
   words: WordTiming[]
-}
-
-function bucket() {
-  const name = voiceRecordingsBucketName()
-  if (!name) throw new Error("VOICE_RECORDINGS_BUCKET is not configured")
-  return getStorage().bucket(name)
 }
 
 export function userRecordingsPrefix(userId: string): string {
@@ -103,13 +97,7 @@ export async function storeRecording(params: {
 }): Promise<string> {
   const docRef = adminDb.collection(VOICE_RECORDINGS_COLLECTION).doc()
   const storagePath = `${userRecordingsPrefix(params.userId)}${docRef.id}.${fileExtensionFor(params.upload.mimeType)}`
-  const file = bucket().file(storagePath)
-
-  await file.save(params.audio, {
-    resumable: false,
-    contentType: params.upload.mimeType,
-    metadata: { metadata: { userId: params.userId, recordingId: docRef.id } },
-  })
+  await putAudio(storagePath, params.audio, params.upload.mimeType)
 
   try {
     await docRef.set(
@@ -124,7 +112,7 @@ export async function storeRecording(params: {
       })
     )
   } catch (error) {
-    await file.delete({ ignoreNotFound: true }).catch(() => {})
+    await deleteAudio(storagePath).catch(() => {})
     throw error
   }
   return docRef.id
@@ -133,7 +121,7 @@ export async function storeRecording(params: {
 /** Delete every recording a user has: files under their prefix, then their documents. */
 export async function deleteUserRecordings(userId: string): Promise<number> {
   if (voiceRecordingsBucketName()) {
-    await bucket().deleteFiles({ prefix: userRecordingsPrefix(userId), force: true })
+    await deleteAudioPrefix(userRecordingsPrefix(userId))
   }
   const snapshot = await adminDb
     .collection(VOICE_RECORDINGS_COLLECTION)
@@ -158,12 +146,11 @@ export async function purgeExpiredRecordings(
     .limit(limit)
     .get()
 
-  const files = bucket()
   const deletedPerUser = new Map<string, number>()
   for (const doc of snapshot.docs) {
     const { storagePath, userId } = doc.data() as VoiceRecordingDoc
     // The document goes only after its audio is gone, so a failed file delete is retried next run.
-    await files.file(storagePath).delete({ ignoreNotFound: true })
+    await deleteAudio(storagePath)
     await doc.ref.delete()
     deletedPerUser.set(userId, (deletedPerUser.get(userId) ?? 0) + 1)
   }

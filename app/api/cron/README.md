@@ -31,4 +31,4 @@ Current jobs (see each route header for details):
 | `redis-keepalive`                | daily — failure notifications ON (fail-loud health check; see route header) |
 | `reap-stale-feedback`            | hourly — flips completed sessions stuck in feedback "pending"/"processing" to "failed" (retryable) |
 | `process-feedback-jobs`           | every 5 minutes recommended — requires a new external job; deployment does not create it |
-| `voice-recordings-retention`     | daily — deletes saved voice recordings past their 12-month `deleteAfter`; requires a new external job (no-op until `VOICE_RECORDINGS_BUCKET` is set) |
+| `voice-recordings-retention`     | daily — deletes saved voice recordings past their 12-month `deleteAfter`; requires a new external job (no-op until the R2 bucket and `R2_*` credentials are set) |

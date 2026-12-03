@@ -82,7 +82,7 @@ export const FLAGS = {
 
   // Opt-in voice-recording storage (lib/voice-data). Kill switch: OFF hides the consent
   // UI and rejects uploads; consent records and existing recordings are kept and the
-  // retention cron keeps deleting on schedule. Also needs VOICE_RECORDINGS_BUCKET set.
+  // retention cron keeps deleting on schedule. Also needs the R2 bucket and R2_* credentials set.
   VOICE_DATA_COLLECTION: true,
 
   // Sprint Labs: the whole surface (catalog, workbook, workspace) renders only

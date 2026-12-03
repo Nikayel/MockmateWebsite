@@ -20,7 +20,7 @@ Every job is expected to be registered on cron-job.org with these schedules:
 | `expire-referral-rewards` | `30 9 * * *` daily | Pending referral rewards never expire, so the advertised ledger drifts from the stated 90-day policy. |
 | `guest-session-cleanup` | `0 10 * * *` daily | Guest session documents (code, transcript, feedback) accumulate in Firestore forever. Cost and privacy both grow without bound. |
 | `email-notifications` | every 3 hours | Welcome, inactivity, spaced-repetition, roadmap, and explicitly requested saved-practice reminders stop. |
-| `voice-recordings-retention` | daily (pick a quiet hour) | Saved voice recordings outlive the 12-month retention schedule promised in the privacy policy and, for Illinois users, the BIPA written retention policy. No-op until `VOICE_RECORDINGS_BUCKET` is set. |
+| `voice-recordings-retention` | daily (pick a quiet hour) | Saved voice recordings outlive the 12-month retention schedule promised in the privacy policy and, for Illinois users, the BIPA written retention policy. No-op until the R2 bucket (`VOICE_RECORDINGS_BUCKET` + `R2_*`) is set. |
 
 ## Duplicate runs are safe
 

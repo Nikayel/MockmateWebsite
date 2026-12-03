@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/firebase-admin", () => ({ adminDb: {} }))
-vi.mock("firebase-admin/storage", () => ({ getStorage: vi.fn() }))
+vi.mock("../audio-store", () => ({
+  putAudio: vi.fn(),
+  deleteAudio: vi.fn(),
+  deleteAudioPrefix: vi.fn(),
+}))
 vi.mock("@/lib/feature-flags", () => ({ getFlagAsync: vi.fn() }))
 
 import { VOICE_CONSENT_VERSION } from "../consent-copy"
