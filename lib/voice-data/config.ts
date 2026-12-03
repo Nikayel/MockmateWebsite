@@ -16,9 +16,3 @@ export async function isVoiceStorageAvailable(): Promise<boolean> {
   if (!voiceRecordingsBucketName()) return false
   return getFlagAsync("VOICE_DATA_COLLECTION")
 }
-
-/** Uploads larger than this are rejected. A 3-minute Opus recording is well under 2 MB. */
-export const MAX_RECORDING_BYTES = 4 * 1024 * 1024
-
-/** Matches the voice service's own 3-minute cap per recording, with headroom. */
-export const MAX_RECORDING_DURATION_MS = 4 * 60 * 1000

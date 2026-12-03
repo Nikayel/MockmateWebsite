@@ -12,6 +12,7 @@ import { Pinecone } from "@pinecone-database/pinecone"
 import { logger } from "@/lib/logger"
 import { sensitiveOperationRateLimit } from "@/lib/rate-limiting"
 import { csrfProtection } from "@/lib/csrf"
+import { deleteUserRecordings } from "@/lib/voice-data/recordings-store"
 import { deleteAllUserData } from "./delete-user-data"
 
 export const dynamic = "force-dynamic"
@@ -79,6 +80,17 @@ export async function DELETE(request: NextRequest) {
       }
     }
 
+    // 2b. Delete stored voice recordings: the audio files in Cloud Storage and their
+    // documents. Runs before the Firestore sweep, which would otherwise delete the
+    // documents and leave the audio behind with nothing pointing at it.
+    let voiceRecordingsFailed = false
+    try {
+      await deleteUserRecordings(userId)
+    } catch (voiceError) {
+      logger.error("Failed to delete voice recordings", { error: voiceError, userId })
+      voiceRecordingsFailed = true
+    }
+
     // 3. Delete all user data from Firestore.
     //
     // The collection map and the chunked execution both live in ./delete-user-data
@@ -86,6 +98,7 @@ export async function DELETE(request: NextRequest) {
     // hit, and per-collection failures are returned rather than swallowed: this
     // route must never claim a complete erasure it did not perform.
     const { deletedDocuments, failedCollections } = await deleteAllUserData(adminDb, userId)
+    if (voiceRecordingsFailed) failedCollections.push("voice_recordings_storage")
 
     // 4. Delete user vectors from Pinecone (GDPR compliance)
     if (process.env.PINECONE_API_KEY) {
