@@ -31,7 +31,7 @@ export const CONSENT_SUMMARY: readonly string[] = [
 
 export const DISCLOSURE_TEXT: Record<VoiceDisclosureKey, string> = {
   "us-transfer":
-    "Recordings are stored by CodeSparring in the United States on Google Cloud (Firebase Storage). Deepgram, Inc. transcribes your audio as it is spoken, under a contract that does not let it use your audio for its own purposes.",
+    "Recordings are stored by CodeSparring in the United States on Google Cloud (Firebase Storage). Deepgram, Inc. transcribes your audio as it is spoken, as it already does for every voice answer; saving a copy does not change what Deepgram receives.",
   "illinois-bipa":
     "Illinois residents: your recordings and data derived from them may be voiceprints or other biometric identifiers or information under the Illinois Biometric Information Privacy Act. CodeSparring and its service providers Deepgram, Inc. (transcription) and Google Cloud (storage) will collect, store and use them only for the purposes you select above, for no longer than our retention schedule (12 months from each recording, or sooner when you withdraw), and will not sell, lease, trade or otherwise profit from them. Typing your full name below is your electronic signature and written release.",
   "colorado-biometric":
