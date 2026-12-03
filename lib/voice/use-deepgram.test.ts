@@ -24,6 +24,12 @@ const fakeService = vi.hoisted(() => ({
   mediaStream: null as MediaStream | null,
 }))
 
+// Voice-recording storage has its own tests (lib/voice-data); keep its consent fetch out of
+// these usage-reporting assertions.
+vi.mock("@/lib/voice-data/client/use-voice-recording-sink", () => ({
+  useVoiceRecordingSink: vi.fn(),
+}))
+
 vi.mock("./deepgram-service", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./deepgram-service")>()
 
