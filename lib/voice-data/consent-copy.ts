@@ -53,3 +53,7 @@ export const DISCLOSURE_TEXT: Record<VoiceDisclosureKey, string> = {
   "nigeria-ndpa":
     "Nigeria residents: you explicitly consent to your voice data being transferred to and stored in the United States, which may not offer the same level of protection as Nigerian law.",
 }
+
+export function isDisclosureKey(value: string): value is VoiceDisclosureKey {
+  return Object.prototype.hasOwnProperty.call(DISCLOSURE_TEXT, value)
+}

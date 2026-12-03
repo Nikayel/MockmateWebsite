@@ -92,6 +92,11 @@ export const USER_KEYED_DOCUMENTS: readonly UserKeyedDocument[] = [
   { collection: "user_rate_limits" },
   { collection: "user_research_consent" },
   {
+    collection: "voice_data_consent",
+    subcollections: ["history"],
+    note: "Voice-recording consent and its decision history (lib/voice-data/consent.ts).",
+  },
+  {
     collection: "algorithm_research_metrics",
     subcollections: ["daily", "summary"],
   },
@@ -120,6 +125,11 @@ export const USER_KEYED_QUERIES: readonly UserKeyedQuery[] = [
     note: "Sessions carry an artifacts subcollection (conversation transcripts since 2026-08-18); recursive so those PII docs cannot orphan.",
   },
   { collection: "profile_quota", fields: ["user_id"] },
+  {
+    collection: "voice_recordings",
+    fields: ["userId"],
+    note: "Normally already removed with their audio by deleteUserRecordings; listed so no document can survive.",
+  },
   {
     collection: "payment_history",
     fields: ["user_id"],
