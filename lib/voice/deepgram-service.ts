@@ -13,6 +13,7 @@ import { sessionFetch } from "@/lib/interview/session-fetch"
 import { logger } from "@/lib/logger"
 import { INTERVIEW_KEYTERMS } from "./interview-keyterms"
 import { repairInterviewTranscript } from "./transcript-repair"
+import type { VoiceRecordingSink } from "./recording-sink"
 
 /**
  * Deepgram speech-to-text models.
@@ -141,6 +142,8 @@ export class DeepgramVoiceService {
   private getAuthHeaders: (() => Promise<Record<string, string> | null>) | null = null
   private accessToken: string = ""
   private transcriptMuted: boolean = false
+  private recordingSink: VoiceRecordingSink | null = null
+  private activeSink: VoiceRecordingSink | null = null
 
   constructor(config: DeepgramConfig = {}) {
     this.config = {
@@ -176,6 +179,14 @@ export class DeepgramVoiceService {
    * would be stale in any interview that ran longer than that, and a guest's session id is only
    * known once the trial session starts.
    */
+  /**
+   * Attach an observer of the raw audio and word timings (see recording-sink.ts). Takes
+   * effect from the next recording; null detaches it.
+   */
+  setRecordingSink(sink: VoiceRecordingSink | null): void {
+    this.recordingSink = sink
+  }
+
   setAuthHeadersProvider(provider: (() => Promise<Record<string, string> | null>) | null): void {
     this.getAuthHeaders = provider
   }
@@ -362,6 +373,13 @@ export class DeepgramVoiceService {
             )
             const isFinal = data.is_final || data.speech_final
 
+            // Raw word timings go to the recording sink, if one is attached, before the
+            // mute check: words for audio already captured belong with that recording.
+            const words = data.channel?.alternatives?.[0]?.words
+            if (data.is_final && Array.isArray(words) && words.length > 0) {
+              this.activeSink?.onFinalWords(words)
+            }
+
             if (transcript && !this.transcriptMuted) {
               if (isFinal) {
                 this.accumulatedTranscript += (this.accumulatedTranscript ? " " : "") + transcript
@@ -495,10 +513,21 @@ export class DeepgramVoiceService {
         mediaRecorder = new MediaRecorder(stream)
       }
 
+      // The sink is fixed for the life of this recorder, so a sink attached mid-recording
+      // never receives a file with its header chunk missing.
+      const sink = this.recordingSink
+      this.activeSink = sink
+
       mediaRecorder.ondataavailable = async (event) => {
         if (event.data.size > 0 && ws.readyState === WebSocket.OPEN) {
           ws.send(event.data)
         }
+        if (event.data.size > 0) sink?.onAudioChunk(event.data)
+      }
+
+      mediaRecorder.onstop = () => {
+        sink?.onStop()
+        if (this.activeSink === sink) this.activeSink = null
       }
 
       mediaRecorder.onerror = (event) => {
@@ -523,6 +552,10 @@ export class DeepgramVoiceService {
       }
 
       this.connection.mediaRecorder = mediaRecorder
+      sink?.onStart({
+        mimeType: mediaRecorder.mimeType || mimeType,
+        model: this.config.model || DEFAULT_DEEPGRAM_MODEL,
+      })
       logger.info("[Deepgram] Audio capture started", { mimeType })
     } catch (error) {
       logger.error("[Deepgram] Error starting audio capture", { error })

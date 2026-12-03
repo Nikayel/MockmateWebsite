@@ -14,6 +14,7 @@ import { classifyVoiceError, type VoiceUnavailableReason } from "./voice-availab
 import { VOICE } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { trackEvent } from "@/lib/analytics"
+import { useVoiceRecordingSink } from "@/lib/voice-data/client/use-voice-recording-sink"
 
 export type VoiceStatus = "idle" | "connecting" | "recording" | "error"
 
@@ -126,6 +127,8 @@ export function useDeepgram(options: UseDeepgramOptions = {}): UseDeepgramReturn
   const [countdownActive, setCountdownActive] = useState(false)
 
   const serviceRef = useRef<DeepgramVoiceService | null>(null)
+  // State mirror of serviceRef, for hooks that must re-run when the service is replaced.
+  const [serviceInstance, setServiceInstance] = useState<DeepgramVoiceService | null>(null)
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const recordingStartTimeRef = useRef<number | null>(null)
   const countdownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -221,6 +224,7 @@ export function useDeepgram(options: UseDeepgramOptions = {}): UseDeepgramReturn
     )
 
     serviceRef.current = service
+    setServiceInstance(service)
 
     // Set up callbacks
     serviceRef.current.setOnTranscript((text, isFinal) => {
@@ -323,8 +327,16 @@ export function useDeepgram(options: UseDeepgramOptions = {}): UseDeepgramReturn
       // Fire and forget: a cleanup cannot await, and the POST is keepalive so it survives the
       // navigation that triggered this.
       reportUsageRef.current(finalTranscript)
+      setServiceInstance(null)
     }
   }, [])
+
+  // Keeps a copy of the audio and word timings only for signed-in users whose consent
+  // allows it (lib/voice-data). For everyone else this attaches nothing.
+  useVoiceRecordingSink(serviceInstance, {
+    getAuthHeaders: options.getAuthHeaders,
+    sessionId: options.sessionId,
+  })
 
   const startRecording = useCallback(async () => {
     if (!serviceRef.current) {
