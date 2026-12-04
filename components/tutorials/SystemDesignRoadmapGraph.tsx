@@ -101,11 +101,11 @@ export function SystemDesignRoadmapGraph({
             <section key={tier.id} aria-label={tier.title} className="flex flex-col gap-3.5">
               {/* Borderless quiet stage heading */}
               <div className="border-border flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
-                <div className="flex flex-wrap items-baseline gap-2.5">
-                  <span className="text-accent-strong text-xs font-semibold tracking-[0.14em] uppercase">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="text-muted-foreground font-mono text-xs tabular-nums">
                     {tier.step}
                   </span>
-                  <h2 className="text-foreground text-base font-semibold tracking-tight">
+                  <h2 className="text-foreground text-sm font-semibold tracking-tight">
                     {tier.title}
                   </h2>
                 </div>
@@ -113,7 +113,7 @@ export function SystemDesignRoadmapGraph({
                   <p className="text-muted-foreground hidden text-xs text-pretty md:block">
                     {tier.subtitle}
                   </p>
-                  <span className="bg-muted/70 text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">
+                  <span className="bg-muted/70 text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
                     {tierDone}/{tierLessonPool.length}
                   </span>
                 </div>

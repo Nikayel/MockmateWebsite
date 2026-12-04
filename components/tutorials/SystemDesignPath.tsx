@@ -212,16 +212,12 @@ export function SystemDesignPath({
         lessonCount={lessonIndex.length}
       />
 
-      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-        <p className="max-w-3xl text-pretty">
-          <span className="text-foreground font-semibold">{track.label}:</span> {track.description}{" "}
-          <span className="text-accent-strong font-medium">({track.estimatedHours})</span>
+      {track.id !== "full" && (
+        <p className="text-muted-foreground max-w-3xl px-1 text-xs text-pretty">
+          {track.description}{" "}
+          <span className="text-foreground font-medium">({track.estimatedHours})</span>
         </p>
-        <p className="hidden items-center gap-1.5 lg:inline-flex">
-          <span className="bg-accent inline-block h-2 w-2 rounded-full" aria-hidden="true" />
-          Hover to trace prerequisites · Click any level to inspect &amp; check off
-        </p>
-      </div>
+      )}
 
       {viewMode === "map" && (
         <SystemDesignRoadmapGraph

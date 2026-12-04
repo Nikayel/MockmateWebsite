@@ -66,29 +66,27 @@ export default function LearnSystemDesignPage() {
         ]}
       />
       <LearnPathTopBar label="Learn System Design" />
-      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
         <SystemDesignPath
           levels={pathLevels}
           lessonIndex={lessonIndex}
           header={
-            <header className="max-w-2xl">
-              <p className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
-                System Design Roadmap
-              </p>
-              <h1 className="text-foreground mt-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-                Modern system design, bite-sized from intern to staff
+            <header className="min-w-0">
+              <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl">
+                System Design
               </h1>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed text-pretty">
-                Click any level to inspect lessons, check off what you already know, or switch to a
-                focused track — or{" "}
+              <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
+                <span>
+                  {levels.length} levels · {lessonIndex.length} lessons
+                </span>
+                <span aria-hidden="true">·</span>
                 <Link
                   href="#drills"
-                  className="text-foreground hover:text-accent-strong focus-visible:ring-accent/50 inline-flex items-center gap-1 rounded-sm font-medium underline decoration-current/40 underline-offset-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex items-center gap-1 rounded-sm underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  jump to timed AI drills
+                  Timed AI drills
                 </Link>
-                .
               </p>
             </header>
           }
