@@ -1,59 +1,28 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useState } from "react"
 import { Flame, PenLine } from "lucide-react"
-import { LESSON_SECTION_ORDER, useTutorialStore } from "@/lib/stores/tutorial-store"
+import type { EntryPhase } from "@/lib/tutorials/entry-phase"
 import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
-import { levelProgressPercent } from "@/lib/tutorials/level-path"
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
-import { fetchDesignAnswer, saveDesignAnswer } from "@/lib/tutorials/design-answers-client"
-import type { LessonDrill } from "@/lib/tutorials/system-design/lesson-drills"
 import type { ResolvedRelatedLink } from "@/lib/tutorials/related-concepts"
+import type { LessonDrill } from "@/lib/tutorials/system-design/lesson-drills"
 import { appendTrackParam, type SystemDesignTrackId } from "@/lib/tutorials/system-design/tracks"
-import { useCompletedLessons } from "./useCompletedLessons"
-import { TeachPanel } from "./TeachPanel"
+import type { DesignLesson, LessonSection } from "@/lib/tutorials/types"
 import { DesignAnswerPanel } from "./DesignAnswerPanel"
-import { useLearnTimeTracker } from "./useLearnTimeTracker"
-import { useTutorialProgressSync } from "./useTutorialProgressSync"
-import { LessonWorkspaceShell } from "./LessonWorkspaceShell"
-import type { OutlineModuleGroup, UpNextLesson } from "./LessonOutline"
+import { LessonCompletePanel } from "./LessonCompletePanel"
 import { LessonHeader } from "./LessonHeader"
 import { LessonErrorBanner, LessonLoadingState } from "./LessonProgressStates"
-import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phase"
-import { LessonCompletePanel } from "./LessonCompletePanel"
-import { SectionDoneButton } from "./SectionDoneButton"
 import { LessonTelemetryProvider } from "./LessonTelemetryProvider"
-import type { DesignLesson, LessonSection } from "@/lib/tutorials/types"
+import { LessonWorkspaceShell } from "./LessonWorkspaceShell"
+import { SectionDoneButton } from "./SectionDoneButton"
+import { TeachPanel } from "./TeachPanel"
+import { useDesignAnswers } from "./useDesignAnswers"
+import { useLessonFlow } from "./useLessonFlow"
 
-const draftStorageKey = (exerciseId: string) => `cs_sd_draft_${exerciseId}`
-
-function readLocalDraft(exerciseId: string): string | null {
-  if (typeof window === "undefined") return null
-  try {
-    const raw = window.localStorage.getItem(draftStorageKey(exerciseId))
-    return raw && raw.trim().length > 0 ? raw : null
-  } catch {
-    return null
-  }
-}
-
-function writeLocalDraft(exerciseId: string, value: string): void {
-  if (typeof window === "undefined") return
-  try {
-    window.localStorage.setItem(draftStorageKey(exerciseId), value)
-  } catch {
-    // Storage disabled or quota full — server save remains primary.
-  }
-}
-
-function clearLocalDraft(exerciseId: string): void {
-  if (typeof window === "undefined") return
-  try {
-    window.localStorage.removeItem(draftStorageKey(exerciseId))
-  } catch {
-    // Ignore cleanup errors.
-  }
-}
+/** Apply and Practice share one Design screen, so practice renders as apply. */
+const designPhaseFor = (section: LessonSection): LessonSection =>
+  section === "practice" ? "apply" : section
 
 export interface SystemDesignLessonPlayerProps {
   lesson: DesignLesson
@@ -83,195 +52,40 @@ export function SystemDesignLessonPlayer({
   onSectionComplete,
   entryPhase,
 }: SystemDesignLessonPlayerProps) {
-  const { reload } = useTutorialProgressSync(lesson.id, level.id)
-  useLearnTimeTracker(lesson.id, level.id)
-
-  const sections = useTutorialStore((s) => s.sections)
-  const storeLessonId = useTutorialStore((s) => s.lessonId)
-  const isLoading = useTutorialStore((s) => s.isLoading)
-  const error = useTutorialStore((s) => s.error)
-  const startSection = useTutorialStore((s) => s.startSection)
-  const completeSection = useTutorialStore((s) => s.completeSection)
-
-  const [active, setActive] = useState<LessonSection>("teach")
-  const centerRef = useRef<HTMLElement>(null)
-
   const [designPhase, setDesignPhase] = useState<"apply" | "practice">("apply")
   const designExercise = designPhase === "practice" ? lesson.practice : lesson.apply
 
-  const [answerByExercise, setAnswerByExercise] = useState<Record<string, string>>({
-    [lesson.apply.id]: lesson.apply.starterAnswer ?? "",
+  const flow = useLessonFlow({
+    lessonId: lesson.id,
+    lessonTitle: lesson.title,
+    levelId: level.id,
+    nav,
+    titleSuffix: "Learn System Design",
+    entryPhase,
+    onSectionComplete,
+    phaseFor: designPhaseFor,
+    scrollKey: designPhase,
   })
-  const [savedAnswerByExercise, setSavedAnswerByExercise] = useState<Record<string, string>>({})
-  const [answerLoading, setAnswerLoading] = useState(true)
-  const [answerLoadError, setAnswerLoadError] = useState<string | null>(null)
-  const [answerLoadNonce, setAnswerLoadNonce] = useState(0)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const answerTouched = useRef(false)
+  const { sections, active, goToSection, passedSections, markPassed, markComplete } = flow
 
-  const [passedSections, setPassedSections] = useState<Partial<Record<LessonSection, boolean>>>({})
-  const markPassed = (section: LessonSection) =>
-    setPassedSections((prev) => ({ ...prev, [section]: true }))
+  const answers = useDesignAnswers({
+    lessonId: lesson.id,
+    applyExercise: lesson.apply,
+    practiceExercise: lesson.practice,
+    activeExercise: designExercise,
+  })
 
-  useEffect(() => {
-    let cancelled = false
-    setAnswerLoading(true)
-    setAnswerLoadError(null)
-    setSaveError(null)
-    answerTouched.current = false
-    fetchDesignAnswer(designExercise.id)
-      .then((saved) => {
-        if (cancelled) return
-        const localDraft = readLocalDraft(designExercise.id)
-        if (saved) {
-          setSavedAnswerByExercise((prev) => ({ ...prev, [designExercise.id]: saved.answer }))
-          if (!answerTouched.current) {
-            setAnswerByExercise((prev) => ({
-              ...prev,
-              [designExercise.id]: localDraft ?? saved.answer,
-            }))
-          }
-        } else if (!answerTouched.current) {
-          setAnswerByExercise((prev) => ({
-            ...prev,
-            [designExercise.id]:
-              localDraft ?? prev[designExercise.id] ?? designExercise.starterAnswer ?? "",
-          }))
-        }
-        setAnswerLoading(false)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setAnswerLoading(false)
-        setAnswerLoadError(
-          "Could not load your saved design answer. Retry before editing so we don't overwrite a previous draft."
-        )
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [designExercise.id, designExercise.starterAnswer, answerLoadNonce])
-
-  // Prefetch Practice's saved status alongside Apply so the `Push harder (saved)` badge appears
-  // immediately on lesson revisit without waiting for a tab click.
-  useEffect(() => {
-    let cancelled = false
-    fetchDesignAnswer(lesson.practice.id)
-      .then((saved) => {
-        if (!cancelled && saved) {
-          setSavedAnswerByExercise((prev) =>
-            prev[lesson.practice.id] !== undefined
-              ? prev
-              : { ...prev, [lesson.practice.id]: saved.answer }
-          )
-        }
-      })
-      .catch(() => {
-        // Non-blocking prefetch; switching to Push harder handles errors explicitly.
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [lesson.practice.id])
-
-  useEffect(() => {
-    const previous = document.title
-    document.title = `${lesson.title} | Learn System Design`
-    return () => {
-      document.title = previous
-    }
-  }, [lesson.title])
-
-  const completedIds = useCompletedLessons()
-  const { lessonNumber, totalInLevel, nextStep } = nav
-  const upNext: UpNextLesson[] = useMemo(
-    () => nav.upNext.map((l) => ({ ...l, isCompleted: completedIds.has(l.id) })),
-    [nav.upNext, completedIds]
-  )
-  const levelModules: OutlineModuleGroup[] | undefined = useMemo(
-    () =>
-      nav.levelModules?.map((mod) => ({
-        id: mod.id,
-        title: mod.title,
-        lessons: mod.lessons.map((l) => ({ ...l, isCompleted: completedIds.has(l.id) })),
-      })),
-    [nav.levelModules, completedIds]
-  )
-
-  const didResume = useRef(false)
-  useEffect(() => {
-    if (isLoading || didResume.current) return
-    if (storeLessonId !== lesson.id) return
-    didResume.current = true
-    const { section, skipRead } = resolveEntrySection(
-      sections,
-      LESSON_SECTION_ORDER,
-      entryPhase ?? null
-    )
-    if (skipRead) completeTeach()
-    if (section) setActive(section === "practice" ? "apply" : section)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per lesson load
-  }, [isLoading, sections, storeLessonId, lesson.id])
-
-  const goToSection = (section: LessonSection) => {
-    const target = section === "practice" ? "apply" : section
-    setActive(target)
-    startSection(target)
-  }
-
-  useEffect(() => {
-    centerRef.current?.scrollTo({ top: 0 })
-  }, [active, designPhase])
-
-  const completeTeach = () => {
-    completeSection("teach")
-    onSectionComplete?.("teach")
-  }
-
+  // Done here is the learner's own call on a free-text design, not a graded pass, so it stays an
+  // explicit click and finishes the lesson in one go.
   const completeDesign = () => {
-    completeSection("apply")
-    completeSection("practice")
-    onSectionComplete?.("apply")
-    onSectionComplete?.("practice")
+    markComplete("apply")
+    markComplete("practice")
   }
 
-  const setAnswer = (exerciseId: string, value: string) => {
-    answerTouched.current = true
-    setSaveError(null)
-    if (value.trim().length === 0 || value === savedAnswerByExercise[exerciseId]) {
-      clearLocalDraft(exerciseId)
-    } else {
-      writeLocalDraft(exerciseId, value)
-    }
-    setAnswerByExercise((prev) => ({ ...prev, [exerciseId]: value }))
-  }
-
-  const handleSaveAnswer = async (text: string): Promise<boolean> => {
-    setSaveError(null)
-    const saved = await saveDesignAnswer({
-      exerciseId: designExercise.id,
-      lessonId: lesson.id,
-      answer: text,
-    })
-    if (!saved) {
-      setSaveError("Could not save to the server. Your draft is safe locally. Try Save again.")
-      return false
-    }
-    clearLocalDraft(designExercise.id)
-    setSavedAnswerByExercise((prev) => ({ ...prev, [designExercise.id]: saved.answer }))
-    return true
-  }
-
-  const levelPercent = levelProgressPercent(nav.levelLessonIds, completedIds, {
-    id: lesson.id,
-    done: sections.practice === "completed",
-  })
   const showDesign = active === "apply" || active === "practice"
   const lessonComplete = sections.practice === "completed"
-
-  const practiceUnlocked =
-    savedAnswerByExercise[lesson.apply.id] !== undefined || sections.apply === "completed"
-  const practiceAnswered = savedAnswerByExercise[lesson.practice.id] !== undefined
+  const practiceUnlocked = answers.isSaved(lesson.apply.id) || sections.apply === "completed"
+  const practiceAnswered = answers.isSaved(lesson.practice.id)
 
   return (
     <LessonTelemetryProvider lessonId={lesson.id} levelId={level.id} skills={lesson.skills}>
@@ -280,29 +94,29 @@ export function SystemDesignLessonPlayer({
         lessonId={lesson.id}
         lessonTitle={lesson.title}
         level={level}
-        lessonNumber={lessonNumber}
-        totalInLevel={totalInLevel}
-        levelProgressPercentage={levelPercent}
+        lessonNumber={nav.lessonNumber}
+        totalInLevel={nav.totalInLevel}
+        levelProgressPercentage={flow.levelPercent}
         sections={sections}
         active={active}
         onSelectSection={goToSection}
-        upNext={upNext}
-        levelModules={levelModules}
+        upNext={flow.upNext}
+        levelModules={flow.levelModules}
         sectionOrder={["teach", "apply"]}
         sectionLabels={{ apply: "Design" }}
         railStorageKey="cs_sd_rail"
-        centerRef={centerRef}
+        centerRef={flow.centerRef}
         backHref={appendTrackParam(trackPath("system-design"), trackId)}
         trackBadge={trackBadge}
         narrowContent={active === "teach"}
       >
         <LessonHeader lesson={lesson} compact={showDesign} splitReadDesign />
 
-        {error && <LessonErrorBanner error={error} onReload={reload} />}
+        {flow.error && <LessonErrorBanner error={flow.error} onReload={flow.reload} />}
 
-        {isLoading && <LessonLoadingState />}
+        {flow.isLoading && <LessonLoadingState />}
 
-        {!isLoading && active === "teach" && (
+        {!flow.isLoading && active === "teach" && (
           <TeachPanel
             lessonId={lesson.id}
             teach={lesson.teach}
@@ -310,13 +124,13 @@ export function SystemDesignLessonPlayer({
             demoLabel="Hands-on code-along (Python)"
             continueLabel="I've got it, let me design"
             onContinue={() => {
-              completeTeach()
+              markComplete("teach")
               goToSection("apply")
             }}
           />
         )}
 
-        {!isLoading && showDesign && (
+        {!flow.isLoading && showDesign && (
           <div className="flex flex-col gap-4">
             {/* Switch cleanly between the primary Apply prompt and the unlocked Push Harder prompt. */}
             {practiceUnlocked && (
@@ -364,20 +178,20 @@ export function SystemDesignLessonPlayer({
             <DesignAnswerPanel
               key={designExercise.id}
               exercise={designExercise}
-              answer={answerByExercise[designExercise.id] ?? designExercise.starterAnswer ?? ""}
-              onAnswerChange={(value) => setAnswer(designExercise.id, value)}
+              answer={answers.answerFor(designExercise)}
+              onAnswerChange={(value) => answers.setAnswer(designExercise.id, value)}
               onReady={() => markPassed("apply")}
               brief={
                 designPhase === "practice"
                   ? { eyebrow: "Practice", title: "Push harder" }
                   : { eyebrow: "Design", title: "Your turn" }
               }
-              savedAnswer={savedAnswerByExercise[designExercise.id]}
-              onSave={handleSaveAnswer}
-              loading={answerLoading}
-              loadError={answerLoadError}
-              onRetryLoad={() => setAnswerLoadNonce((n) => n + 1)}
-              saveError={saveError}
+              savedAnswer={answers.savedAnswerFor(designExercise.id)}
+              onSave={answers.save}
+              loading={answers.loading}
+              loadError={answers.loadError}
+              onRetryLoad={answers.retryLoad}
+              saveError={answers.saveError}
               onRevisitRead={() => goToSection("teach")}
             />
 
@@ -389,7 +203,7 @@ export function SystemDesignLessonPlayer({
 
             {lessonComplete && (
               <LessonCompletePanel
-                nextStep={nextStep}
+                nextStep={nav.nextStep}
                 levelTitle={level.title}
                 lessonHref={(slug, id) =>
                   appendTrackParam(lessonWorkspacePath("system-design", slug, id), trackId)
