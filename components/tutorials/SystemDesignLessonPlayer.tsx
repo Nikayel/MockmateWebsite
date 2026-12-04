@@ -13,6 +13,7 @@ import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-pa
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { fetchDesignAnswer, saveDesignAnswer } from "@/lib/tutorials/design-answers-client"
 import type { LessonDrill } from "@/lib/tutorials/system-design/lesson-drills"
+import type { ResolvedRelatedLink } from "@/lib/tutorials/related-concepts"
 import { appendTrackParam, type SystemDesignTrackId } from "@/lib/tutorials/system-design/tracks"
 import { useCompletedLessons } from "./useCompletedLessons"
 import { TeachPanel } from "./TeachPanel"
@@ -63,6 +64,8 @@ export interface SystemDesignLessonPlayerProps {
   nav: LessonNavModel
   /** Optional paired timed AI mock drill resolved server-side (keeps scenarios out of client bundle). */
   drill?: LessonDrill | null
+  /** Optional curated related concepts resolved server-side for post-completion exploration. */
+  relatedLinks?: ResolvedRelatedLink[]
   /** Active goal track carried across workspace navigation (`?track=intern`, `?track=crypto`, etc.). */
   trackId?: SystemDesignTrackId
   /** Concise header badge shown when stepping through a curated track (e.g. `"Intern · 2 / 37"`). */
@@ -75,6 +78,7 @@ export function SystemDesignLessonPlayer({
   level,
   nav,
   drill = null,
+  relatedLinks = [],
   trackId = "full",
   trackBadge,
   onSectionComplete,
@@ -453,6 +457,31 @@ export function SystemDesignLessonPlayer({
                     </Button>
                   )}
                 </div>
+
+                {relatedLinks.length > 0 && (
+                  <div className="border-border bg-card/50 rounded-xl border p-4">
+                    <p className="text-foreground text-xs font-semibold tracking-wide uppercase">
+                      Connect related concepts
+                    </p>
+                    <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+                      {relatedLinks.slice(0, 4).map((item) => (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            className="text-accent-strong inline-flex items-baseline gap-1.5 hover:underline"
+                          >
+                            <span>{item.anchor}</span>
+                            {item.crossTrack && (
+                              <span className="text-muted-foreground text-xs">
+                                ({item.courseLabel})
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -27,6 +27,19 @@ const DIFFICULTY_CLASS: Record<DifficultyLevel, string> = {
   hard: "border-destructive/30 text-destructive",
 }
 
+const INTERN_DRILL_IDS = new Set([
+  "system-design-pastebin",
+  "system-design-url-shortener",
+  "system-design-rate-limiter",
+  "system-design-notification",
+])
+
+function drillTrackBadge(drill: SystemDesignScenario): string {
+  if (drill.id === "system-design-e2ee-chat") return "Cryptography"
+  if (INTERN_DRILL_IDS.has(drill.id)) return "Intern-friendly"
+  return "Scaling"
+}
+
 /** Presentation order only. Registry order breaks ties, so the ramp is stable across builds. */
 const DIFFICULTY_RANK: Record<DifficultyLevel, number> = { easy: 0, medium: 1, hard: 2 }
 
@@ -114,6 +127,9 @@ export function SystemDesignDrills() {
                   ].join(" ")}
                 >
                   {drill.difficulty}
+                </span>
+                <span className="border-border bg-muted/40 text-foreground rounded-full border px-2 py-0.5 font-medium">
+                  {drillTrackBadge(drill)}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />

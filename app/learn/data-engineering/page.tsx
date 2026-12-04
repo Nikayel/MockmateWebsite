@@ -13,9 +13,10 @@ import {
   trackPath,
 } from "@/lib/tutorials/lesson-routes"
 import { BreadcrumbJsonLd, CourseJsonLd, LessonListJsonLd } from "@/components/seo/JsonLd"
-import { firstPublishedLesson } from "@/lib/tutorials/level-path"
+import { firstPublishedLesson, toPathLevelSummary } from "@/lib/tutorials/level-path"
 import { groupLevelsIntoSections } from "@/lib/tutorials/sql/sections"
 import { LearnPathTopBar } from "@/components/tutorials/LearnPathTopBar"
+import { ResumeLearning } from "@/components/tutorials/ResumeLearning"
 
 export const metadata: Metadata = learnTrackMetadata({
   courseId: "data-engineering",
@@ -108,6 +109,11 @@ export default function LearnDataEngineeringPage() {
               </Link>
             </div>
           )}
+
+          <ResumeLearning
+            courseId="data-engineering"
+            levels={levels.map((level) => toPathLevelSummary(level))}
+          />
         </header>
 
         <div className="flex flex-col gap-10">

@@ -17,6 +17,7 @@ import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
 import { renderInlineCode } from "@/lib/markdown"
 import { LessonUnlockCard } from "./LessonUnlockCard"
 import { ExerciseWorkspaceCue } from "./ExerciseWorkspaceCue"
+import { ReadingProgressBar } from "./ReadingProgressBar"
 import { BreadcrumbJsonLd } from "@/components/seo/JsonLd"
 import { LessonJsonLd } from "@/components/seo/LessonJsonLd"
 import { TrackedCtaLink } from "@/components/seo/TrackedCtaLink"
@@ -236,6 +237,7 @@ export function PublicLessonArticle({
 
   return (
     <>
+      <ReadingProgressBar />
       <Header />
       <div className="mx-auto max-w-3xl px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
         <BreadcrumbJsonLd

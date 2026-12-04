@@ -8,6 +8,7 @@ import {
   listSystemDesignLessonsInLevel,
 } from "@/lib/tutorials/system-design/registry"
 import { drillForLesson } from "@/lib/tutorials/system-design/lesson-drills"
+import { resolveRelatedConcepts } from "@/lib/tutorials/related-concepts"
 import {
   SYSTEM_DESIGN_TRACKS,
   getSystemDesignTrack,
@@ -126,6 +127,7 @@ export default async function SystemDesignLessonWorkspacePage({ params, searchPa
   }
 
   const drill = drillForLesson(lesson.id)
+  const relatedLinks = resolveRelatedConcepts(lesson.id, "system-design").links
 
   // `key={lesson.id}` forces a fresh player instance per lesson so navigating between lessons never
   // carries over the previous lesson's open phase, resume flag, or answer text (local component state).
@@ -136,6 +138,7 @@ export default async function SystemDesignLessonWorkspacePage({ params, searchPa
       level={toLeanLevel(level)}
       nav={nav}
       drill={drill}
+      relatedLinks={relatedLinks}
       trackId={activeTrackId}
       trackBadge={trackBadge}
     />
