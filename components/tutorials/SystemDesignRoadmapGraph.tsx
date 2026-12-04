@@ -158,7 +158,7 @@ export function SystemDesignRoadmapGraph({
                         isSelected
                           ? "border-accent bg-accent/[0.06] shadow-sm"
                           : isComplete
-                            ? "border-emerald-600/40 bg-emerald-500/[0.04] dark:border-emerald-400/35"
+                            ? "border-success/40 bg-success/[0.04]"
                             : isPrereq || isUnlock
                               ? "border-accent/55 bg-card"
                               : "border-border bg-card hover:border-accent/45",
@@ -185,7 +185,7 @@ export function SystemDesignRoadmapGraph({
                           >
                             {isComplete ? (
                               <Check
-                                className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
+                                className="text-success h-3.5 w-3.5"
                                 strokeWidth={2.8}
                                 aria-hidden="true"
                               />
@@ -237,7 +237,7 @@ export function SystemDesignRoadmapGraph({
                               !inTrack
                                 ? "text-muted-foreground"
                                 : isComplete
-                                  ? "text-emerald-800 dark:text-emerald-400"
+                                  ? "text-success"
                                   : done > 0
                                     ? "text-accent-strong"
                                     : "text-muted-foreground",
@@ -281,8 +281,8 @@ export function SystemDesignRoadmapGraph({
                           className={[
                             "border-border bg-background focus-visible:ring-accent/50 absolute top-3.5 right-3.5 flex h-7 w-7 items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none",
                             isComplete
-                              ? "border-emerald-600/50 text-emerald-700 opacity-100 dark:border-emerald-400/50 dark:text-emerald-400"
-                              : "text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-400 [@media(hover:none)]:opacity-100",
+                              ? "border-success/50 text-success opacity-100"
+                              : "text-muted-foreground hover:border-success hover:text-success opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
                           ].join(" ")}
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />

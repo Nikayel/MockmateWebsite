@@ -114,7 +114,7 @@ export function RoadmapSyllabusList({
                             className={[
                               "inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
                               isComplete
-                                ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-zinc-950"
+                                ? "bg-success text-success-foreground"
                                 : "bg-accent/15 text-accent-strong",
                             ].join(" ")}
                           >
@@ -140,7 +140,7 @@ export function RoadmapSyllabusList({
                             <span
                               className={
                                 isComplete
-                                  ? "font-medium text-emerald-800 dark:text-emerald-400"
+                                  ? "text-success font-medium"
                                   : "text-accent-strong font-medium"
                               }
                             >
@@ -174,10 +174,7 @@ export function RoadmapSyllabusList({
                               </>
                             ) : (
                               <>
-                                <Check
-                                  className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
-                                  aria-hidden="true"
-                                />
+                                <Check className="text-success h-3.5 w-3.5" aria-hidden="true" />
                                 <span>Mark known</span>
                               </>
                             )}
@@ -229,7 +226,7 @@ export function RoadmapSyllabusList({
                                     className={[
                                       "flex h-5 w-5 items-center justify-center rounded-full border transition-colors",
                                       isDone
-                                        ? "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                                        ? "border-success bg-success text-success-foreground"
                                         : "border-border bg-background hover:border-accent/60",
                                     ].join(" ")}
                                   >

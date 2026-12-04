@@ -153,10 +153,10 @@ export function RoadmapLevelSheet({
       direction={isDesktop ? "right" : "bottom"}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="bg-foreground/25 fixed inset-0 z-40 backdrop-blur-[2px]" />
+        <Drawer.Overlay className="bg-foreground/25 fixed inset-0 z-[60] backdrop-blur-[2px]" />
         <Drawer.Content
           className={[
-            "border-border bg-card/95 fixed z-50 flex flex-col shadow-2xl backdrop-blur-xl focus:outline-none",
+            "border-border bg-card/95 fixed z-[70] flex flex-col shadow-2xl backdrop-blur-xl focus:outline-none",
             isDesktop
               ? "top-0 right-0 bottom-0 w-full max-w-[460px] border-l"
               : "right-0 bottom-0 left-0 max-h-[88dvh] rounded-t-3xl border-t",
@@ -236,7 +236,7 @@ export function RoadmapLevelSheet({
                     <ProgressRing size={34} strokeWidth={3} percent={percent} complete={allDone}>
                       {allDone ? (
                         <Check
-                          className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
+                          className="text-success h-3.5 w-3.5"
                           strokeWidth={2.5}
                           aria-hidden="true"
                         />
@@ -271,10 +271,7 @@ export function RoadmapLevelSheet({
                         </>
                       ) : (
                         <>
-                          <Check
-                            className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
-                            aria-hidden="true"
-                          />
+                          <Check className="text-success h-3.5 w-3.5" aria-hidden="true" />
                           <span>Already know all</span>
                         </>
                       )}
@@ -353,7 +350,7 @@ export function RoadmapLevelSheet({
                                       className={[
                                         "flex h-5 w-5 items-center justify-center rounded-full border transition-all duration-150",
                                         isDone
-                                          ? "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                                          ? "border-success bg-success text-success-foreground"
                                           : "border-border bg-background group-hover:border-accent/60",
                                       ].join(" ")}
                                     >

@@ -76,7 +76,7 @@ export function LessonPathCard({
     isCurrent
       ? "border-accent bg-accent/[0.06] shadow-accent/20 shadow-md"
       : isDone
-        ? "border-emerald-600/35 bg-emerald-500/[0.03] dark:border-emerald-400/30"
+        ? "border-success/35 bg-success/[0.04]"
         : "border-border bg-card"
   )
 
@@ -101,10 +101,11 @@ export function LessonPathCard({
         </div>
 
         <div className="flex items-start gap-2.5">
-          <StatusIndicator status={status} />
+          {!onToggleDone && <StatusIndicator status={status} />}
           <h3
             className={cn(
-              "min-w-0 flex-1 pt-0.5 text-sm leading-snug font-semibold",
+              "min-w-0 flex-1 text-sm leading-snug font-semibold",
+              !onToggleDone && "pt-0.5",
               isDone ? "text-muted-foreground" : "text-foreground"
             )}
           >
@@ -160,8 +161,8 @@ export function LessonPathCard({
           className={cn(
             "border-border bg-background focus-visible:ring-accent/50 absolute top-3 right-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none",
             isDone
-              ? "border-emerald-600 bg-emerald-600 text-white opacity-100 dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
-              : "text-muted-foreground opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-400 [@media(hover:none)]:opacity-100"
+              ? "border-success bg-success text-success-foreground opacity-100"
+              : "text-muted-foreground hover:border-success hover:text-success opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
           )}
         >
           <Check className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden="true" />

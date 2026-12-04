@@ -104,12 +104,21 @@ export function SystemDesignLessonPlayer({
     void saveLessonProgress(buildLessonCompletionInput(lesson.id, level.id, false))
   }
 
+  const toastStyle = {
+    background: "var(--card)",
+    color: "var(--foreground)",
+    border: "1px solid var(--border)",
+    opacity: 1,
+  }
+
   const toggleWorkspaceDone = () => {
     if (lessonComplete) {
       unmarkWholeLesson()
       toast(`Unmarked "${lesson.title}"`, {
+        id: "learn-completion-undo",
         position: "bottom-center",
         duration: 4500,
+        style: toastStyle,
         action: {
           label: "Undo",
           onClick: () => markWholeLessonDone(),
@@ -119,8 +128,10 @@ export function SystemDesignLessonPlayer({
     }
     markWholeLessonDone()
     toast(`Marked "${lesson.title}" done`, {
+      id: "learn-completion-undo",
       position: "bottom-center",
       duration: 4500,
+      style: toastStyle,
       action: {
         label: "Undo",
         onClick: () => unmarkWholeLesson(),

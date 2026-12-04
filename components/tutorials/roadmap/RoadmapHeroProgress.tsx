@@ -31,11 +31,7 @@ export function RoadmapHeroProgress({
     <div className="border-border bg-card flex shrink-0 items-center gap-3.5 rounded-2xl border p-3 pr-3.5 shadow-xs">
       <ProgressRing size={46} strokeWidth={3.25} percent={percent} complete={allDone}>
         {allDone ? (
-          <Check
-            className="h-4 w-4 text-emerald-700 dark:text-emerald-400"
-            strokeWidth={2.5}
-            aria-hidden="true"
-          />
+          <Check className="text-success h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
         ) : (
           <span className="text-foreground text-xs font-semibold tabular-nums">{percent}%</span>
         )}

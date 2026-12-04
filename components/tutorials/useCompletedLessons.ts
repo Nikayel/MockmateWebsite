@@ -203,8 +203,15 @@ export function useLessonCompletion() {
       }
 
       toast(toastMessage, {
+        id: "learn-completion-undo",
         position: "bottom-center",
         duration: 5000,
+        style: {
+          background: "var(--card)",
+          color: "var(--foreground)",
+          border: "1px solid var(--border)",
+          opacity: 1,
+        },
         description: signedIn ? undefined : "Saved on this browser · Sign in to sync",
         action: {
           label: "Undo",

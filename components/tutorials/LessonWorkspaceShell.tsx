@@ -170,7 +170,7 @@ export function LessonWorkspaceShell({
                   >
                     {isDone && (
                       <Check
-                        className="h-3 w-3 text-emerald-700 dark:text-emerald-400"
+                        className="text-success h-3 w-3"
                         strokeWidth={2.8}
                         aria-hidden="true"
                       />
@@ -190,8 +190,8 @@ export function LessonWorkspaceShell({
                   className={[
                     "focus-visible:ring-accent/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]",
                     isLessonCompleted
-                      ? "border-emerald-600/40 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-400"
-                      : "border-border bg-card text-foreground hover:border-emerald-600/60",
+                      ? "border-success/40 bg-success/10 text-success"
+                      : "border-border bg-card text-foreground hover:border-success/60",
                   ].join(" ")}
                 >
                   {isLessonCompleted ? (

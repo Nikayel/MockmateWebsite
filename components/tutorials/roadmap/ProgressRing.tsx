@@ -57,7 +57,7 @@ export function ProgressRing({
           strokeDashoffset={dashOffset}
           className={[
             "transition-[stroke-dashoffset,stroke] duration-500 ease-out motion-reduce:transition-none",
-            complete ? "stroke-emerald-600 dark:stroke-emerald-400" : "stroke-accent",
+            complete ? "stroke-success" : "stroke-accent",
           ].join(" ")}
         />
       </svg>
