@@ -266,7 +266,7 @@ export function DesignAnswerPanel({
               <span className="text-muted-foreground font-mono text-xs">answer.md</span>
 
               <div className="ml-2 flex flex-wrap items-center gap-1">
-                <span className="text-muted-foreground hidden items-center gap-1 text-[11px] sm:inline-flex">
+                <span className="text-muted-foreground hidden items-center gap-1 text-xs sm:inline-flex">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
                   Insert:
                 </span>
@@ -276,7 +276,7 @@ export function DesignAnswerPanel({
                     type="button"
                     disabled={loading}
                     onClick={() => applyScaffold(scaffold.body)}
-                    className="border-border bg-background/70 text-muted-foreground hover:border-accent/40 hover:text-foreground focus-visible:ring-accent/50 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
+                    className="border-border bg-background/70 text-muted-foreground hover:border-accent/40 hover:text-foreground focus-visible:ring-accent/50 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                   >
                     {scaffold.label}
                   </button>

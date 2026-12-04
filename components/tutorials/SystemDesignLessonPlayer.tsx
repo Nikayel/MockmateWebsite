@@ -354,7 +354,7 @@ export function SystemDesignLessonPlayer({
                 >
                   <Flame className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
                   Push harder
-                  {practiceAnswered && <span className="text-success text-[11px]">(saved)</span>}
+                  {practiceAnswered && <span className="text-success text-xs">(saved)</span>}
                 </button>
               </div>
             )}

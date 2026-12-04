@@ -69,7 +69,7 @@ export function SystemDesignLevelPreview({
             Level {level.id}
           </p>
           {prereqs.length > 0 && (
-            <span className="border-border bg-muted/50 text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+            <span className="border-border bg-muted/50 text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium">
               Builds on {prereqs.map((id) => `L${id}`).join(", ")}
             </span>
           )}
@@ -85,7 +85,7 @@ export function SystemDesignLevelPreview({
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               {track!.label} picks ({trackLessons.length})
             </span>
-            <span className="text-muted-foreground text-[11px]">Bite-sized focus</span>
+            <span className="text-muted-foreground text-xs">Bite-sized focus</span>
           </div>
           <ol className="divide-border min-h-0 divide-y overflow-y-auto">
             {trackLessons.map((lesson) => {
@@ -126,7 +126,7 @@ export function SystemDesignLevelPreview({
           <div className="border-border bg-card flex min-h-0 flex-col overflow-hidden rounded-xl border">
             <div className="border-border bg-muted/40 flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
               <span className="text-foreground text-xs font-semibold">Module outline</span>
-              <span className="text-muted-foreground font-mono text-[11px]">{level.slug}</span>
+              <span className="text-muted-foreground font-mono text-xs">{level.slug}</span>
             </div>
             <ol className="divide-border min-h-0 divide-y overflow-y-auto">
               {level.modules.map((mod, i) => (

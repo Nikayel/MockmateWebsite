@@ -127,18 +127,18 @@ export function SystemDesignRoadmapGraph({
                           )}
                         </span>
                         {isResume && !isComplete && (
-                          <span className="border-accent/40 bg-accent/10 text-accent-strong inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold">
+                          <span className="border-accent/40 bg-accent/10 text-accent-strong inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold">
                             <Sparkles className="h-3 w-3" aria-hidden="true" />
                             Up next
                           </span>
                         )}
                         {isPrereq && !isSelected && (
-                          <span className="border-border bg-muted/60 text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-medium">
+                          <span className="border-border bg-muted/60 text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium">
                             Prereq
                           </span>
                         )}
                         {level.id === 12 && (
-                          <span className="border-accent/40 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-[11px] font-semibold">
+                          <span className="border-accent/40 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-xs font-semibold">
                             New
                           </span>
                         )}
@@ -170,7 +170,7 @@ export function SystemDesignRoadmapGraph({
                             style={{ width: `${percent}%` }}
                           />
                         </span>
-                        <span className="text-muted-foreground text-[11px] tabular-nums">
+                        <span className="text-muted-foreground text-xs tabular-nums">
                           {done}/{total}
                         </span>
                       </div>

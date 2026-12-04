@@ -326,7 +326,7 @@ export function SystemDesignPath({
               >
                 <span>{candidate.label}</span>
                 {candidate.badge && !selected && (
-                  <span className="bg-accent/15 text-accent-strong rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
+                  <span className="bg-accent/15 text-accent-strong rounded-full px-1.5 py-0.5 text-xs font-semibold">
                     {candidate.badge}
                   </span>
                 )}
