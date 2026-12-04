@@ -19,6 +19,8 @@ import { ecommerceScenario } from "./system-design-ecommerce"
 import { fileStorageScenario } from "./system-design-file-storage"
 import { pastebinScenario } from "./system-design-pastebin"
 import { e2eeChatScenario } from "./system-design-e2ee-chat"
+import { enterpriseAiFdeScenario } from "./system-design-enterprise-ai-fde"
+import { aiCodingAgentScenario } from "./system-design-ai-coding-agent"
 
 export const systemDesignScenarios: SystemDesignScenario[] = [
   urlShortenerScenario,
@@ -34,6 +36,8 @@ export const systemDesignScenarios: SystemDesignScenario[] = [
   fileStorageScenario,
   pastebinScenario,
   e2eeChatScenario,
+  enterpriseAiFdeScenario,
+  aiCodingAgentScenario,
 ]
 
 export default systemDesignScenarios

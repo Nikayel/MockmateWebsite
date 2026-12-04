@@ -35,6 +35,8 @@ const INTERN_DRILL_IDS = new Set([
 ])
 
 function drillTrackBadge(drill: SystemDesignScenario): string {
+  if (drill.id === "system-design-enterprise-ai-fde") return "FDE / AI"
+  if (drill.id === "system-design-ai-coding-agent") return "AI Systems"
   if (drill.id === "system-design-e2ee-chat") return "Cryptography"
   if (INTERN_DRILL_IDS.has(drill.id)) return "Intern-friendly"
   return "Scaling"

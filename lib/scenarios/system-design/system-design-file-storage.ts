@@ -6,7 +6,7 @@ export const fileStorageScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "medium",
   companies: ["Dropbox", "Google", "Microsoft", "Box", "Apple"],
-  roles: ["junior", "swe", "senior"],
+  roles: ["junior", "swe", "senior", "fdse"],
   description: "Design a cloud file storage and sync service like Dropbox or Google Drive",
   tags: ["system-design", "file-storage", "sync", "distributed-systems"],
   estimatedTime: 50,

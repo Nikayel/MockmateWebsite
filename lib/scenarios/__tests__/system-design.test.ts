@@ -16,6 +16,8 @@ const expectedScenarioIds = [
   "system-design-file-storage",
   "system-design-pastebin",
   "system-design-e2ee-chat",
+  "system-design-enterprise-ai-fde",
+  "system-design-ai-coding-agent",
 ]
 
 describe("systemDesignScenarios", () => {

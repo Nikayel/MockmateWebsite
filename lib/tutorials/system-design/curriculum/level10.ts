@@ -8318,12 +8318,320 @@ Persisting completed tree levels as immutable **fixed-size tiles** (commonly 256
 **Sources:** [RFC 6962, Certificate Transparency](https://www.rfc-editor.org/rfc/rfc6962.html) · [Google Trillian verifiable data structures](https://github.com/google/trillian/blob/master/docs/papers/VerifiableDataStructures.pdf) · [C2SP tlog-tiles static log spec](https://c2sp.org/tlog-tiles) · [Sigstore Rekor architecture](https://docs.sigstore.dev/logging/overview/)
 `.trim()
 
+const enterpriseAiCopilotFdeTeach = `
+## Customer VPC boundary and unified ontology
+
+Forward-deployed enterprise AI engagements (Palantir AIP, OpenAI FDE deployments) fail immediately if raw operational records leave the customer's compliance perimeter. Production architectures separate a thin vendor control plane from a **BYOC (Bring Your Own Cloud)** data plane running inside the customer's VPC over AWS PrivateLink or Azure Private Link, encrypted with customer-managed KMS keys and backed by private **zero-data-retention (ZDR)** inference endpoints that never log or train on prompts.
+
+The second trap is dumping raw enterprise silos into one flat vector database. SAP purchase orders, SharePoint SOP PDFs, and Slack incident threads carry mismatched vendor IDs, conflicting revisions, and zero shared foreign keys. Incremental CDC and document connectors instead normalize source feeds into a typed **domain ontology** (canonical \`Supplier\`, \`PurchaseOrder\`, and \`Shipment\` objects with explicit links and freshness timestamps), resolving cross-system identifiers so retrieval and downstream actions speak one unambiguous data contract.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "fde-vpc-ontology-boundary",
+  "prompt": "A manufacturing client asks why you cannot simply sync their SAP ERP tables, SharePoint PDFs, and Slack threads into one flat vector store. What fails first in production?",
+  "options": [
+    {
+      "label": "Vector indexes reject JSON rows from SAP ERP",
+      "feedback": "Any JSON row can be serialized to text and embedded; ingestion syntax is not what breaks operational workflows."
+    },
+    {
+      "label": "Stale PDFs and conflicting IDs produce ungrounded ERP decisions",
+      "correct": true,
+      "feedback": "Right. Without entity resolution and typed ontology objects linking live ERP rows to canonical supplier and PO IDs, semantic search mixes outdated documents with conflicting records."
+    },
+    {
+      "label": "Embedding models cannot tokenize tabular strings from Slack or SharePoint",
+      "feedback": "Modern embedding models tokenize tables and threads without error; the failure is semantic drift and broken record identity, not tokenization."
+    },
+    {
+      "label": "Flat vector stores double network bandwidth across AWS PrivateLink VPC endpoints on every query",
+      "feedback": "PrivateLink overhead does not depend on whether documents are normalized into an ontology or stored flat."
+    }
+  ]
+}
+\`\`\`
+
+## Pre-retrieval ACLs and hybrid search
+
+Enterprise copilot queries span exact identifiers (\`PO-88412\`, \`SKU-19B\`), nuanced policy language ("expedited freight escalation"), and live numeric inventory. **Hybrid retrieval** runs BM25 lexical search alongside dense vector search, enriches hits with structured ontology graph neighbors, and passes candidates through a cross-encoder reranker so exact part codes and contextual memos both surface reliably.
+
+Security hinges on **pre-retrieval ACL enforcement**. Connectors ingest source permissions (Okta/Entra ID group memberships, SharePoint site ACLs, ERP cost-center tags) onto every chunk and ontology object. On every query, the gateway resolves the caller's live IdP group set and injects mandatory security filters into the index before top-K selection. Never fetch chunks globally and rely on an LLM system prompt to hide restricted documents after retrieval.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "fde-acl-security-trimming",
+  "prompt": "An engineer proposes retrieving top-20 chunks globally, then instructing the LLM in its system prompt to omit confidential records the caller cannot access. Why does this fail security review?",
+  "options": [
+    {
+      "label": "System prompts cannot list user group IDs",
+      "feedback": "You can easily serialize group IDs into a prompt string; the flaw is trusting a probabilistic model as a security boundary."
+    },
+    {
+      "label": "Post-filtering breaks BM25 keyword scoring because dense vector stores discard lexical metadata on insert",
+      "feedback": "Hybrid engines retain lexical terms and metadata cleanly; post-retrieval LLM filtering fails on confidentiality, not BM25 scoring."
+    },
+    {
+      "label": "Prompt injection or indirect summaries can leak restricted text",
+      "correct": true,
+      "feedback": "Right. Once an unauthorized chunk enters the model context window, adversarial input or subtle summarization can exfiltrate it. ACL trimming must run deterministically before prompt assembly."
+    },
+    {
+      "label": "Zero-data-retention model endpoints reject prompts that include access control rules",
+      "feedback": "ZDR endpoints govern vendor retention and training policies, not whether a prompt contains authorization text."
+    }
+  ]
+}
+\`\`\`
+
+## Confidence-gated writebacks and human approvals
+
+Enterprise value compounds when the copilot moves beyond chat to real ERP mutations such as releasing a blocked purchase order or rerouting freight. Never grant an agent raw SQL or unrestricted API credentials. Model every mutation as a typed **Ontology Action** with strict JSON schema validation, a dry-run diff preview, and a client-minted idempotency key so retries against slow ERP APIs never duplicate financial changes.
+
+A deterministic **policy gate** evaluates financial blast radius, live caller RBAC (never stale cached groups), and calibrated model confidence. Low-risk metadata tags above confidence threshold can auto-execute; high-value mutations (for example, orders above $5,000) or lower-confidence proposals pause in a **human-in-the-loop (HITL)** approval queue where a manager reviews cited evidence and signs off before ERP dispatch.
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Customer-VPC enterprise AI workflow with pre-retrieval ACLs and HITL writeback",
+  "layout": "tb",
+  "reveal": "all",
+  "groups": [
+    {
+      "id": "vpc",
+      "label": "Customer VPC (BYOC Data Plane)",
+      "nodes": ["cdc", "index", "orch", "gate", "audit"]
+    }
+  ],
+  "nodes": [
+    { "id": "sources", "label": "ERP, SharePoint & Slack", "kind": "external" },
+    { "id": "user", "label": "Ops Analyst & Approver", "kind": "client" },
+    { "id": "cdc", "label": "CDC & Domain Ontology", "kind": "service" },
+    { "id": "index", "label": "ACL Hybrid Search Index", "kind": "db" },
+    { "id": "orch", "label": "VPC Copilot Orchestrator", "kind": "service" },
+    { "id": "zdr", "label": "Private ZDR Model Endpoint", "kind": "external" },
+    { "id": "gate", "label": "Policy & HITL Approval Gate", "kind": "service" },
+    { "id": "audit", "label": "WORM Audit & Shadow Evals", "kind": "db" }
+  ],
+  "edges": [
+    { "from": "sources", "to": "cdc", "kind": "async", "label": "CDC + doc sync" },
+    { "from": "cdc", "to": "index", "kind": "sync", "label": "chunks + ACL tags" },
+    { "from": "index", "to": "orch", "kind": "sync", "label": "trimmed top-K" },
+    { "from": "user", "to": "orch", "kind": "sync", "label": "live IdP groups" },
+    { "from": "orch", "to": "zdr", "kind": "sync", "label": "PrivateLink prompt" },
+    { "from": "orch", "to": "gate", "kind": "sync", "label": "typed action diff" },
+    { "from": "gate", "to": "audit", "kind": "async", "label": "signed lineage" },
+    { "from": "zdr", "to": "audit", "kind": "async", "label": "shadow eval trace" },
+    { "from": "gate", "to": "sources", "kind": "feedback", "label": "idempotent ERP writeback" }
+  ],
+  "caption": "All customer records, ACL indexes, policy gates, and WORM audit trails remain inside the customer VPC, with ERP writebacks gated behind deterministic rules and manager approval."
+}
+\`\`\`
+
+## SME shadow evals and audit lineage
+
+Forward-deployed engineers rarely flip a new AI workflow straight to production writes. First run **SME shadow evals**: mirror real operational tickets through the copilot silently while human subject-matter experts work normally, comparing proposed actions, groundedness, and citation recall against SME-labeled golden datasets. Any prompt, retrieval, or model upgrade must beat the regression bar offline and in shadow mode before promotion.
+
+Finally, regulated customers demand complete decision provenance. Write an append-only **audit lineage** record to WORM storage for every query and action, capturing actor ID, live group snapshot, prompt and model versions, SHA-256 hashes of retrieved chunks, diff payload, approver signature, and ERP transaction receipt so auditors can reconstruct any recommendation years later.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "fde-workflow-controls",
+  "prompt": "Classify each safeguard by whether it protects data boundaries and access permissions or governs safe writeback execution and release quality.",
+  "buckets": [
+    "Data boundary and ACL control",
+    "Writeback safety and evaluation"
+  ],
+  "items": [
+    {
+      "label": "BYOC VPC deployment with PrivateLink ZDR model endpoints",
+      "bucket": "Data boundary and ACL control",
+      "feedback": "Keeps raw customer records, indexes, and prompts inside the enterprise residency boundary."
+    },
+    {
+      "label": "Pre-retrieval IdP group filtering on hybrid chunks and ontology rows",
+      "bucket": "Data boundary and ACL control",
+      "feedback": "Prevents unauthorized documents from ever entering the LLM context window."
+    },
+    {
+      "label": "HITL manager approval queue for ERP actions above $5,000 or low confidence",
+      "bucket": "Writeback safety and evaluation",
+      "feedback": "Contains financial blast radius by requiring human sign-off on high-impact or uncertain mutations."
+    },
+    {
+      "label": "SME shadow eval replay scoring groundedness and action agreement",
+      "bucket": "Writeback safety and evaluation",
+      "feedback": "Validates prompt and model upgrades against real expert decisions before production rollout."
+    }
+  ],
+  "reveal": "Enterprise FDE AI succeeds when strict residency and pre-retrieval ACLs guard the read path while typed ontology actions, HITL policy gates, shadow evals, and WORM lineage guard the write path."
+}
+\`\`\`
+
+**Sources:** [Palantir Foundry Ontology overview](https://www.palantir.com/docs/foundry/ontology/overview/) · [AWS PrivateLink VPC endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html) · [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework) · [OpenAI enterprise privacy and ZDR](https://openai.com/enterprise-privacy/)
+`.trim()
+
+const aiCodingAgentPlatformTeach = `
+## Durable execution over stateless job queues
+
+Cloud AI coding agents (Devin, OpenAI Codex, Cursor Background Agents) run multi-turn software engineering loops: plan a fix, search a repository, edit files, execute tests, read stack traces, and open a pull request. A single task can span 30 to 80 turns and run from 15 minutes to two hours while waiting on slow test suites or human steering input.
+
+Stateless job queues break down at this horizon because a container restart, deploy, or upstream LLM \`429\` wipes in-memory state and forces expensive restarts. Production platforms model every task as a **durable workflow** (Temporal-style append-only event history). Each LLM turn, shell command result, workspace snapshot pointer, and human interrupt commits durably before the next step runs. When an orchestrator pod dies, a healthy worker deterministically replays recorded events without re-paying completed LLM calls or repeating side-effecting tool steps.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "agent-durable-event-log",
+  "prompt": "A coding agent is on turn 28 of a 40-minute refactor when its orchestrator pod restarts during a deploy. How does a Temporal-style durable workflow recover?",
+  "options": [
+    {
+      "label": "It aborts the task and prompts the user to retry",
+      "feedback": "Aborting mid-refactor wastes tens of minutes of compute and forces the user to restart long autonomous runs on every deploy."
+    },
+    {
+      "label": "It replays stored event history to resume directly at turn 29",
+      "correct": true,
+      "feedback": "Right. Durable execution logs every completed LLM response and tool outcome, letting a replacement worker reconstruct state and continue at turn 29 without re-billing earlier turns."
+    },
+    {
+      "label": "It re-invokes the LLM from turn 1 using cached Firecracker memory pages",
+      "feedback": "Re-invoking the LLM from turn 1 would double token spend and risk diverging edits; durable replay reads recorded outputs instead."
+    },
+    {
+      "label": "It discards modified files inside the workspace and clones the repository branch from scratch",
+      "feedback": "Durable workflows preserve workspace snapshots alongside event history so previous file edits survive orchestrator restarts."
+    }
+  ]
+}
+\`\`\`
+
+## Warm Firecracker microVMs and repo snapshots
+
+Autonomous coding agents execute untrusted repositories, arbitrary build toolchains, and third-party \`npm\` or \`pip\` install scripts. Plain Docker containers share the host Linux kernel, leaving a single kernel exploit able to compromise sibling tenants. Platforms instead isolate each run inside a **Firecracker microVM** with a dedicated guest kernel, strict cgroup CPU/RAM/pids quotas to stop fork bombs, and default-deny network egress.
+
+Cloning a 4 GB monorepo and running \`pnpm install\` cold takes minutes. To reach sub-two-second startup, a background builder periodically snapshots popular base commits and lockfile dependency caches as read-only block images. On task launch, the scheduler leases a pre-booted microVM from a **warm pool** and attaches a per-task **Copy-on-Write (CoW)** filesystem overlay, paired with a commit-keyed code index (tree-sitter AST symbols, trigram search, and embeddings layered with local workspace diffs).
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "agent-microvm-snapshot-boot",
+  "prompt": "A 4 GB TypeScript monorepo normally takes four minutes to clone and run npm install. How does a coding agent platform start a fresh isolated sandbox in under two seconds?",
+  "options": [
+    {
+      "label": "Share one long-lived Docker container across tasks",
+      "feedback": "Sharing a container breaks tenant isolation and leaks modified files, environment state, and secrets between tasks."
+    },
+    {
+      "label": "Mount a CoW overlay from a prebuilt repo snapshot in a warm microVM",
+      "correct": true,
+      "feedback": "Right. Pre-booted Firecracker microVMs paired with Copy-on-Write overlays over pre-installed base commit snapshots keep strong kernel isolation while booting in under two seconds."
+    },
+    {
+      "label": "Stream source files lazily over HTTP while running untrusted builds on the host",
+      "feedback": "Executing untrusted repository builds directly on the host destroys isolation and exposes every other tenant on the machine."
+    },
+    {
+      "label": "Skip dependency installation entirely and ask the LLM to mock every third-party import during tests",
+      "feedback": "Mocking dependencies prevents real compilation and integration tests, defeating the purpose of running a verifiable coding sandbox."
+    }
+  ]
+}
+\`\`\`
+
+## Prefix-cache routing and credential-isolated proxies
+
+Multi-turn agents resend a growing 40K-to-150K token conversation history on every turn. Keeping the system prompt, tool definitions, and base repository summary byte-identical at the start of the prompt lets inference engines reuse **KV prefix caches**, cutting prompt token cost and time-to-first-token by up to 90 percent. A **prefix-cache affinity router** consistently hashes \`session_id\` to the same inference replica (with bounded-load spillover) so consecutive turns hit warm GPU memory instead of recomputing prefill.
+
+Never mount GitHub personal access tokens, cloud keys, or private registry credentials inside the microVM filesystem, where a prompt-injected test script could read and exfiltrate them. Route all Git push, PR creation, and private package fetches through a host-side **credential-isolated proxy** that validates the task's allowed branch prefix (such as \`agent/*\`) and injects short-lived scoped tokens strictly outside the sandbox.
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Cloud AI coding agent platform architecture",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "dev", "label": "Developer & IDE", "kind": "client" },
+    { "id": "snap", "label": "CoW Repo Snapshots & Index", "kind": "db" },
+    { "id": "wf", "label": "Durable Workflow Engine", "kind": "service" },
+    { "id": "router", "label": "Prefix-Cache LLM Router", "kind": "lb" },
+    { "id": "vm", "label": "Warm Firecracker MicroVM", "kind": "zone" },
+    { "id": "llm", "label": "Inference Pool (KV Cache)", "kind": "external" },
+    { "id": "proxy", "label": "Credential-Isolated Proxy", "kind": "service" },
+    { "id": "stream", "label": "SSE Diff & Terminal Stream", "kind": "queue" }
+  ],
+  "edges": [
+    { "from": "dev", "to": "wf", "kind": "sync", "label": "task + steering" },
+    { "from": "wf", "to": "router", "kind": "sync", "label": "sticky session" },
+    { "from": "router", "to": "llm", "kind": "sync", "label": "hot KV prefix" },
+    { "from": "wf", "to": "vm", "kind": "async", "label": "tool step" },
+    { "from": "snap", "to": "vm", "kind": "sync", "label": "CoW mount" },
+    { "from": "vm", "to": "proxy", "kind": "sync", "label": "scoped git & CI" },
+    { "from": "vm", "to": "stream", "kind": "async", "label": "logs + diffs" },
+    { "from": "stream", "to": "dev", "kind": "feedback", "label": "live cursor replay" }
+  ],
+  "caption": "Durable workflows drive warm Firecracker microVMs and sticky KV-cache LLM routing, while host-side proxies hold Git credentials and ordered SSE streams power live human steering."
+}
+\`\`\`
+
+## Streaming logs and runaway-loop kill-switches
+
+Developers only trust autonomous coding runs when they can inspect terminal output, file diffs, and reasoning steps live and steer mid-run. Sandboxes publish ordered events to a durable stream exposed over **SSE or WebSocket** with cursor replay (\`afterSeq\`) so page reloads never drop logs. When a task pauses waiting for review, snapshotting VM memory and disk to object storage drives idle compute cost near zero.
+
+Finally, coding agents fail expensively when stuck repeating one broken edit-and-test cycle. A deterministic **supervisor** tracks cumulative dollar spend, wall-clock duration, max tool steps, and repeated failing command signatures, automatically tripping a **kill-switch** that halts the loop and surfaces a clean diff summary for human intervention.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "agent-platform-controls",
+  "prompt": "Classify each platform mechanism by whether it primarily protects secret and sandbox boundaries or controls multi-turn reliability and cost.",
+  "buckets": [
+    "Security and isolation boundary",
+    "Reliability and cost control"
+  ],
+  "items": [
+    {
+      "label": "Host-side Git proxy injecting short-lived scoped tokens outside the VM",
+      "bucket": "Security and isolation boundary",
+      "feedback": "Prevents untrusted code or prompt-injected scripts inside the sandbox from reading or exfiltrating raw Git tokens."
+    },
+    {
+      "label": "Sticky consistent-hash routing preserving immutable prompt prefixes",
+      "bucket": "Reliability and cost control",
+      "feedback": "Maintains high KV-cache hit rates across 50-turn runs to avoid 5x to 10x prefill cost spikes."
+    },
+    {
+      "label": "Dedicated Firecracker guest kernel with default-deny network egress",
+      "bucket": "Security and isolation boundary",
+      "feedback": "Stops hostile build scripts from escaping a shared kernel or contacting internal metadata services."
+    },
+    {
+      "label": "Hard dollar caps and repeated-error detection halting stuck tool loops",
+      "bucket": "Reliability and cost control",
+      "feedback": "Bounds worst-case token spend and compute waste when an agent cannot resolve a failing test."
+    }
+  ],
+  "reveal": "Cloud coding agent platforms combine durable execution, sub-two-second CoW Firecracker sandboxes, sticky KV-cache routing, zero-secret egress proxies, and deterministic loop kill-switches."
+}
+\`\`\`
+
+**Sources:** [Firecracker microVM design](https://firecracker-microvm.github.io/) · [Temporal durable execution architecture](https://docs.temporal.io/evaluate/understanding-temporal) · [Anthropic prompt caching guide](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) · [vLLM Automatic Prefix Caching](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching.html)
+`.trim()
+
 export const systemDesignLevel10: DesignLevel = {
   id: 10,
   slug: "case-studies",
   title: "Level 10: Applied Case Studies",
   tagline:
-    "The full-length 'design X' interviews: foundational building blocks, social and feed, geo and media, storage and infra, commerce and analytics, and cryptographic systems.",
+    "The full-length 'design X' interviews: foundational building blocks, social and feed, geo and media, storage and infra, commerce and analytics, cryptographic systems, and FDE enterprise AI.",
   estimatedHours: 18,
   modules: [
     {
@@ -10599,6 +10907,183 @@ print(f"Entry 2 after 1-byte tamper verified: {tampered_ok}")`,
               "**Pattern 1, off-log payload with salted commitment:** store only the non-PII event metadata (`event_type`, `timestamp`, `actor_pseudonym`) plus a salted cryptographic commitment `SHA-256(salt || PII_payload)` inside the Merkle leaf, while keeping the raw PII and per-event random salt in a standard mutable database. On a GDPR erasure request, delete the raw PII row and its salt; the commitment hash inside the Merkle leaf stays untouched so every inclusion and consistency proof still verifies, while the hash alone cannot be reversed or dictionary-tested without the deleted high-entropy salt.",
               "**Pattern 2, cryptographic shredding:** encrypt the PII portion of each leaf under a per-user Data Encryption Key (DEK) stored in a separate KMS/key store; on erasure, destroy that user's DEK so the ciphertext committed in the immutable log becomes permanently unrecoverable noise while every Merkle hash remains intact.",
               "**Guardrails:** never place raw emails, names, or predictable low-entropy IDs directly in unencrypted, unsalted Merkle leaf headers, because unsalted hashes of emails or SSNs are trivially brute-forced and still qualify as personal data under GDPR.",
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: "sd-l10-m7",
+      title: "FDE & Enterprise AI Case Studies",
+      description:
+        "Architect flagship 2026 forward-deployed and agentic AI systems: an ACL-enforced enterprise AI workflow inside a customer VPC with human-gated writebacks, and a cloud AI coding agent platform built on durable workflows and Firecracker microVMs.",
+      lessons: [
+        {
+          id: "sd-l10-enterprise-ai-copilot-fde",
+          title: "Design a Forward-Deployed Enterprise AI Workflow",
+          summary:
+            "Unify ERP, SharePoint, and Slack data inside a customer VPC with pre-retrieval ACLs, human-gated writebacks, SME shadow evals, and audit lineage.",
+          estimatedMinutes: 18,
+          difficulty: "hard",
+          skills: ["fde", "enterprise-ai", "rag-acls", "human-in-the-loop"],
+          teach: {
+            markdown: enterpriseAiCopilotFdeTeach,
+            demoCode: `DOCS = [
+    {"id": "po-104", "group": "ops-emea", "text": "PO-104 supplier delay: 3 days"},
+    {"id": "ma-901", "group": "finance-exec", "text": "Confidential Q4 M&A term sheet"},
+    {"id": "slk-88", "group": "ops-emea", "text": "Warehouse B expedited freight OK"},
+]
+
+def build_prompt_context(user_groups: set[str], docs: list[dict]) -> list[dict]:
+    # Enforce document ACLs strictly BEFORE prompt assembly, never inside the LLM prompt.
+    return [d for d in docs if d["group"] in user_groups]
+
+def gate_writeback(action: str, amount_usd: int, confidence: float, approved_by: str | None) -> str:
+    if amount_usd > 5000 or confidence < 0.90:
+        if not approved_by:
+            return f"PENDING_APPROVAL:{action}:USD {amount_usd}"
+        return f"EXECUTED_WITH_APPROVAL:{action}:USD {amount_usd}:by={approved_by}"
+    return f"AUTO_EXECUTED:{action}:USD {amount_usd}"
+
+ctx = build_prompt_context({"ops-emea"}, DOCS)
+assert [d["id"] for d in ctx] == ["po-104", "slk-88"], "restricted doc leaked into context"
+blocked = gate_writeback("release_po_104", amount_usd=18500, confidence=0.94, approved_by=None)
+approved = gate_writeback("release_po_104", amount_usd=18500, confidence=0.94, approved_by="mgr-42")
+auto_ok = gate_writeback("tag_delay_po_104", amount_usd=0, confidence=0.97, approved_by=None)
+assert blocked.startswith("PENDING_APPROVAL") and approved.startswith("EXECUTED_WITH_APPROVAL")
+print(f"Prompt context IDs (ACL-filtered): {[d['id'] for d in ctx]}")
+print(f"High-value writeback without human sign-off: {blocked}")
+print(f"High-value writeback after manager approval: {approved}")
+print(f"Low-risk high-confidence metadata action:    {auto_ok}")`,
+            estimatedMinutes: 8,
+          },
+          apply: {
+            id: "sd-l10-enterprise-ai-copilot-fde-apply",
+            prompt:
+              "Architect a forward-deployed enterprise AI workflow inside a customer VPC that unifies ERP, SharePoint, and Slack records under strict ACLs, executes confidence-gated writebacks with human approvals, and logs full audit lineage.",
+            thinkAbout: [
+              "How do BYOC VPC isolation, customer-managed KMS keys, and ZDR endpoints protect data residency while allowing vendor orchestration?",
+              "Why must ACL security trimming run before top-K hybrid retrieval instead of inside the LLM prompt?",
+              "How do typed ontology actions, confidence/value policy gates, SME shadow evals, and WORM lineage prevent silent ERP corruption?",
+            ],
+            modelAnswerOutline: [
+              "**Customer VPC (BYOC) + Domain Ontology:** deploy connectors, indexes, policy gates, and WORM audit storage inside the customer's VPC over PrivateLink with customer-managed KMS keys and private ZDR model endpoints. Normalize SAP/NetSuite ERP tables, SharePoint PDFs, and Slack threads via incremental CDC into typed ontology objects (`Supplier`, `PurchaseOrder`, `Shipment`) with entity resolution and freshness timestamps so search and actions share one canonical record contract.",
+              "**Pre-Retrieval ACLs + Hybrid RAG:** attach synced Okta/Entra group IDs, SharePoint site ACLs, and ERP cost-center tags to every chunk and ontology node. Resolve the caller's live IdP token on every query and apply mandatory security pre-filters across BM25 lexical search, dense vector search, and ontology graph hops before reranking and prompt assembly so restricted text can never leak via prompt injection or indirect summarization.",
+              "**Confidence-Gated Writebacks + HITL Approvals:** wrap every ERP mutation in a typed Ontology Action carrying strict JSON schema validation, dry-run diff preview, and a client-minted idempotency key. Evaluate live caller RBAC, dollar blast radius (e.g., > $5,000), and calibrated confidence deterministically, routing high-risk or uncertain actions to a signed manager approval queue before dispatching idempotent ERP calls.",
+              "**SME Shadow Evals + WORM Lineage:** launch in shadow mode alongside subject-matter experts, scoring groundedness, citation recall, and action agreement against SME-labeled golden datasets before promoting prompt or model changes. Write immutable WORM lineage records capturing actor, live group snapshot, prompt/model versions, retrieved chunk SHA-256 hashes, approver ID, and ERP receipt.",
+            ],
+            rubric: [
+              {
+                name: "VPC isolation and ontology",
+                weak: "Streams raw ERP and SharePoint data into a shared multi-tenant vector store with no schema normalization.",
+                adequate:
+                  "Keeps data in a customer VPC with ZDR inference, without normalizing mismatched ERP and document IDs into an ontology.",
+                strong:
+                  "Separates the vendor control plane from a BYOC VPC data plane with ZDR endpoints and resolves silos into typed ontology objects.",
+              },
+              {
+                name: "Pre-retrieval ACLs and hybrid RAG",
+                weak: "Retrieves chunks globally and relies on an LLM system prompt to hide restricted documents from callers.",
+                adequate:
+                  "Uses hybrid BM25 plus vector search with synced ACL tags, without explaining live IdP group resolution or stale revocations.",
+                strong:
+                  "Enforces live IdP security trimming before top-K selection across BM25, vector, and ontology indexes so unauthorized text never enters prompts.",
+              },
+              {
+                name: "Writeback gates, evals, and lineage",
+                weak: "Lets the model issue direct ERP API writes with no approval queue, idempotency keys, or decision audit trail.",
+                adequate:
+                  "Adds human approvals or shadow evals for ERP actions, without specifying deterministic thresholds, idempotency, or WORM lineage.",
+                strong:
+                  "Gates typed ontology actions with live RBAC, confidence and dollar thresholds, idempotency keys, SME shadow evals, and WORM lineage.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-enterprise-ai-copilot-fde-practice",
+            prompt:
+              "Specify the permission-revocation and incident-recovery plan when a finance analyst switches departments while a cached RAG index and pending ERP writeback queue still hold stale group memberships.",
+            thinkAbout: [
+              "Why is relying on a 15-minute IdP token or nightly ACL batch sync unsafe when roles change mid-day?",
+              "How do you prevent an already-queued ERP writeback proposed under old permissions from executing after a manager clicks approve?",
+              "How does the WORM audit lineage support rapid blast-radius forensics after a permission sync lag incident?",
+            ],
+            modelAnswerOutline: [
+              "**Two-layer ACL freshness:** subscribe to Okta/Entra SCIM and SharePoint webhook events to invalidate cached user group maps within seconds instead of waiting for nightly batch syncs, keeping query-time IdP group caches short-lived (under 30 seconds) with immediate push eviction on role change.",
+              "**Mandatory live authorization re-check on writeback:** treat queued approvals as unverified proposals. At the exact moment an approver clicks Approve, the policy gate re-fetches both the requester's and approver's live ERP/IdP permissions and validates that the target object's state hash has not drifted before executing the idempotent ERP call, automatically aborting stale-permission proposals.",
+              "**Index ACL lag mitigation:** store group-to-document ACL mappings in a fast sidecar/ReBAC lookup (or versioned filter table) updated immediately on SharePoint/ERP permission changes rather than re-embedding whole documents, so revoking a folder drops retrieval visibility in seconds.",
+              "**Forensic recovery via WORM lineage:** query the immutable lineage table by `actor_id` and time window to list every chunk SHA-256 hash surfaced and every writeback request touched during the lag window, enabling exact compliance disclosure and targeted ERP compensating reversals.",
+            ],
+          },
+        },
+        {
+          id: "sd-l10-ai-coding-agent-platform",
+          title: "Design a Cloud AI Coding Agent Platform",
+          summary:
+            "Run autonomous coding agents with durable workflows, warm Firecracker microVMs, prefix-cache routing, scoped git proxies, and loop kill-switches.",
+          estimatedMinutes: 18,
+          difficulty: "hard",
+          skills: ["ai-agents", "firecracker", "durable-execution", "kv-cache"],
+          teach: {
+            markdown: aiCodingAgentPlatformTeach,
+            estimatedMinutes: 8,
+          },
+          apply: {
+            id: "sd-l10-ai-coding-agent-platform-apply",
+            prompt:
+              "Architect a cloud AI coding agent platform that runs thousands of concurrent multi-turn tasks across isolated sandboxes, preserves KV-cache hits, isolates Git secrets, streams live diffs, and halts runaway loops.",
+            thinkAbout: [
+              "Why do 30-to-80 turn coding tasks require Temporal-style durable workflows instead of stateless job queues?",
+              "How do warm Firecracker microVMs, CoW repository snapshots, and commit-keyed indexing cut startup below two seconds safely?",
+              "How do prefix-cache affinity routing, credential-isolated egress proxies, and deterministic loop kill-switches protect cost and security?",
+            ],
+            modelAnswerOutline: [
+              "**Durable Workflow Orchestration:** store every coding run as an append-only event history (Temporal-style workflow) committing LLM responses, tool results, workspace snapshot IDs, and human interrupts. Orchestrator deploys, crashes, or upstream LLM 429s replay cleanly from the last completed turn without re-paying earlier tokens or corrupting repository edits.",
+              "**Warm Firecracker MicroVMs + CoW Repo Snapshots:** isolate untrusted builds and package installs inside dedicated Firecracker guest kernels with cgroups/pids/disk limits and default-deny egress. Maintain prebuilt read-only block snapshots of popular repo base commits and lockfiles, mounting a per-task Copy-on-Write overlay onto a pre-booted warm microVM in under two seconds alongside an incremental commit-keyed symbol and semantic index.",
+              "**Prefix-Cache Affinity + Credential-Isolated Proxy:** keep system prompts, tool schemas, and base repo summaries byte-identical across turns and route sessions via bounded consistent hashing to preserve > 80 percent KV-cache hits. Keep GitHub PATs and private registry credentials outside the VM in a host-side proxy that verifies allowed branch prefixes (`agent/*`) and injects short-lived scoped tokens.",
+              "**Streaming UX + Kill-Switches:** publish ordered terminal, tool, and diff events to a durable stream served via SSE/WebSocket with `afterSeq` cursor replay, snapshot paused VMs to object storage for near-zero idle cost, and run a deterministic supervisor enforcing hard dollar caps, max step counts, wall-clock timeouts, and repeated-error cycle detectors.",
+            ],
+            rubric: [
+              {
+                name: "Durable orchestration and sandboxing",
+                weak: "Runs long multi-turn loops inside stateless workers and shared Docker containers with cold git clones.",
+                adequate:
+                  "Uses durable workflows or Firecracker microVMs, without pairing warm pools and CoW repo snapshots for fast startup.",
+                strong:
+                  "Combines event-sourced durable workflows with warm Firecracker microVMs, CoW repo snapshots, and commit-keyed code indexes.",
+              },
+              {
+                name: "Prefix-cache routing and secret proxy",
+                weak: "Round-robins LLM requests with dynamic prompt headers and mounts raw GitHub tokens inside the sandbox.",
+                adequate:
+                  "Keeps prompt prefixes stable or limits token scopes, without sticky affinity routing or host-side credential injection.",
+                strong:
+                  "Routes sessions via bounded consistent hashing for KV-cache hits and injects scoped Git tokens outside the VM in an egress proxy.",
+              },
+              {
+                name: "Streaming UX and loop kill-switches",
+                weak: "Returns final diffs only after completion and relies on the model itself to stop looping on failing tests.",
+                adequate:
+                  "Streams logs over SSE and sets a single timeout, without cursor replay, pause snapshots, or spend and cycle detectors.",
+                strong:
+                  "Streams cursor-replayable SSE diffs, snapshots paused VMs, and enforces hard dollar, step, and duplicate-error kill-switches.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-ai-coding-agent-platform-practice",
+            prompt:
+              "Outline the sandbox egress policy, secret-injection proxy, and blast-radius controls for an autonomous coding agent that runs untrusted third-party npm packages and opens pull requests on private repositories.",
+            thinkAbout: [
+              "What happens if a malicious npm postinstall script tries to read environment variables, metadata IPs, or Git credentials inside the sandbox?",
+              "How do domain allowlists, private registry mirrors, and host-side Git proxies constrain exfiltration without breaking legitimate builds?",
+              "Which repository-level guardrails prevent a prompt-injected agent from pushing directly to main or modifying CI workflows silently?",
+            ],
+            modelAnswerOutline: [
+              "**Zero-secret VM + network default-deny:** boot every Firecracker microVM with zero Git tokens, cloud keys, or production `.env` secrets on disk or in environment variables, blocking RFC 1918 private subnets and cloud metadata endpoints (`169.254.169.254`) at the host virtual TAP firewall.",
+              "**Two-phase build vs test egress policy:** allow dependency fetches only through a caching, allowlisted host-side package proxy (or disable network egress completely after mounting a prebuilt lockfile snapshot), cutting off arbitrary outbound HTTP/DNS exfiltration during untrusted `npm install` or test execution.",
+              "**Scoped host-side Git & PR proxy:** broker `git fetch`, `git push`, and PR creation outside the microVM using short-lived GitHub App installation tokens restricted to the single target repository and non-default branch prefix (`agent/*`). Reject force-pushes, direct writes to protected branches, and unapproved edits to `.github/workflows/` unless explicitly policy-permitted.",
+              "**Blast-radius containment:** enforce hard CPU/RAM/pids/disk quotas per VM, destroy the microVM immediately upon task exit so compromised state never recycles into the warm pool, and scan generated diffs for leaked secrets or suspicious dependency additions before opening the pull request.",
             ],
           },
         },

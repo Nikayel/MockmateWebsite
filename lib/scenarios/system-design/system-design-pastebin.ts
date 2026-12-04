@@ -6,7 +6,7 @@ export const pastebinScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "easy",
   companies: ["Google", "Amazon", "Microsoft", "Meta", "Cloudflare"],
-  roles: ["intern", "new-grad", "junior", "swe"],
+  roles: ["intern", "new-grad", "junior", "swe", "fdse"],
   description:
     "Design a scalable text-sharing service like Pastebin or GitHub Gist with short links, TTL expiration, and read-heavy caching",
   tags: ["system-design", "intern", "object-storage", "caching", "hashing"],

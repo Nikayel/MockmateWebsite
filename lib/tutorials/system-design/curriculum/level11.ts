@@ -8,6 +8,8 @@
  * lesson), with `practice` authored as a harder real-world variant.
  */
 import type { DesignLevel } from "@/lib/tutorials/types"
+import { level11FdeModule } from "./level11-fde"
+import { level11FrontierAiM2Lessons, level11FrontierAiM6Lessons } from "./level11-frontier-ai"
 
 const mlBlueprintTeach = `
 ## The interview is about the plumbing, not the model
@@ -6855,8 +6857,8 @@ export const systemDesignLevel11: DesignLevel = {
   slug: "specialized-systems",
   title: "Level 11: Specialized & Frontier Systems",
   tagline:
-    "The frontier: ML systems, LLM and GenAI infrastructure, real-time analytics and globally consistent data, and IoT, edge, and time-series.",
-  estimatedHours: 19,
+    "The frontier: ML systems, LLM and GenAI infrastructure, voice and reasoning agents, distributed training, FDE enterprise deployments, and real-time analytics.",
+  estimatedHours: 21,
   modules: [
     {
       id: "sd-l11-m1",
@@ -7692,6 +7694,7 @@ export const systemDesignLevel11: DesignLevel = {
             ],
           },
         },
+        ...level11FrontierAiM2Lessons,
       ],
     },
     {
@@ -8839,6 +8842,7 @@ export const systemDesignLevel11: DesignLevel = {
             ],
           },
         },
+        ...level11FrontierAiM6Lessons,
       ],
     },
     {
@@ -9073,5 +9077,6 @@ export const systemDesignLevel11: DesignLevel = {
         },
       ],
     },
+    level11FdeModule,
   ],
 }

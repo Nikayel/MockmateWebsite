@@ -6,7 +6,7 @@ export const e2eeChatScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "hard",
   companies: ["Meta", "Apple", "Google", "Discord", "Slack"],
-  roles: ["senior", "swe"],
+  roles: ["senior", "swe", "fdse"],
   description:
     "Design a zero-knowledge end-to-end encrypted messenger like Signal or WhatsApp with X3DH, Double Ratchet, multi-device sync, and group E2EE",
   tags: ["system-design", "cryptography", "e2ee", "security", "messaging"],

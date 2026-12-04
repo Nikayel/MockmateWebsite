@@ -6,7 +6,7 @@
  */
 import type { DifficultyLevel } from "@/lib/scenarios/types"
 
-export type SystemDesignTrackId = "full" | "intern" | "scaling" | "crypto" | "ai-infra"
+export type SystemDesignTrackId = "full" | "intern" | "fde" | "scaling" | "crypto" | "ai-infra"
 
 export interface SystemDesignTrack {
   id: SystemDesignTrackId
@@ -71,6 +71,43 @@ export const INTERN_ESSENTIALS_LESSON_IDS: readonly string[] = [
   "sd-l10-notification-system",
 ] as const
 
+/** Curated Forward Deployed Engineer (FDE / FDSE) & Applied AI track (28 bite-sized & flagship lessons). */
+export const FDE_ESSENTIALS_LESSON_IDS: readonly string[] = [
+  // Milestone 1: Customer decomposition & scoping (L0, L11-M8)
+  "sd-l11-fde-decomposition-playbook",
+  "sd-l0-clarify-scope",
+  "sd-l0-functional-requirements",
+  "sd-l0-api-to-schema-bridge",
+  // Milestone 2: Integration contracts, data modeling & durable pipelines (L1, L2, L6)
+  "sd-l1-api-paradigms",
+  "sd-l1-idempotency-retries",
+  "sd-l2-relational-acid",
+  "sd-l2-disaggregated-serverless-db",
+  "sd-l6-sync-vs-async",
+  "sd-l6-durable-execution-workflows",
+  // Milestone 3: Enterprise security, tenancy, VPC/BYOC & ontology (L8, L11-M8)
+  "sd-l8-authz-rbac-rebac",
+  "sd-l8-multi-tenancy",
+  "sd-l8-compliance-frameworks",
+  "sd-l8-audit-supplychain",
+  "sd-l11-fde-ontology-legacy-integration",
+  "sd-l11-fde-vpc-airgapped-deployments",
+  // Milestone 4: Applied AI, RAG, MCP, sandboxes, voice & evals (L11)
+  "sd-l11-fde-enterprise-ai-rollout",
+  "sd-l11-rag-architecture",
+  "sd-l11-model-gateway",
+  "sd-l11-constrained-decoding",
+  "sd-l11-tool-protocol-mcp",
+  "sd-l11-injection-safe-design",
+  "sd-l11-sandboxed-code-execution",
+  "sd-l11-realtime-voice-ai",
+  "sd-l11-reasoning-test-time-compute",
+  "sd-l11-trajectory-evals",
+  // Milestone 5: End-to-end FDE & AI agent case studies (L10)
+  "sd-l10-enterprise-ai-copilot-fde",
+  "sd-l10-ai-coding-agent-platform",
+] as const
+
 export const SYSTEM_DESIGN_TRACKS: readonly SystemDesignTrack[] = [
   {
     id: "full",
@@ -91,6 +128,17 @@ export const SYSTEM_DESIGN_TRACKS: readonly SystemDesignTrack[] = [
     estimatedHours: "~15h",
     levelIds: [0, 1, 2, 3, 4, 6, 7, 8, 10],
     lessonIds: INTERN_ESSENTIALS_LESSON_IDS,
+  },
+  {
+    id: "fde",
+    label: "FDE & Applied AI",
+    shortLabel: "FDE",
+    badge: "New",
+    description:
+      "Forward Deployed Engineer track (Palantir, OpenAI, Anthropic FDE): customer decomposition, ontologies, legacy writeback, BYOC/air-gapped VPCs, ACL-aware RAG, and agent rollouts.",
+    estimatedHours: "~13h",
+    levelIds: [0, 1, 2, 6, 8, 10, 11],
+    lessonIds: FDE_ESSENTIALS_LESSON_IDS,
   },
   {
     id: "scaling",
@@ -156,9 +204,9 @@ export const SYSTEM_DESIGN_TRACKS: readonly SystemDesignTrack[] = [
     label: "AI & Frontier",
     shortLabel: "AI Infra",
     description:
-      "Modern ML and GenAI infrastructure: vector search, RAG retrieval engineering, GPU inference economics, MCP tool boundaries, and agent evals.",
-    estimatedHours: "~50h",
-    levelIds: [2, 3, 6, 9, 11],
+      "2026 ML and GenAI infrastructure: vector search, RAG, GPU inference & distributed training, voice AI, reasoning models, sandboxed coding agents, MCP, and evals.",
+    estimatedHours: "~55h",
+    levelIds: [2, 3, 6, 9, 10, 11],
   },
 ] as const
 

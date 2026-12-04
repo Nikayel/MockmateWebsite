@@ -52,9 +52,9 @@ describe("system-design registry — structure & id integrity", () => {
     expect(getSystemDesignLevelBySlug("no-such-slug")).toBeUndefined()
   })
 
-  it("has 258 lessons with globally-unique, sd- namespaced ids", () => {
+  it("has 268 lessons with globally-unique, sd- namespaced ids", () => {
     const lessons = listAllSystemDesignLessons()
-    expect(lessons).toHaveLength(258)
+    expect(lessons).toHaveLength(268)
     const ids = lessons.map((lesson) => lesson.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids.every((id) => /^sd-l\d+-/.test(id))).toBe(true)
@@ -65,7 +65,7 @@ describe("system-design registry — structure & id integrity", () => {
       lesson.apply.id,
       lesson.practice.id,
     ])
-    expect(exerciseIds).toHaveLength(516)
+    expect(exerciseIds).toHaveLength(536)
     expect(new Set(exerciseIds).size).toBe(exerciseIds.length)
     expect(exerciseIds.every((id) => id.startsWith("sd-"))).toBe(true)
   })
