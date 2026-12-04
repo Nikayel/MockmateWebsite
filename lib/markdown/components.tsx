@@ -28,8 +28,12 @@ function isRenderedFenceChild(children: React.ReactNode): boolean {
 }
 
 /**
- * Custom React Markdown components for consistent styling across the app.
- * Handles code blocks, tables, blockquotes, and other markdown elements.
+ * Custom React Markdown components shared across the app (interview chat, problem panels,
+ * feedback, sprint-lab tickets, and default markdown surfaces).
+ *
+ * Keep this default map compact and app-neutral. Learn-specific editorial typography,
+ * heading anchor IDs, warm-clay accent callouts, and framed illustrations live in
+ * `learnMarkdownComponents` below so Learn UI polish never leaks into the rest of the app.
  *
  * `details-card` is not a real HTML tag: `remarkDetailsCards` rewrites the
  * whitelisted <details>/<summary> markdown shape into it, and this map renders it
@@ -38,9 +42,9 @@ function isRenderedFenceChild(children: React.ReactNode): boolean {
  * chevron transition is disabled there explicitly).
  */
 export const markdownComponents = {
-  p: ({ children }) => <p className="mb-3.5 leading-7 last:mb-0">{children}</p>,
+  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
   li: ({ children }) => <li>{children}</li>,
-  strong: ({ children }) => <strong className="text-foreground font-semibold">{children}</strong>,
+  strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
 
   // Code blocks (``` code ```) - for ASCII art diagrams. A ```csdiagram or ```cswidget
@@ -103,14 +107,8 @@ export const markdownComponents = {
     )
   },
 
-  ul: ({ children }) => (
-    <ul className="mb-3.5 list-outside list-disc space-y-1.5 pl-5 leading-relaxed">{children}</ul>
-  ),
-  ol: ({ children }) => (
-    <ol className="mb-3.5 list-outside list-decimal space-y-1.5 pl-5 leading-relaxed">
-      {children}
-    </ol>
-  ),
+  ul: ({ children }) => <ul className="mb-2 list-inside list-disc space-y-1">{children}</ul>,
+  ol: ({ children }) => <ol className="mb-2 list-inside list-decimal space-y-1">{children}</ol>,
 
   // Tables — rendered from GFM markdown. Styled to match SqlResultGrid so prose
   // comparison tables and live SQL result grids read as one system: a rounded
@@ -143,14 +141,117 @@ export const markdownComponents = {
     <td className="border-border/60 border-b px-3 py-2 align-top">{children}</td>
   ),
 
-  // Blockquotes - warm clay accent callout matching the Learn palette
+  // Blockquotes - for notes/hints
+  blockquote: ({ children }) => (
+    <blockquote className="text-foreground/80 my-2 border-l-2 border-blue-500/50 bg-blue-500/5 py-1 pl-3 italic">
+      {children}
+    </blockquote>
+  ),
+
+  // Headings — semantic tokens so they stay legible in light and dark
+  h1: ({ children }) => <h1 className="text-foreground mb-3 text-lg font-bold">{children}</h1>,
+  h2: ({ children }) => (
+    <h2 className="text-foreground mb-2 text-base font-semibold">{children}</h2>
+  ),
+  h3: ({ children }) => <h3 className="text-foreground mb-2 text-sm font-semibold">{children}</h3>,
+
+  // Horizontal rule
+  hr: () => <hr className="border-border my-4" />,
+
+  // Links. Only OFF-SITE destinations open a new tab: these components render 17 consumers,
+  // including every lesson's teach prose, and forcing `target="_blank"` on an in-app link
+  // ("LEFT JOIN preserves every row", the related-concepts rail) threw the learner into a second
+  // tab and stranded the first. Same rule as the blog renderer (components/blog/MDXContent.tsx).
+  a: ({ href, children }) => {
+    const isInternal = href?.startsWith("/")
+    return (
+      <a
+        href={href}
+        className="text-blue-600 underline hover:opacity-80 dark:text-blue-400"
+        {...(!isInternal && { target: "_blank", rel: "noopener noreferrer" })}
+      >
+        {children}
+      </a>
+    )
+  },
+
+  // Reference-sheet accordion card (see remarkDetailsCards). Native disclosure element:
+  // Enter/Space toggle, focus ring, and open/closed state all come from the platform.
+  "details-card": ({ title, children }: { title?: string; children?: React.ReactNode }) => (
+    <details className="border-border bg-card/40 group my-3 overflow-hidden rounded-lg border">
+      <summary className="text-foreground hover:bg-muted/40 focus-visible:ring-accent/50 flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold select-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
+        {title}
+      </summary>
+      <div className="border-border/60 border-t px-4 pt-3 pb-2">{children}</div>
+    </details>
+  ),
+} as Components
+
+/**
+ * Render short plain-text strings (e.g. `thinkAbout` prompts) with inline `` `code` `` spans
+ * styled identically to Learn markdown inline code, without paying for a full ReactMarkdown pass.
+ */
+export function renderInlineCode(text: string): React.ReactNode {
+  if (!text.includes("`")) return text
+  const parts = text.split(/(`[^`]+`)/g)
+  return parts.map((part, idx) => {
+    if (part.length >= 2 && part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code
+          key={idx}
+          className="rounded border border-[#e7dfd1] bg-[#f0eae0] box-decoration-clone px-1 py-0.5 font-mono text-[0.85em] break-words text-[#4f4a42] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+        >
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
+    return part
+  })
+}
+
+/**
+ * Learn-only React Markdown components (public lesson reading pages and interactive tutorial
+ * workspaces). Extends `markdownComponents` with long-form reading hierarchy, deterministic
+ * heading anchors for in-page TOC deep-links, warm-clay callouts/links, and framed editorial
+ * figures — isolated from interview chat, problem panels, sprint labs, and feedback views.
+ */
+export const learnMarkdownComponents = {
+  ...markdownComponents,
+  // CommonMark wraps standalone `![alt](src)` lines in a paragraph (`<p><img /></p>`). Since
+  // our Learn `img` renders a semantic block `<figure>`, leaving `<p>` around it emits invalid
+  // `<p><figure>` HTML that browsers auto-close and triggers React hydration error #418.
+  p: ({ node, children }) => {
+    const astChildren = (
+      node as { children?: Array<{ type?: string; tagName?: string }> } | undefined
+    )?.children
+    if (
+      astChildren &&
+      astChildren.length === 1 &&
+      astChildren[0]?.type === "element" &&
+      astChildren[0]?.tagName === "img"
+    ) {
+      return <>{children}</>
+    }
+    return <p className="mb-3.5 leading-7 last:mb-0">{children}</p>
+  },
+  strong: ({ children }) => <strong className="text-foreground font-semibold">{children}</strong>,
+  ul: ({ children }) => (
+    <ul className="mb-3.5 list-outside list-disc space-y-1.5 pl-5 leading-relaxed">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="mb-3.5 list-outside list-decimal space-y-1.5 pl-5 leading-relaxed">
+      {children}
+    </ol>
+  ),
   blockquote: ({ children }) => (
     <blockquote className="border-accent/50 bg-accent/[0.06] text-foreground/90 my-4 rounded-r-lg border-l-2 py-2 pr-3 pl-4 italic">
       {children}
     </blockquote>
   ),
-
-  // Headings — clear visual hierarchy with deterministic anchor ids for in-page TOC deep-links
   h1: ({ children }) => (
     <h1 className="text-foreground mt-6 mb-3 text-xl font-bold tracking-tight first:mt-0">
       {children}
@@ -178,24 +279,19 @@ export const markdownComponents = {
       </h3>
     )
   },
-
-  // Horizontal rule
   hr: () => <hr className="border-border my-5" />,
-
-  // Editorial illustrations (e.g. Gemini-generated visual metaphors in /images/learn/system-design/).
-  // Rendered inside a framed figure with reserved aspect stability and caption from alt text.
   img: ({ src, alt }) => {
     if (!src) return null
     return (
       <figure className="border-border bg-card/60 my-5 overflow-hidden rounded-xl border shadow-xs">
-        <div className="bg-[#FAF7F2] dark:bg-[#FAF7F2]/95">
+        <div className="bg-[#FAF7F2] dark:bg-[#EAE5DC] dark:brightness-[0.94]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
             alt={alt ?? ""}
             loading="lazy"
             decoding="async"
-            className="mx-auto block h-auto max-h-[420px] w-full object-contain"
+            className="mx-auto block h-auto max-h-[300px] w-full object-contain sm:max-h-[340px]"
           />
         </div>
         {alt && (
@@ -206,11 +302,6 @@ export const markdownComponents = {
       </figure>
     )
   },
-
-  // Links. Only OFF-SITE destinations open a new tab: these components render 17 consumers,
-  // including every lesson's teach prose, and forcing `target="_blank"` on an in-app link
-  // ("LEFT JOIN preserves every row", the related-concepts rail) threw the learner into a second
-  // tab and stranded the first. Same rule as the blog renderer (components/blog/MDXContent.tsx).
   a: ({ href, children }) => {
     const isInternal = href?.startsWith("/")
     return (
@@ -223,19 +314,4 @@ export const markdownComponents = {
       </a>
     )
   },
-
-  // Reference-sheet accordion card (see remarkDetailsCards). Native disclosure element:
-  // Enter/Space toggle, focus ring, and open/closed state all come from the platform.
-  "details-card": ({ title, children }: { title?: string; children?: React.ReactNode }) => (
-    <details className="border-border bg-card/40 group my-3 overflow-hidden rounded-lg border">
-      <summary className="text-foreground hover:bg-muted/40 focus-visible:ring-accent/50 flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold select-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-        <ChevronRight
-          aria-hidden="true"
-          className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
-        />
-        {title}
-      </summary>
-      <div className="border-border/60 border-t px-4 pt-3 pb-2">{children}</div>
-    </details>
-  ),
 } as Components

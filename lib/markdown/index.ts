@@ -3,7 +3,7 @@ import { remarkDetailsCards } from "./remark-details-cards"
 import { remarkNoIndentedCode } from "./remark-no-indented-code"
 
 export { preprocessAsciiArt } from "./ascii-preprocessor"
-export { markdownComponents } from "./components"
+export { markdownComponents, learnMarkdownComponents, renderInlineCode } from "./components"
 export { remarkNoIndentedCode } from "./remark-no-indented-code"
 export { remarkDetailsCards } from "./remark-details-cards"
 

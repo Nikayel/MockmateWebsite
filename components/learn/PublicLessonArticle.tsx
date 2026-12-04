@@ -14,6 +14,7 @@ import {
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
+import { renderInlineCode } from "@/lib/markdown"
 import { LessonUnlockCard } from "./LessonUnlockCard"
 import { ExerciseWorkspaceCue } from "./ExerciseWorkspaceCue"
 import { BreadcrumbJsonLd } from "@/components/seo/JsonLd"
@@ -144,7 +145,7 @@ function ExerciseSection({
       <p className="text-muted-foreground mt-1.5 text-sm text-pretty">{blurb}</p>
 
       <div className="prose dark:prose-invert mt-4 max-w-none">
-        <MarkdownRenderer content={exercise.prompt} />
+        <MarkdownRenderer content={exercise.prompt} variant="learn" />
       </div>
 
       {/* Read-only material the exercise supplies: the flawed design a critique exercise asks the
@@ -160,7 +161,7 @@ function ExerciseSection({
           {/* Same reason as the workspace panel: several artifacts are tables, and on a phone
               arriving from search the article column is narrower than any of them. */}
           <div className="prose prose-sm dark:prose-invert mt-2 max-w-none overflow-x-auto">
-            <MarkdownRenderer content={exercise.supplied.body} />
+            <MarkdownRenderer content={exercise.supplied.body} variant="learn" />
           </div>
         </div>
       )}
@@ -171,7 +172,7 @@ function ExerciseSection({
           <ol className="text-muted-foreground mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-sm">
             {exercise.thinkAbout.map((question) => (
               <li key={question} className="text-pretty">
-                {question}
+                {renderInlineCode(question)}
               </li>
             ))}
           </ol>
@@ -225,11 +226,13 @@ export function PublicLessonArticle({
   // Empty for most of the 425 lessons, also by design: an unseeded lesson renders no block rather
   // than an invented one. See lib/tutorials/related-concepts.ts.
   const related = resolveRelatedConcepts(preview.id, preview.courseId)
-  const headings = extractLessonHeadings(preview.teach.markdown).filter((h) => h.level === 2)
+  const allHeadings = extractLessonHeadings(preview.teach.markdown)
+  const h2Headings = allHeadings.filter((h) => h.level === 2)
+  const headings = h2Headings.length >= 3 ? h2Headings : allHeadings
   const isSystemDesign = preview.courseId === "system-design"
   const readMinutes = isSystemDesign ? estimateLessonReadMinutes(preview.teach.markdown) : null
   const designMinutes =
-    readMinutes !== null ? Math.max(5, Math.min(15, preview.estimatedMinutes - readMinutes)) : null
+    readMinutes !== null ? Math.max(5, preview.estimatedMinutes - readMinutes) : null
 
   return (
     <>
@@ -375,7 +378,7 @@ export function PublicLessonArticle({
           {/* The reading measure. `max-w-[68ch]` is the cap; the container above is already narrow,
               so on a phone this is a no-op and on a desktop it stops the prose going full bleed. */}
           <div className="prose dark:prose-invert mt-8 max-w-[68ch]">
-            <MarkdownRenderer content={preview.teach.markdown} />
+            <MarkdownRenderer content={preview.teach.markdown} variant="learn" />
           </div>
 
           {preview.teach.demoSeedSql && (

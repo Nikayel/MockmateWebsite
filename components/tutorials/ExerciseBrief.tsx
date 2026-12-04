@@ -51,7 +51,7 @@ export function ExerciseBrief({
       </div>
 
       <div className="prose prose-sm dark:prose-invert prose-p:text-muted-foreground prose-li:text-muted-foreground max-w-none text-[0.9rem] leading-relaxed">
-        <MarkdownRenderer content={prompt} />
+        <MarkdownRenderer content={prompt} variant="learn" />
       </div>
 
       {resurfaces && (

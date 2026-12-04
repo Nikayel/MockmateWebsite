@@ -46,7 +46,7 @@ const CODE_UNLOCKS: readonly string[] = [
 
 const SYSTEM_DESIGN_UNLOCKS: readonly string[] = [
   "A structured design workspace with 1-click intern and senior scaffolds",
-  "Persistent saved design drafts across both Apply and Push Harder prompts",
+  "Persistent saved design drafts across both Apply and Practice prompts",
   "Self-scoring rubrics and model-answer comparison revealed after you commit",
   "Bite-sized micro-beat reading progress saved per lesson",
   "Direct hand-off into timed AI-interviewed system design drills",

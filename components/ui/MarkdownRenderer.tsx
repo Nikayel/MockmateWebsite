@@ -4,11 +4,21 @@ import { useEffect, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 
-import { preprocessAsciiArt, markdownComponents, lessonRemarkPlugins } from "@/lib/markdown"
+import {
+  preprocessAsciiArt,
+  markdownComponents,
+  learnMarkdownComponents,
+  lessonRemarkPlugins,
+} from "@/lib/markdown"
 
 interface MarkdownRendererProps {
   content: string
   className?: string
+  /**
+   * "default" keeps compact app-wide styling (interview chat, problem panels, feedback, sprint labs).
+   * "learn" opts into Learn editorial typography, heading anchor IDs, and framed figures.
+   */
+  variant?: "default" | "learn"
 }
 
 // The plugin shape react-markdown accepts. remarkGfm already satisfies it, so we
@@ -48,7 +58,11 @@ function containsMath(source: string): boolean {
  * and loaded on demand only when the source contains math, then the content
  * re-renders with the math plugins applied.
  */
-export function MarkdownRenderer({ content, className = "" }: MarkdownRendererProps) {
+export function MarkdownRenderer({
+  content,
+  className = "",
+  variant = "default",
+}: MarkdownRendererProps) {
   const processedContent = preprocessAsciiArt(content)
   const [mathPlugins, setMathPlugins] = useState<MathPlugins | null>(null)
 
@@ -94,7 +108,7 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
         rehypePlugins={rehypePlugins}
-        components={markdownComponents}
+        components={variant === "learn" ? learnMarkdownComponents : markdownComponents}
       >
         {processedContent}
       </ReactMarkdown>

@@ -198,7 +198,7 @@ export function TeachPanel({
               )}
             </div>
           )}
-          <MarkdownRenderer content={beat.markdown} />
+          <MarkdownRenderer content={beat.markdown} variant="learn" />
         </div>
       ))}
 

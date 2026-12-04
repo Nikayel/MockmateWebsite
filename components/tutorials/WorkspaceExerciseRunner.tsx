@@ -230,7 +230,7 @@ export function WorkspaceExerciseRunner({
         {activeFile && isRenderedDoc(activeFile) ? (
           // Same height envelope as the editor below, so switching tabs does not jump the page.
           <div className="bg-card max-h-[500px] min-h-[340px] overflow-y-auto px-5 py-4">
-            <MarkdownRenderer content={activeFile.content} />
+            <MarkdownRenderer content={activeFile.content} variant="learn" />
           </div>
         ) : (
           activeFile && (

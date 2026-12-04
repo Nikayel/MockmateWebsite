@@ -61,7 +61,7 @@ export function HintList({ hints, total }: { hints: string[]; total: number }) {
                 {i + 1}
               </span>
               <div className="prose prose-sm dark:prose-invert prose-p:my-0 max-w-none text-sm leading-relaxed [&_code]:break-words [&_code]:whitespace-pre-wrap">
-                <MarkdownRenderer content={hint} />
+                <MarkdownRenderer content={hint} variant="learn" />
               </div>
             </li>
           ))}

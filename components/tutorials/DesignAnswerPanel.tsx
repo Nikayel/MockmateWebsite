@@ -185,7 +185,7 @@ export function DesignAnswerPanel({
                       <span className="text-muted-foreground font-normal">(read only)</span>
                     </p>
                     <div className="prose prose-sm dark:prose-invert max-w-none overflow-x-auto text-xs">
-                      <MarkdownRenderer content={exercise.supplied.body} />
+                      <MarkdownRenderer content={exercise.supplied.body} variant="learn" />
                     </div>
                   </section>
                 )}
@@ -371,7 +371,7 @@ export function DesignAnswerPanel({
                       Your saved answer
                     </p>
                     <div className="prose prose-sm dark:prose-invert max-w-none">
-                      <MarkdownRenderer content={savedSnapshot} />
+                      <MarkdownRenderer content={savedSnapshot} variant="learn" />
                     </div>
                   </div>
                 )}
@@ -387,6 +387,7 @@ export function DesignAnswerPanel({
                   </p>
                   <div className="prose prose-sm dark:prose-invert prose-li:text-muted-foreground max-w-none">
                     <MarkdownRenderer
+                      variant="learn"
                       content={exercise.modelAnswerOutline.map((point) => `- ${point}`).join("\n")}
                     />
                   </div>
