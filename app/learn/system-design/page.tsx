@@ -39,6 +39,8 @@ export default function LearnSystemDesignPage() {
         estimatedMinutes: lesson.estimatedMinutes,
         levelId: level.id,
         levelSlug: level.slug,
+        moduleId: mod.id,
+        moduleTitle: mod.title,
         skills: lesson.skills,
       }))
     )
@@ -64,31 +66,33 @@ export default function LearnSystemDesignPage() {
         ]}
       />
       <LearnPathTopBar label="Learn System Design" />
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-        <header className="mb-10 text-center">
-          <p className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
-            System Design Roadmap
-          </p>
-          <h1 className="text-foreground mx-auto mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Modern system design, bite-sized from intern to staff
-          </h1>
-          <p className="text-muted-foreground mx-auto mt-3 max-w-2xl text-pretty">
-            Follow a visual roadmap across scaling, distributed systems, applied cryptography, and
-            AI infrastructure — or switch to the curated Intern &amp; New Grad fast-track. Read in
-            short beats, test your intuition, then write and self-score your own design.
-          </p>
-          <div className="mt-5 flex justify-center">
-            <Link
-              href="#drills"
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex items-center gap-1.5 rounded-sm text-xs underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Already know this? Jump to the timed AI interview drills
-            </Link>
-          </div>
-        </header>
-
-        <SystemDesignPath levels={pathLevels} lessonIndex={lessonIndex} />
+      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">
+        <SystemDesignPath
+          levels={pathLevels}
+          lessonIndex={lessonIndex}
+          header={
+            <header className="max-w-2xl">
+              <p className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
+                System Design Roadmap
+              </p>
+              <h1 className="text-foreground mt-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                Modern system design, bite-sized from intern to staff
+              </h1>
+              <p className="text-muted-foreground mt-2 text-sm leading-relaxed text-pretty">
+                Click any level to inspect lessons, check off what you already know, or switch to a
+                focused track — or{" "}
+                <Link
+                  href="#drills"
+                  className="text-foreground hover:text-accent-strong focus-visible:ring-accent/50 inline-flex items-center gap-1 rounded-sm font-medium underline decoration-current/40 underline-offset-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  jump to timed AI drills
+                </Link>
+                .
+              </p>
+            </header>
+          }
+        />
 
         {/* Below the levels on purpose. The levels are the course; a drill is the round you take
             once you can hold the concepts, so it reads as the end of the page rather than a rival

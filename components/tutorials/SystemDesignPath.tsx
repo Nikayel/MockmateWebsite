@@ -1,20 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Compass,
-  List,
-  Map as MapIcon,
-  Search,
-  X,
-} from "lucide-react"
-import { SystemDesignLevelPreview } from "./SystemDesignLevelPreview"
+import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { SystemDesignRoadmapGraph } from "./SystemDesignRoadmapGraph"
-import { useCompletedLessons } from "./useCompletedLessons"
+import { useLessonCompletion } from "./useCompletedLessons"
 import { groupSystemDesignLevels } from "@/lib/tutorials/system-design/sections"
 import {
   SYSTEM_DESIGN_TRACKS,
@@ -25,48 +13,50 @@ import {
   type LeanSearchLesson,
   type SystemDesignTrackId,
 } from "@/lib/tutorials/system-design/tracks"
-import { levelPath, lessonWorkspacePath, publicLessonPath } from "@/lib/tutorials/lesson-routes"
-import { useAuth } from "@/lib/auth-context"
+import { lessonWorkspacePath, publicLessonPath } from "@/lib/tutorials/lesson-routes"
 import type { PathLevelSummary } from "@/lib/tutorials/level-path"
-import type { DifficultyLevel } from "@/lib/scenarios/types"
-
-const DIFFICULTY_OPTIONS: ReadonlyArray<{ id: "all" | DifficultyLevel; label: string }> = [
-  { id: "all", label: "All levels" },
-  { id: "easy", label: "Easy" },
-  { id: "medium", label: "Medium" },
-  { id: "hard", label: "Hard" },
-]
+import {
+  RoadmapControlDock,
+  type RoadmapStatusFilter,
+  type RoadmapViewMode,
+} from "./roadmap/RoadmapControlDock"
+import { RoadmapHeroProgress } from "./roadmap/RoadmapHeroProgress"
+import { RoadmapLevelSheet } from "./roadmap/RoadmapLevelSheet"
+import { RoadmapCommandPalette } from "./roadmap/RoadmapCommandPalette"
+import { RoadmapSyllabusList } from "./roadmap/RoadmapSyllabusList"
 
 /**
- * Interactive System Design Roadmap + SEO-intact Level Syllabus for `/learn/system-design`.
+ * Interactive System Design Spatial Roadmap + SEO-intact Syllabus for `/learn/system-design`.
  *
- * Keeps every SEO invariant intact (`renderToStaticMarkup` renders every level `<a href>` exactly
- * once inside native `<details>` arcs with most collapsed) while layering:
- *  - Goal-based track lenses (`Full Roadmap`, `Intern & New Grad`, `Scaling`, `Cryptography`, `AI Infra`)
- *  - Deterministic visual roadmap graph (`SystemDesignRoadmapGraph`) with click-to-inspect detail panel
- *  - Returning-learner Resume banner + overall progress bar
- *  - Instant lesson search + difficulty filter across the whole corpus
+ * Apple-HIG spatial layout:
+ *  - Full 100% canvas width (replaces the permanently pinned 390px left sidebar).
+ *  - Compact asymmetric header pairing the page heading with a live SVG progress capsule.
+ *  - Single sticky frosted control dock (`Full | Intern | FDE | Scaling | Crypto | AI Infra`,
+ *    `⌘K` Spotlight jump, status filter, and `Map | List` toggle).
+ *  - On-demand Slide-Over Level Inspector Sheet (desktop right / mobile swipe bottom sheet)
+ *    with direct 1-click lesson, module, and level checkoffs + Undo toasts.
+ *  - Preserves every SEO invariant via `RoadmapSyllabusList` in initial SSR HTML.
  */
 export function SystemDesignPath({
   levels,
   lessonIndex = [],
+  header,
 }: {
   levels: PathLevelSummary[]
-  /** Lean per-lesson metadata for instant search & curated track lesson picks. */
+  /** Lean per-lesson metadata for instant ⌘K search, track progress, and sheet checklists. */
   lessonIndex?: LeanSearchLesson[]
+  /** Optional server-rendered page heading seated beside the live progress capsule. */
+  header?: ReactNode
 }) {
-  const completed = useCompletedLessons()
-  const { user, initialized } = useAuth()
-  const signedIn = initialized && Boolean(user)
+  const { completed, signedIn, hasLocalOnlyProgress, toggleLesson, setLessonsCompleted } =
+    useLessonCompletion()
 
   const [trackId, setTrackId] = useState<SystemDesignTrackId>("full")
-  const [viewMode, setViewMode] = useState<"map" | "syllabus">("map")
-  const [searchQuery, setSearchQuery] = useState("")
-  const [difficultyFilter, setDifficultyFilter] = useState<"all" | DifficultyLevel>("all")
-  const [activeId, setActiveId] = useState<number>(levels[0]?.id ?? 0)
+  const [viewMode, setViewMode] = useState<RoadmapViewMode>("map")
+  const [statusFilter, setStatusFilter] = useState<RoadmapStatusFilter>("all")
+  const [inspectedLevelId, setInspectedLevelId] = useState<number | null>(null)
+  const [cmdOpen, setCmdOpen] = useState(false)
   const [openArcs, setOpenArcs] = useState<Record<string, boolean>>({})
-  const chosen = useRef(false)
-  const previewRef = useRef<HTMLDivElement | null>(null)
 
   // Hydrate `?track=...` query parameter on mount without making the server route dynamic.
   useEffect(() => {
@@ -77,50 +67,24 @@ export function SystemDesignPath({
     }
   }, [])
 
+  // Global ⌘K / Ctrl+K shortcut for Spotlight jump.
+  useEffect(() => {
+    if (lessonIndex.length === 0) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        setCmdOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [lessonIndex.length])
+
   const track = useMemo(() => getSystemDesignTrack(trackId), [trackId])
   const arcs = useMemo(() => groupSystemDesignLevels(levels), [levels])
 
-  const completedIn = (level: PathLevelSummary) =>
-    level.lessons.filter((lesson) => completed.has(lesson.id)).length
-
-  const resumeLevel = useMemo(() => {
-    if (completed.size === 0) return null
-    const candidateLevels =
-      track.levelIds.length > 0
-        ? track.levelIds
-            .map((id) => levels.find((l) => l.id === id))
-            .filter((l): l is PathLevelSummary => l !== undefined)
-        : levels
-    return (
-      candidateLevels.find((level) => {
-        const pool = track.lessonIds
-          ? sortByTrackOrder(
-              level.lessons.filter((l) => track.lessonIds!.includes(l.id)),
-              track
-            )
-          : level.lessons
-        return pool.length > 0 && pool.some((lesson) => !completed.has(lesson.id))
-      }) ?? null
-    )
-  }, [completed, levels, track])
-
-  // Point the inspector and open the right syllabus arc once progress loads.
-  useEffect(() => {
-    if (chosen.current || !resumeLevel) return
-    setActiveId(resumeLevel.id)
-    const ownerArc = arcs.find((a) => a.levels.some((l) => l.id === resumeLevel.id))
-    if (ownerArc) {
-      setOpenArcs((prev) => ({ ...prev, [ownerArc.section.id]: true }))
-    }
-  }, [resumeLevel, arcs])
-
   const selectTrack = (nextId: SystemDesignTrackId) => {
     setTrackId(nextId)
-    const nextTrack = getSystemDesignTrack(nextId)
-    if (nextTrack.levelIds.length > 0 && !nextTrack.levelIds.includes(activeId)) {
-      const firstMatch = levels.find((l) => nextTrack.levelIds.includes(l.id))
-      if (firstMatch) setActiveId(firstMatch.id)
-    }
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href)
       if (nextId === "full") url.searchParams.delete("track")
@@ -129,22 +93,11 @@ export function SystemDesignPath({
     }
   }
 
-  const active = levels.find((level) => level.id === activeId) ?? levels[0]
-
-  const entryHref = (level: PathLevelSummary): string => {
-    const trackFiltered = track.lessonIds
-      ? sortByTrackOrder(
-          level.lessons.filter((l) => track.lessonIds!.includes(l.id)),
-          track
-        )
-      : level.lessons
-    const pool = trackFiltered.length > 0 ? trackFiltered : level.lessons
-    const next = pool.find((lesson) => !completed.has(lesson.id)) ?? pool[0]
-    if (!next) return levelPath("system-design", level.slug)
-    const base = signedIn
-      ? lessonWorkspacePath("system-design", level.slug, next.id)
-      : publicLessonPath("system-design", level.slug, next.id)
-    return appendTrackParam(base, track.id)
+  const handleViewModeChange = (next: RoadmapViewMode) => {
+    setViewMode(next)
+    if (next === "list") {
+      setOpenArcs(Object.fromEntries(arcs.map((a) => [a.section.id, true])))
+    }
   }
 
   const trackLessonPool = useMemo(() => {
@@ -162,6 +115,7 @@ export function SystemDesignPath({
         : levels.reduce((sum, l) => sum + l.lessons.length, 0),
     [trackLessonPool, levels]
   )
+
   const totalCompletedLessons = useMemo(
     () =>
       trackLessonPool.length > 0
@@ -173,449 +127,155 @@ export function SystemDesignPath({
     [trackLessonPool, levels, completed]
   )
 
-  const resumeLesson = useMemo(() => {
-    if (!signedIn || completed.size === 0) return null
-    if (track.lessonIds && trackLessonPool.length > 0) {
-      const nextTrackItem = trackLessonPool.find((l) => !completed.has(l.id))
-      if (!nextTrackItem) return null
-      return {
-        title: nextTrackItem.title,
-        href: appendTrackParam(
-          lessonWorkspacePath("system-design", nextTrackItem.levelSlug, nextTrackItem.id),
-          track.id
-        ),
-      }
+  const resumeLevel = useMemo(() => {
+    const candidateLevels =
+      track.levelIds.length > 0
+        ? track.levelIds
+            .map((id) => levels.find((l) => l.id === id))
+            .filter((l): l is PathLevelSummary => l !== undefined)
+        : levels
+    return (
+      candidateLevels.find((level) => {
+        const pool = track.lessonIds
+          ? sortByTrackOrder(
+              level.lessons.filter((l) => track.lessonIds!.includes(l.id)),
+              track
+            )
+          : level.lessons
+        return pool.length > 0 && pool.some((lesson) => !completed.has(lesson.id))
+      }) ??
+      candidateLevels[0] ??
+      null
+    )
+  }, [completed, levels, track])
+
+  // Resolve CTA to a 3-segment lesson URL (never a duplicate 2-segment level index link).
+  const nextAction = useMemo(() => {
+    if (trackLessonPool.length > 0) {
+      const next = trackLessonPool.find((l) => !completed.has(l.id)) ?? trackLessonPool[0]!
+      const base = signedIn
+        ? lessonWorkspacePath("system-design", next.levelSlug, next.id)
+        : publicLessonPath("system-design", next.levelSlug, next.id)
+      return { title: next.title, href: appendTrackParam(base, track.id) }
     }
     const targetLevel = resumeLevel ?? levels[0]
-    if (!targetLevel) return null
-    const nextRef = targetLevel.lessons.find((l) => !completed.has(l.id))
-    if (!nextRef) return null
-    const meta = lessonIndex.find((item) => item.id === nextRef.id)
-    return {
-      title: meta?.title ?? nextRef.id,
-      href: appendTrackParam(
-        lessonWorkspacePath("system-design", targetLevel.slug, nextRef.id),
-        track.id
-      ),
+    const firstLesson = targetLevel?.lessons[0]
+    if (!targetLevel || !firstLesson) {
+      return { title: "Start System Design", href: "/learn/system-design" }
     }
-  }, [signedIn, completed, track, trackLessonPool, resumeLevel, levels, lessonIndex])
+    const base = signedIn
+      ? lessonWorkspacePath("system-design", targetLevel.slug, firstLesson.id)
+      : publicLessonPath("system-design", targetLevel.slug, firstLesson.id)
+    return { title: targetLevel.title, href: appendTrackParam(base, track.id) }
+  }, [trackLessonPool, completed, signedIn, track.id, resumeLevel, levels])
 
-  const activeTrackLessons = useMemo(
+  const inspectedLevel = useMemo(
     () =>
-      active
-        ? sortByTrackOrder(
-            lessonIndex.filter(
-              (lesson) =>
-                lesson.levelId === active.id && isLessonInTrack(lesson.id, active.id, track)
-            ),
-            track
-          )
-        : [],
-    [active, lessonIndex, track]
+      inspectedLevelId !== null ? (levels.find((l) => l.id === inspectedLevelId) ?? null) : null,
+    [inspectedLevelId, levels]
   )
 
-  const normalizedQuery = searchQuery.trim().toLowerCase()
-  const isFiltering = normalizedQuery.length > 0 || difficultyFilter !== "all"
+  const lessonsByLevelId = useMemo(() => {
+    const map = new Map<number, LeanSearchLesson[]>()
+    for (const lesson of lessonIndex) {
+      const list = map.get(lesson.levelId)
+      if (list) list.push(lesson)
+      else map.set(lesson.levelId, [lesson])
+    }
+    return map
+  }, [lessonIndex])
 
-  const filteredLessons = useMemo(() => {
-    if (!isFiltering) return []
-    return lessonIndex
-      .filter((lesson) => {
-        if (!isLessonInTrack(lesson.id, lesson.levelId, track)) return false
-        if (difficultyFilter !== "all" && lesson.difficulty !== difficultyFilter) return false
-        if (normalizedQuery.length > 0) {
-          const haystack =
-            `${lesson.title} ${lesson.summary} ${lesson.skills.join(" ")}`.toLowerCase()
-          if (!haystack.includes(normalizedQuery)) return false
-        }
-        return true
-      })
-      .slice(0, 24)
-  }, [isFiltering, lessonIndex, track, difficultyFilter, normalizedQuery])
-
-  if (!active) return null
+  if (levels.length === 0) return null
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Returning-learner Resume Banner (only when signed in with real progress) */}
-      {resumeLesson && (
-        <div className="border-accent/40 bg-accent/[0.06] flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 sm:px-5">
-          <div className="min-w-0 flex-1">
-            <p className="text-accent-strong text-xs font-semibold tracking-wide uppercase">
-              Continue where you left off · {totalCompletedLessons}/{totalCourseLessons} lessons
-              done
-            </p>
-            <p className="text-foreground mt-0.5 truncate text-base font-semibold">
-              {resumeLesson.title}
-            </p>
-          </div>
-          <Link
-            href={resumeLesson.href}
-            className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            Resume lesson
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-      )}
-
-      {/* Goal / Role Track Selector + View Switcher + Instant Search */}
-      <div className="border-border bg-card/50 flex flex-col gap-4 rounded-2xl border p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Compass className="text-accent-strong h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="text-foreground text-sm font-semibold">Choose your roadmap track</span>
-          </div>
-
-          <div
-            className="border-border bg-muted/40 inline-flex items-center rounded-lg border p-0.5"
-            role="group"
-            aria-label="Roadmap view mode"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode("map")}
-              aria-pressed={viewMode === "map"}
-              className={[
-                "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
-                viewMode === "map"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              ].join(" ")}
-            >
-              <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              Roadmap
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("syllabus")}
-              aria-pressed={viewMode === "syllabus"}
-              className={[
-                "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
-                viewMode === "syllabus"
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              ].join(" ")}
-            >
-              <List className="h-3.5 w-3.5" aria-hidden="true" />
-              Syllabus
-            </button>
-          </div>
-        </div>
-
-        <div
-          className="flex flex-wrap gap-2"
-          role="tablist"
-          aria-label="System Design learning tracks"
-        >
-          {SYSTEM_DESIGN_TRACKS.map((candidate) => {
-            const selected = candidate.id === trackId
-            return (
-              <button
-                key={candidate.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => selectTrack(candidate.id)}
-                className={[
-                  "focus-visible:ring-accent/50 inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                  selected
-                    ? "border-accent bg-accent-strong text-accent-foreground"
-                    : "border-border bg-background text-foreground hover:border-accent/50",
-                ].join(" ")}
-              >
-                <span>{candidate.label}</span>
-                {candidate.badge && !selected && (
-                  <span className="bg-accent/15 text-accent-strong rounded-full px-1.5 py-0.5 text-xs font-semibold">
-                    {candidate.badge}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground text-xs text-pretty">
-            <span className="text-foreground font-semibold">{track.label}:</span>{" "}
-            {track.description}{" "}
-            <span className="text-accent-strong font-medium">({track.estimatedHours})</span>
-          </p>
-        </div>
-
-        {/* Instant Search & Difficulty Filter */}
-        {lessonIndex.length > 0 && (
-          <div className="border-border flex flex-wrap items-center gap-2.5 border-t pt-3.5">
-            <div className="relative min-w-[200px] flex-1">
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search ${lessonIndex.length} lessons (caching, E2EE, intern, Kafka)…`}
-                aria-label="Search System Design lessons"
-                className="border-border bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-accent/50 h-9 w-full rounded-lg border pr-8 pl-9 text-sm focus-visible:ring-2 focus-visible:outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                  className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5" aria-label="Filter by difficulty">
-              {DIFFICULTY_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setDifficultyFilter(opt.id)}
-                  aria-pressed={difficultyFilter === opt.id}
-                  className={[
-                    "h-8 rounded-lg border px-2.5 text-xs font-medium transition-colors",
-                    difficultyFilter === opt.id
-                      ? "border-accent bg-accent/10 text-accent-strong"
-                      : "border-border bg-background text-muted-foreground hover:text-foreground",
-                  ].join(" ")}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+        {header && <div className="min-w-0 flex-1">{header}</div>}
+        <RoadmapHeroProgress
+          completedCount={totalCompletedLessons}
+          totalCount={totalCourseLessons}
+          trackShortLabel={track.shortLabel}
+          nextLessonTitle={nextAction.title}
+          nextLessonHref={nextAction.href}
+          hasLocalOnlyProgress={hasLocalOnlyProgress}
+        />
       </div>
 
-      {/* Live Search Results Panel */}
-      {isFiltering && (
-        <section
-          aria-label="Matching lessons"
-          className="border-border bg-card/60 rounded-2xl border p-4 sm:p-5"
-        >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-foreground text-sm font-semibold">
-              {filteredLessons.length === 0
-                ? "No lessons match that filter"
-                : `${filteredLessons.length} matching ${filteredLessons.length === 1 ? "lesson" : "lessons"}`}
-            </h2>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("")
-                setDifficultyFilter("all")
-              }}
-              className="text-accent-strong text-xs font-medium hover:underline"
-            >
-              Reset filters
-            </button>
-          </div>
-          {filteredLessons.length > 0 && (
-            <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredLessons.map((lesson) => {
-                const baseHref = signedIn
-                  ? lessonWorkspacePath("system-design", lesson.levelSlug, lesson.id)
-                  : publicLessonPath("system-design", lesson.levelSlug, lesson.id)
-                const href = appendTrackParam(baseHref, track.id)
-                const done = completed.has(lesson.id)
-                return (
-                  <li key={lesson.id}>
-                    <Link
-                      href={href}
-                      className="border-border bg-card hover:border-accent/50 focus-visible:ring-accent/50 flex h-full flex-col gap-1.5 rounded-xl border p-3.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-accent-strong font-semibold">L{lesson.levelId}</span>
-                        <span className="text-muted-foreground capitalize">
-                          {lesson.difficulty} · {lesson.estimatedMinutes}m
-                        </span>
-                      </div>
-                      <p className="text-foreground text-sm font-semibold">{lesson.title}</p>
-                      <p className="text-muted-foreground line-clamp-2 text-xs">{lesson.summary}</p>
-                      {done && (
-                        <span className="text-accent-strong mt-auto inline-flex items-center gap-1 pt-1 text-xs font-medium">
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          Completed
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
+      <RoadmapControlDock
+        trackId={trackId}
+        onSelectTrack={selectTrack}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        viewMode={viewMode}
+        onViewModeChange={handleViewModeChange}
+        onOpenCommandPalette={() => setCmdOpen(true)}
+        lessonCount={lessonIndex.length}
+      />
+
+      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+        <p className="max-w-3xl text-pretty">
+          <span className="text-foreground font-semibold">{track.label}:</span> {track.description}{" "}
+          <span className="text-accent-strong font-medium">({track.estimatedHours})</span>
+        </p>
+        <p className="hidden items-center gap-1.5 lg:inline-flex">
+          <span className="bg-accent inline-block h-2 w-2 rounded-full" aria-hidden="true" />
+          Hover to trace prerequisites · Click any level to inspect &amp; check off
+        </p>
+      </div>
+
+      {viewMode === "map" && (
+        <SystemDesignRoadmapGraph
+          levels={levels}
+          inspectedLevelId={inspectedLevelId}
+          resumeLevelId={completed.size > 0 ? (resumeLevel?.id ?? null) : (levels[0]?.id ?? null)}
+          track={track}
+          statusFilter={statusFilter}
+          completed={completed}
+          onSelectLevel={(id) => setInspectedLevelId(id)}
+          onToggleLevelKnown={setLessonsCompleted}
+        />
       )}
 
-      {/* Main Split: Pinned Level Inspector LEFT, Interactive Roadmap / Collapsible Syllabus RIGHT */}
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(330px,390px)_1fr] lg:gap-10">
-        <div ref={previewRef} className="scroll-mt-24 lg:sticky lg:top-24">
-          <SystemDesignLevelPreview
-            level={active}
-            href={entryHref(active)}
-            completedCount={completedIn(active)}
-            track={track}
-            trackLessons={activeTrackLessons}
-            completed={completed}
-            signedIn={signedIn}
-          />
-        </div>
+      <RoadmapSyllabusList
+        arcs={arcs}
+        openArcs={openArcs}
+        onToggleArc={(sectionId, open) => setOpenArcs((prev) => ({ ...prev, [sectionId]: open }))}
+        viewMode={viewMode}
+        statusFilter={statusFilter}
+        track={track}
+        completed={completed}
+        signedIn={signedIn}
+        lessonsByLevelId={lessonsByLevelId}
+        onInspectLevel={(id) => setInspectedLevelId(id)}
+        onToggleLesson={toggleLesson}
+        onSetLessonsCompleted={setLessonsCompleted}
+      />
 
-        <div className="flex flex-col gap-6">
-          {viewMode === "map" && (
-            <SystemDesignRoadmapGraph
-              levels={levels}
-              activeLevelId={active.id}
-              resumeLevelId={resumeLevel?.id ?? null}
-              track={track}
-              completed={completed}
-              signedIn={signedIn}
-              onSelectLevel={(id) => {
-                chosen.current = true
-                setActiveId(id)
-                // Below `lg`, the preview sits above the roadmap stack, so bring it into view on tap.
-                if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                  previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-              }}
-            />
-          )}
+      <RoadmapLevelSheet
+        level={inspectedLevel}
+        allLevels={levels}
+        lessonIndex={lessonIndex}
+        track={track}
+        completed={completed}
+        signedIn={signedIn}
+        onClose={() => setInspectedLevelId(null)}
+        onSelectLevel={(id) => setInspectedLevelId(id)}
+        onToggleLesson={toggleLesson}
+        onSetLessonsCompleted={setLessonsCompleted}
+      />
 
-          {/* Canonical <details> Syllabus — always in the DOM so crawlers and JS-disabled readers
-              receive every level <a href> exactly once in initial SSR HTML. Collapsed by default in
-              Roadmap mode to avoid a redundant wall below the visual graph. */}
-          <div className="flex flex-col gap-3">
-            {viewMode === "map" && (
-              <p className="text-muted-foreground text-xs font-semibold tracking-[0.16em] uppercase">
-                Full level-by-level syllabus
-              </p>
-            )}
-            {arcs.map(({ section, levels: arcLevels }, arcIndex) => {
-              const isOpen = openArcs[section.id] ?? (viewMode === "syllabus" && arcIndex === 0)
-              return (
-                <details
-                  key={section.id}
-                  open={isOpen}
-                  onToggle={(e) => {
-                    const nextOpen = (e.currentTarget as HTMLDetailsElement).open
-                    setOpenArcs((prev) => ({ ...prev, [section.id]: nextOpen }))
-                  }}
-                  className="group border-border bg-card/40 rounded-xl border"
-                >
-                  <summary className="hover:bg-accent/[0.03] focus-visible:ring-accent/50 flex cursor-pointer list-none items-start gap-3 rounded-xl p-5 transition-colors marker:content-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-                    <ChevronDown
-                      className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
-                        {section.title}
-                      </h2>
-                      <p className="text-muted-foreground mt-1.5 text-sm text-pretty">
-                        {section.blurb}
-                      </p>
-                      <p className="text-muted-foreground mt-2 text-xs">
-                        {arcLevels.length} {arcLevels.length === 1 ? "level" : "levels"}
-                        {" · "}
-                        {arcLevels.reduce((total, level) => total + level.lessons.length, 0)}{" "}
-                        lessons
-                      </p>
-                    </div>
-                  </summary>
-
-                  <ol className="px-5 pb-5">
-                    {arcLevels.map((level, indexInArc) => {
-                      const lessonCount = level.lessons.length
-                      const doneCount = completedIn(level)
-                      const isComplete = signedIn && lessonCount > 0 && doneCount === lessonCount
-                      const isActive = level.id === active.id
-
-                      return (
-                        <li key={level.id} className="flex gap-4">
-                          <div className="flex w-9 shrink-0 flex-col items-center">
-                            <span
-                              className={[
-                                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors",
-                                isComplete
-                                  ? "bg-accent-strong text-accent-foreground border-transparent"
-                                  : isActive
-                                    ? "border-accent text-accent-strong bg-accent/10"
-                                    : "border-border text-muted-foreground",
-                              ].join(" ")}
-                              aria-hidden="true"
-                            >
-                              {level.id}
-                            </span>
-                            {indexInArc < arcLevels.length - 1 && (
-                              <span
-                                className={[
-                                  "my-2 w-px flex-1 transition-colors",
-                                  isComplete ? "bg-accent" : "bg-border",
-                                ].join(" ")}
-                                aria-hidden="true"
-                              />
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1 pb-4">
-                            <Link
-                              href={levelPath("system-design", level.slug)}
-                              onFocus={() => {
-                                chosen.current = true
-                                setActiveId(level.id)
-                              }}
-                              className={[
-                                "group focus-visible:ring-accent/50 block rounded-xl border p-5 transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                                isActive
-                                  ? "border-border bg-card lg:border-accent/50 lg:bg-accent/[0.06] lg:shadow-sm"
-                                  : "border-border bg-card hover:border-accent/40 hover:bg-accent/[0.03]",
-                              ].join(" ")}
-                            >
-                              <div className="flex items-start justify-between gap-3">
-                                <h3 className="text-foreground min-w-0 font-semibold text-balance">
-                                  {level.title}
-                                </h3>
-                                {isComplete && (
-                                  <span
-                                    className="bg-accent-strong text-accent-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
-                                    aria-label="Level complete"
-                                  >
-                                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-muted-foreground mt-1 text-sm text-pretty">
-                                {level.tagline}
-                              </p>
-                              <p className="text-muted-foreground mt-3 text-xs">
-                                {lessonCount === 0
-                                  ? "Lessons coming soon"
-                                  : `${lessonCount} ${lessonCount === 1 ? "lesson" : "lessons"}`}{" "}
-                                · ~{level.estimatedHours}h
-                                {signedIn && doneCount > 0 && (
-                                  <span className="text-accent-strong font-medium">
-                                    {" · "}
-                                    {doneCount}/{lessonCount} done
-                                  </span>
-                                )}
-                              </p>
-                            </Link>
-                          </div>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                </details>
-              )
-            })}
-          </div>
-        </div>
-      </div>
+      {cmdOpen && (
+        <RoadmapCommandPalette
+          open={cmdOpen}
+          onOpenChange={setCmdOpen}
+          lessonIndex={lessonIndex}
+          track={track}
+          completed={completed}
+          signedIn={signedIn}
+          onSelectTrack={selectTrack}
+          onToggleLesson={toggleLesson}
+        />
+      )}
     </div>
   )
 }

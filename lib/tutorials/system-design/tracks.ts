@@ -276,6 +276,8 @@ export interface LeanSearchLesson {
   estimatedMinutes: number
   levelId: number
   levelSlug: string
+  moduleId?: string
+  moduleTitle?: string
   skills: string[]
 }
 
