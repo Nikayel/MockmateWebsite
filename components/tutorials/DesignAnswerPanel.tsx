@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertCircle,
   Check,
@@ -9,23 +9,33 @@ import {
   EyeOff,
   FileText,
   ListChecks,
+  PenLine,
   RefreshCw,
   RotateCcw,
   Save,
-  Sparkles,
+  Table2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
 import { renderInlineCode } from "@/lib/markdown"
+import {
+  createStarterTradeoffRows,
+  extractAnswerSections,
+  hasTradeoffRowContent,
+  parseDesignAnswer,
+  serializeDesignAnswer,
+  type TradeoffRow,
+} from "@/lib/tutorials/design-answer-format"
 import { ExerciseBrief, type ExerciseBriefMeta } from "./ExerciseBrief"
 import { ExerciseLayout } from "./ExerciseLayout"
 import { RubricSelfScore } from "./RubricSelfScore"
+import { TradeoffMatrixEditor } from "./TradeoffMatrixEditor"
 import type { DesignExercise } from "@/lib/tutorials/types"
 
 /**
- * Optional 1-click scaffolds that insert clean markdown section headers into the learner's
- * answer buffer (never touching read-only `supplied` artifacts). Helps interns & new grads
- * overcome blank-page paralysis with repeatable interview structure.
+ * Optional 1-click prose scaffolds for blank-page momentum (never touching read-only `supplied`
+ * artifacts). Tradeoff comparisons use the dedicated visual `TradeoffMatrixEditor` instead of
+ * dumping raw markdown pipes into the editor.
  */
 const DESIGN_SCAFFOLDS = [
   {
@@ -70,16 +80,6 @@ const DESIGN_SCAFFOLDS = [
       "- ",
     ].join("\n"),
   },
-  {
-    id: "tradeoff",
-    label: "Tradeoff Table",
-    body: [
-      "| Option | Pros | Cons | When to pick |",
-      "| --- | --- | --- | --- |",
-      "| Option A | | | |",
-      "| Option B | | | |",
-    ].join("\n"),
-  },
 ] as const
 
 export interface DesignAnswerPanelProps {
@@ -119,17 +119,99 @@ export function DesignAnswerPanel({
   saveError = null,
   onRevisitRead,
 }: DesignAnswerPanelProps) {
+  const initialParsed = parseDesignAnswer(answer)
   const [savedSnapshot, setSavedSnapshot] = useState(savedAnswer ?? "")
   const [showModel, setShowModel] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const [compareSideBySide, setCompareSideBySide] = useState(false)
+  const [editorMode, setEditorMode] = useState<"write" | "preview">("write")
+  const [activeSectionIdx, setActiveSectionIdx] = useState<number>(0)
   const [checked, setChecked] = useState<Record<number, boolean>>({})
+  const [tradeoffRows, setTradeoffRows] = useState<TradeoffRow[] | null>(initialParsed.tradeoffs)
+
+  const containerRef = useRef<HTMLDivElement | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const matrixWrapRef = useRef<HTMLDivElement | null>(null)
+  const lastEmittedRef = useRef<string | null>(null)
+
+  const parsed = useMemo(() => parseDesignAnswer(answer), [answer])
+  const notes = parsed.notes
+  const sections = useMemo(() => extractAnswerSections(notes), [notes])
+
+  // Re-hydrate GUI tradeoff rows when `answer` updates externally (e.g. async saved load).
+  useEffect(() => {
+    if (lastEmittedRef.current === answer) return
+    lastEmittedRef.current = answer
+    setTradeoffRows(parsed.tradeoffs)
+  }, [answer, parsed.tradeoffs])
 
   useEffect(() => {
     if (savedAnswer !== undefined) setSavedSnapshot(savedAnswer)
   }, [savedAnswer])
+
+  const emitAnswer = (nextNotes: string, nextRows: TradeoffRow[] | null) => {
+    const serialized = serializeDesignAnswer(nextNotes, nextRows)
+    lastEmittedRef.current = serialized
+    onAnswerChange(serialized)
+  }
+
+  const handleNotesChange = (nextNotes: string) => {
+    if (confirmReset) setConfirmReset(false)
+    emitAnswer(nextNotes, tradeoffRows)
+  }
+
+  const handleTradeoffsChange = (nextRows: TradeoffRow[]) => {
+    if (confirmReset) setConfirmReset(false)
+    setTradeoffRows(nextRows)
+    emitAnswer(notes, nextRows)
+  }
+
+  const openOrScrollTradeoffs = () => {
+    setConfirmReset(false)
+    setEditorMode("write")
+    if (!tradeoffRows) {
+      setTradeoffRows(createStarterTradeoffRows())
+    }
+    requestAnimationFrame(() => {
+      matrixWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+      matrixWrapRef.current?.querySelector<HTMLInputElement>("input")?.focus()
+    })
+  }
+
+  const removeTradeoffs = () => {
+    setTradeoffRows(null)
+    emitAnswer(notes, null)
+  }
+
+  const jumpToSection = (sectionIndex: number) => {
+    const target = sections[sectionIndex]
+    if (!target) return
+    setActiveSectionIdx(sectionIndex)
+    setEditorMode("write")
+    requestAnimationFrame(() => {
+      const el = textareaRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(target.jumpOffset, target.jumpOffset)
+      // Estimate scroll offset proportionally so long designs scroll cleanly to the section.
+      const totalChars = Math.max(1, notes.length)
+      const ratio = target.headingOffset / totalChars
+      el.scrollTop = Math.max(0, ratio * el.scrollHeight - 24)
+    })
+  }
+
+  const syncActiveSectionFromCaret = () => {
+    const el = textareaRef.current
+    if (!el || sections.length === 0) return
+    const pos = el.selectionStart
+    let matched = 0
+    for (let i = 0; i < sections.length; i++) {
+      if (sections[i]!.headingOffset <= pos) matched = i
+      else break
+    }
+    setActiveSectionIdx(matched)
+  }
 
   const hasRubric = Boolean(exercise.rubric && exercise.rubric.length > 0)
   const hasSaved = savedSnapshot.trim().length > 0
@@ -158,29 +240,49 @@ export function DesignAnswerPanel({
     }
   }
 
+  const handleSaveRef = useRef(handleSave)
+  handleSaveRef.current = handleSave
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "s") return
+      if (!containerRef.current?.contains(document.activeElement)) return
+      e.preventDefault()
+      void handleSaveRef.current()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
+
   const handleReset = () => {
     if (!confirmReset) {
       setConfirmReset(true)
       return
     }
     setConfirmReset(false)
-    onAnswerChange(exercise.starterAnswer ?? "")
+    const starter = exercise.starterAnswer ?? ""
+    const starterParsed = parseDesignAnswer(starter)
+    setTradeoffRows(starterParsed.tradeoffs)
+    lastEmittedRef.current = starter
+    onAnswerChange(starter)
   }
 
   const applyScaffold = (scaffoldBody: string) => {
     setConfirmReset(false)
-    const trimmed = answer.trim()
+    setEditorMode("write")
+    const trimmed = notes.trim()
     const isReplacingUnusedScaffold = DESIGN_SCAFFOLDS.some((s) => s.body.trim() === trimmed)
-    const next =
+    const nextNotes =
       trimmed.length === 0 || isReplacingUnusedScaffold
         ? scaffoldBody
-        : `${answer}\n\n${scaffoldBody}`
-    onAnswerChange(next)
-    textareaRef.current?.focus()
+        : `${notes}\n\n${scaffoldBody}`
+    emitAnswer(nextNotes, tradeoffRows)
+    requestAnimationFrame(() => textareaRef.current?.focus())
   }
 
   const wordCount = answer.trim() ? answer.trim().split(/\s+/).length : 0
-  const isUntouchedScaffold = DESIGN_SCAFFOLDS.some((s) => s.body.trim() === answer.trim())
+  const hasFilledTradeoffs = Boolean(tradeoffRows?.some(hasTradeoffRowContent))
+  const isUntouchedScaffold =
+    !hasFilledTradeoffs && DESIGN_SCAFFOLDS.some((s) => s.body.trim() === notes.trim())
   const needsMoreRecall = !hasSaved && (isUntouchedScaffold || (wordCount > 0 && wordCount < 15))
   const revealCopy = hasRubric ? "the rubric and model answer" : "the model answer"
 
@@ -192,7 +294,7 @@ export function DesignAnswerPanel({
           title={brief?.title ?? "Your turn"}
           resurfaces={brief?.resurfaces}
           prompt={exercise.prompt}
-          goal={`Sketch your design in the editor, Save it (Cmd/Ctrl+S), then reveal ${revealCopy} to self-compare.`}
+          goal={`Sketch your design, compare tradeoffs visually, Save (Cmd/Ctrl+S), then reveal ${revealCopy}.`}
           data={
             exercise.supplied || exercise.thinkAbout.length > 0 ? (
               <div className="flex flex-col gap-3">
@@ -259,68 +361,171 @@ export function DesignAnswerPanel({
           )}
         </div>
       ) : (
-        <>
-          <div className="border-border overflow-hidden rounded-lg border">
-            <div className="border-border bg-muted/40 flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
-              <FileText className="text-muted-foreground h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="text-muted-foreground font-mono text-xs">answer.md</span>
+        <div ref={containerRef} className="flex flex-col gap-3.5">
+          {/* Main Answer Composer */}
+          <div className="border-border bg-card overflow-hidden rounded-xl border">
+            {/* Calm Toolbar: Write | Preview + Scaffolds + GUI Tradeoff Toggle */}
+            <div className="border-border bg-muted/40 flex flex-wrap items-center gap-2 border-b px-3 py-2">
+              <div
+                className="border-border bg-background inline-flex items-center rounded-lg border p-0.5"
+                role="tablist"
+                aria-label="Answer editor mode"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === "write"}
+                  onClick={() => setEditorMode("write")}
+                  className={[
+                    "focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                    editorMode === "write"
+                      ? "bg-muted text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  ].join(" ")}
+                >
+                  <PenLine className="h-3 w-3" aria-hidden="true" />
+                  Write
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === "preview"}
+                  onClick={() => setEditorMode("preview")}
+                  className={[
+                    "focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                    editorMode === "preview"
+                      ? "bg-muted text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  ].join(" ")}
+                >
+                  <Eye className="h-3 w-3" aria-hidden="true" />
+                  Preview
+                </button>
+              </div>
 
-              <div className="ml-2 flex flex-wrap items-center gap-1">
-                <span className="text-muted-foreground hidden items-center gap-1 text-xs sm:inline-flex">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  Insert:
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5">
                 {DESIGN_SCAFFOLDS.map((scaffold) => (
                   <button
                     key={scaffold.id}
                     type="button"
                     disabled={loading}
                     onClick={() => applyScaffold(scaffold.body)}
-                    className="border-border bg-background/70 text-muted-foreground hover:border-accent/40 hover:text-foreground focus-visible:ring-accent/50 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
+                    className="border-border bg-background text-muted-foreground hover:border-accent/40 hover:text-foreground focus-visible:ring-accent/50 h-7 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                   >
-                    {scaffold.label}
+                    + {scaffold.label}
                   </button>
                 ))}
+
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={openOrScrollTradeoffs}
+                  aria-pressed={Boolean(tradeoffRows)}
+                  className={[
+                    "focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40",
+                    tradeoffRows
+                      ? "border-accent/50 bg-accent/10 text-accent-strong"
+                      : "border-border bg-background text-muted-foreground hover:border-accent/40 hover:text-foreground",
+                  ].join(" ")}
+                >
+                  <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Tradeoff table
+                </button>
               </div>
 
               <div className="text-muted-foreground ml-auto flex items-center gap-2 text-xs tabular-nums">
                 {isDirty && answer.trim().length > 0 && !saveError && (
-                  <span className="hidden sm:inline">Draft saved locally ·</span>
+                  <span className="hidden sm:inline">Draft saved ·</span>
                 )}
                 <span>
                   {wordCount} {wordCount === 1 ? "word" : "words"}
                 </span>
               </div>
             </div>
+
+            {/* Interactive Section Jump Bar — appears whenever the answer has headings or a matrix */}
+            {(sections.length > 0 || tradeoffRows) && !loading && (
+              <nav
+                aria-label="Jump to answer section"
+                className="border-border bg-muted/20 flex items-center gap-1.5 overflow-x-auto border-b px-3 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {sections.map((section, idx) => {
+                  const active = editorMode === "write" && activeSectionIdx === idx
+                  return (
+                    <button
+                      key={`${section.headingOffset}-${section.title}`}
+                      type="button"
+                      onClick={() => jumpToSection(idx)}
+                      className={[
+                        "focus-visible:ring-accent/50 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                        active
+                          ? "bg-accent/15 text-accent-strong"
+                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                      ].join(" ")}
+                    >
+                      {section.shortTitle}
+                    </button>
+                  )
+                })}
+                {tradeoffRows && (
+                  <button
+                    type="button"
+                    onClick={openOrScrollTradeoffs}
+                    className="text-muted-foreground hover:bg-muted/70 hover:text-foreground focus-visible:ring-accent/50 inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    <Table2 className="h-3 w-3" aria-hidden="true" />
+                    Tradeoffs ({tradeoffRows.length})
+                  </button>
+                )}
+              </nav>
+            )}
+
             {loading ? (
               <div className="flex flex-col gap-2 p-4" aria-hidden="true">
                 <div className="bg-muted h-3 w-3/4 animate-pulse rounded" />
                 <div className="bg-muted h-3 w-full animate-pulse rounded" />
                 <div className="bg-muted h-3 w-2/3 animate-pulse rounded" />
               </div>
+            ) : editorMode === "preview" ? (
+              <div className="min-h-[260px] px-4 py-4">
+                {answer.trim() ? (
+                  <div className="prose prose-sm dark:prose-invert max-w-none">
+                    <MarkdownRenderer content={answer} variant="learn" />
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    Nothing written yet. Switch to Write or insert a template to get started.
+                  </p>
+                )}
+              </div>
             ) : (
               <textarea
                 ref={textareaRef}
-                value={answer}
-                onChange={(e) => {
-                  if (confirmReset) setConfirmReset(false)
-                  onAnswerChange(e.target.value)
-                }}
-                onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-                    e.preventDefault()
-                    void handleSave()
-                  }
-                }}
+                value={notes}
+                onChange={(e) => handleNotesChange(e.target.value)}
+                onClick={syncActiveSectionFromCaret}
+                onKeyUp={syncActiveSectionFromCaret}
                 spellCheck
                 aria-label="Your design answer"
                 placeholder={
-                  "Sketch your design. Assumptions -> clarifying questions -> the design -> tradeoffs.\n\nUse an Insert button above for a quick 4-step intern or 6-phase senior template."
+                  "Write your architecture notes here (use ## headings to enable section jump pills above).\n\nNeed to weigh options? Click Tradeoff table above for a visual comparison grid."
                 }
-                className="text-foreground placeholder:text-muted-foreground min-h-[260px] w-full resize-y bg-transparent px-3.5 py-3 font-mono text-sm leading-relaxed focus:outline-none"
+                className="text-foreground placeholder:text-muted-foreground min-h-[260px] w-full resize-y bg-transparent px-4 py-3.5 text-sm leading-relaxed focus:outline-none"
               />
             )}
           </div>
+
+          {/* Visual GUI Tradeoff Matrix (replaces raw markdown pipe tables) */}
+          {tradeoffRows && !loading && editorMode === "write" && (
+            <div ref={matrixWrapRef}>
+              <TradeoffMatrixEditor
+                rows={tradeoffRows}
+                disabled={loading}
+                onChange={handleTradeoffsChange}
+                onRemoveMatrix={removeTradeoffs}
+              />
+            </div>
+          )}
 
           {saveError && (
             <div
@@ -370,7 +575,7 @@ export function DesignAnswerPanel({
             <Button
               variant={confirmReset ? "destructive" : "ghost"}
               onClick={handleReset}
-              disabled={answer === (exercise.starterAnswer ?? "")}
+              disabled={answer === (exercise.starterAnswer ?? "") && !tradeoffRows}
               className="gap-2"
             >
               <RotateCcw className="h-4 w-4" />
@@ -411,8 +616,11 @@ export function DesignAnswerPanel({
                   exerciseId={exercise.id}
                   dimensions={exercise.rubric}
                   onReviseAnswer={() => {
-                    textareaRef.current?.focus()
-                    textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+                    setEditorMode("write")
+                    requestAnimationFrame(() => {
+                      textareaRef.current?.focus()
+                      textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+                    })
                   }}
                   onRevisitRead={onRevisitRead}
                 />
@@ -472,7 +680,7 @@ export function DesignAnswerPanel({
               </div>
             </div>
           )}
-        </>
+        </div>
       )}
     </ExerciseLayout>
   )
