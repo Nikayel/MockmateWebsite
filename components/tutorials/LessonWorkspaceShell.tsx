@@ -42,6 +42,10 @@ export interface LessonWorkspaceShellProps {
   sectionLabels?: Partial<Record<LessonSection, string>>
   railStorageKey: string
   centerRef: RefObject<HTMLElement | null>
+  /** Optional override for the top-right Roadmap back link (e.g. preserving `?track=intern`). */
+  backHref?: string
+  /** Optional active curated track badge (e.g. `"Intern · 2 / 37"`). */
+  trackBadge?: string
   /** True during Read phase so prose stays at a comfortable ~720px reading measure. */
   narrowContent?: boolean
   children: ReactNode
@@ -64,6 +68,8 @@ export function LessonWorkspaceShell({
   sectionLabels,
   railStorageKey,
   centerRef,
+  backHref,
+  trackBadge,
   narrowContent = false,
   children,
 }: LessonWorkspaceShellProps) {
@@ -114,6 +120,14 @@ export function LessonWorkspaceShell({
         >
           LEVEL {level.id}
         </Link>
+        {trackBadge && (
+          <Link
+            href={backHref ?? trackPath(courseId)}
+            className="border-border bg-muted/60 text-foreground hover:border-accent/50 hidden shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors md:inline-flex"
+          >
+            {trackBadge}
+          </Link>
+        )}
         <span className="text-foreground hidden min-w-0 truncate text-sm font-medium sm:block">
           {lessonTitle}
         </span>
@@ -139,7 +153,7 @@ export function LessonWorkspaceShell({
           </div>
           <ThemeToggle />
           <Link
-            href={trackPath(courseId)}
+            href={backHref ?? trackPath(courseId)}
             className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />

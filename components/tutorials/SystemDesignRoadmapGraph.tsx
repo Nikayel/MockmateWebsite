@@ -67,7 +67,13 @@ export function SystemDesignRoadmapGraph({
               <p className="text-muted-foreground text-xs text-pretty">{tier.subtitle}</p>
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div
+              className={
+                tier.resolvedLevels.length === 3
+                  ? "grid gap-2.5 sm:grid-cols-3"
+                  : "grid gap-2.5 sm:grid-cols-2"
+              }
+            >
               {tier.resolvedLevels.map((level) => {
                 const inTrack = isLevelInTrack(level.id, track)
                 const matchingLessons = level.lessons.filter((lsn) =>
@@ -139,9 +145,11 @@ export function SystemDesignRoadmapGraph({
                       </div>
 
                       <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                        {track.lessonIds && inTrack
-                          ? `${matchingLessons.length} in track`
-                          : `${level.lessons.length} lessons`}
+                        {track.id !== "full" && !inTrack
+                          ? "Outside track"
+                          : track.lessonIds && inTrack
+                            ? `${matchingLessons.length} in track`
+                            : `${level.lessons.length} lessons`}
                       </span>
                     </div>
 

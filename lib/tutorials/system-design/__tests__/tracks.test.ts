@@ -3,7 +3,14 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { listAllSystemDesignLessons, listSystemDesignLevels } from "../registry"
-import { LEVEL_PREREQUISITES, ROADMAP_TIERS, SYSTEM_DESIGN_TRACKS } from "../tracks"
+import {
+  LEVEL_PREREQUISITES,
+  ROADMAP_TIERS,
+  SYSTEM_DESIGN_TRACKS,
+  appendTrackParam,
+  getSystemDesignTrack,
+  sortByTrackOrder,
+} from "../tracks"
 
 const REPO_ROOT = join(__dirname, "..", "..", "..", "..")
 
@@ -55,5 +62,26 @@ describe("system-design tracks & roadmap integrity", () => {
       }
     }
     expect(missingImages).toEqual([])
+  })
+
+  it("sorts curated tracks in pedagogical order and threads track params only for focused tracks", () => {
+    const intern = getSystemDesignTrack("intern")
+    const l0Ids = [
+      { id: "sd-l0-clarify-scope" },
+      { id: "sd-l0-single-server-to-millions" },
+      { id: "sd-l0-intern-30min-playbook" },
+    ]
+    expect(sortByTrackOrder(l0Ids, intern).map((x) => x.id)).toEqual([
+      "sd-l0-single-server-to-millions",
+      "sd-l0-intern-30min-playbook",
+      "sd-l0-clarify-scope",
+    ])
+    expect(appendTrackParam("/learn/system-design", "full")).toBe("/learn/system-design")
+    expect(appendTrackParam("/learn/system-design", "intern")).toBe(
+      "/learn/system-design?track=intern"
+    )
+    expect(appendTrackParam("/learn/system-design?x=1", "crypto")).toBe(
+      "/learn/system-design?x=1&track=crypto"
+    )
   })
 })

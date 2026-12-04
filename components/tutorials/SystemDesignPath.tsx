@@ -18,8 +18,10 @@ import { useCompletedLessons } from "./useCompletedLessons"
 import { groupSystemDesignLevels } from "@/lib/tutorials/system-design/sections"
 import {
   SYSTEM_DESIGN_TRACKS,
+  appendTrackParam,
   getSystemDesignTrack,
   isLessonInTrack,
+  sortByTrackOrder,
   type LeanSearchLesson,
   type SystemDesignTrackId,
 } from "@/lib/tutorials/system-design/tracks"
@@ -64,6 +66,7 @@ export function SystemDesignPath({
   const [activeId, setActiveId] = useState<number>(levels[0]?.id ?? 0)
   const [openArcs, setOpenArcs] = useState<Record<string, boolean>>({})
   const chosen = useRef(false)
+  const previewRef = useRef<HTMLDivElement | null>(null)
 
   // Hydrate `?track=...` query parameter on mount without making the server route dynamic.
   useEffect(() => {
@@ -82,13 +85,24 @@ export function SystemDesignPath({
 
   const resumeLevel = useMemo(() => {
     if (completed.size === 0) return null
+    const candidateLevels =
+      track.levelIds.length > 0
+        ? track.levelIds
+            .map((id) => levels.find((l) => l.id === id))
+            .filter((l): l is PathLevelSummary => l !== undefined)
+        : levels
     return (
-      levels.find(
-        (level) =>
-          level.lessons.length > 0 && level.lessons.some((lesson) => !completed.has(lesson.id))
-      ) ?? null
+      candidateLevels.find((level) => {
+        const pool = track.lessonIds
+          ? sortByTrackOrder(
+              level.lessons.filter((l) => track.lessonIds!.includes(l.id)),
+              track
+            )
+          : level.lessons
+        return pool.length > 0 && pool.some((lesson) => !completed.has(lesson.id))
+      }) ?? null
     )
-  }, [completed, levels])
+  }, [completed, levels, track])
 
   // Point the inspector and open the right syllabus arc once progress loads.
   useEffect(() => {
@@ -119,28 +133,59 @@ export function SystemDesignPath({
 
   const entryHref = (level: PathLevelSummary): string => {
     const trackFiltered = track.lessonIds
-      ? level.lessons.filter((l) => track.lessonIds!.includes(l.id))
+      ? sortByTrackOrder(
+          level.lessons.filter((l) => track.lessonIds!.includes(l.id)),
+          track
+        )
       : level.lessons
     const pool = trackFiltered.length > 0 ? trackFiltered : level.lessons
     const next = pool.find((lesson) => !completed.has(lesson.id)) ?? pool[0]
     if (!next) return levelPath("system-design", level.slug)
-    return signedIn
+    const base = signedIn
       ? lessonWorkspacePath("system-design", level.slug, next.id)
       : publicLessonPath("system-design", level.slug, next.id)
+    return appendTrackParam(base, track.id)
   }
 
+  const trackLessonPool = useMemo(() => {
+    if (track.lessonIds) {
+      const inIndex = lessonIndex.filter((l) => track.lessonIds!.includes(l.id))
+      return sortByTrackOrder(inIndex, track)
+    }
+    return lessonIndex.filter((l) => isLessonInTrack(l.id, l.levelId, track))
+  }, [lessonIndex, track])
+
   const totalCourseLessons = useMemo(
-    () => levels.reduce((sum, l) => sum + l.lessons.length, 0),
-    [levels]
+    () =>
+      trackLessonPool.length > 0
+        ? trackLessonPool.length
+        : levels.reduce((sum, l) => sum + l.lessons.length, 0),
+    [trackLessonPool, levels]
   )
   const totalCompletedLessons = useMemo(
     () =>
-      levels.reduce((sum, l) => sum + l.lessons.filter((lsn) => completed.has(lsn.id)).length, 0),
-    [levels, completed]
+      trackLessonPool.length > 0
+        ? trackLessonPool.filter((lsn) => completed.has(lsn.id)).length
+        : levels.reduce(
+            (sum, l) => sum + l.lessons.filter((lsn) => completed.has(lsn.id)).length,
+            0
+          ),
+    [trackLessonPool, levels, completed]
   )
 
   const resumeLesson = useMemo(() => {
-    if (!signedIn || totalCompletedLessons === 0) return null
+    if (!signedIn || completed.size === 0) return null
+    if (track.lessonIds && trackLessonPool.length > 0) {
+      const nextTrackItem = trackLessonPool.find((l) => !completed.has(l.id))
+      if (!nextTrackItem) return null
+      return {
+        title: nextTrackItem.title,
+        href: appendTrackParam(
+          lessonWorkspacePath("system-design", nextTrackItem.levelSlug, nextTrackItem.id),
+          track.id
+        ),
+      }
+    }
     const targetLevel = resumeLevel ?? levels[0]
     if (!targetLevel) return null
     const nextRef = targetLevel.lessons.find((l) => !completed.has(l.id))
@@ -148,16 +193,22 @@ export function SystemDesignPath({
     const meta = lessonIndex.find((item) => item.id === nextRef.id)
     return {
       title: meta?.title ?? nextRef.id,
-      levelTitle: targetLevel.title,
-      href: lessonWorkspacePath("system-design", targetLevel.slug, nextRef.id),
+      href: appendTrackParam(
+        lessonWorkspacePath("system-design", targetLevel.slug, nextRef.id),
+        track.id
+      ),
     }
-  }, [signedIn, totalCompletedLessons, resumeLevel, levels, completed, lessonIndex])
+  }, [signedIn, completed, track, trackLessonPool, resumeLevel, levels, lessonIndex])
 
   const activeTrackLessons = useMemo(
     () =>
       active
-        ? lessonIndex.filter(
-            (lesson) => lesson.levelId === active.id && isLessonInTrack(lesson.id, active.id, track)
+        ? sortByTrackOrder(
+            lessonIndex.filter(
+              (lesson) =>
+                lesson.levelId === active.id && isLessonInTrack(lesson.id, active.id, track)
+            ),
+            track
           )
         : [],
     [active, lessonIndex, track]
@@ -253,7 +304,7 @@ export function SystemDesignPath({
         </div>
 
         <div
-          className="flex gap-2 overflow-x-auto pb-1"
+          className="flex flex-wrap gap-2"
           role="tablist"
           aria-label="System Design learning tracks"
         >
@@ -304,7 +355,7 @@ export function SystemDesignPath({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search 220+ lessons (e.g. caching, E2EE, passkeys, intern, Kafka)…"
+                placeholder={`Search ${lessonIndex.length} lessons (caching, E2EE, intern, Kafka)…`}
                 aria-label="Search System Design lessons"
                 className="border-border bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-accent/50 h-9 w-full rounded-lg border pr-8 pl-9 text-sm focus-visible:ring-2 focus-visible:outline-none"
               />
@@ -367,9 +418,10 @@ export function SystemDesignPath({
           {filteredLessons.length > 0 && (
             <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredLessons.map((lesson) => {
-                const href = signedIn
+                const baseHref = signedIn
                   ? lessonWorkspacePath("system-design", lesson.levelSlug, lesson.id)
                   : publicLessonPath("system-design", lesson.levelSlug, lesson.id)
+                const href = appendTrackParam(baseHref, track.id)
                 const done = completed.has(lesson.id)
                 return (
                   <li key={lesson.id}>
@@ -402,7 +454,7 @@ export function SystemDesignPath({
 
       {/* Main Split: Pinned Level Inspector LEFT, Interactive Roadmap / Collapsible Syllabus RIGHT */}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(330px,390px)_1fr] lg:gap-10">
-        <div className="lg:sticky lg:top-24">
+        <div ref={previewRef} className="scroll-mt-24 lg:sticky lg:top-24">
           <SystemDesignLevelPreview
             level={active}
             href={entryHref(active)}
@@ -426,12 +478,17 @@ export function SystemDesignPath({
               onSelectLevel={(id) => {
                 chosen.current = true
                 setActiveId(id)
+                // Below `lg`, the preview sits above the roadmap stack, so bring it into view on tap.
+                if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                  previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
               }}
             />
           )}
 
           {/* Canonical <details> Syllabus — always in the DOM so crawlers and JS-disabled readers
-              receive every level <a href> exactly once in initial SSR HTML. */}
+              receive every level <a href> exactly once in initial SSR HTML. Collapsed by default in
+              Roadmap mode to avoid a redundant wall below the visual graph. */}
           <div className="flex flex-col gap-3">
             {viewMode === "map" && (
               <p className="text-muted-foreground text-xs font-semibold tracking-[0.16em] uppercase">
@@ -439,7 +496,7 @@ export function SystemDesignPath({
               </p>
             )}
             {arcs.map(({ section, levels: arcLevels }, arcIndex) => {
-              const isOpen = openArcs[section.id] ?? arcIndex === 0
+              const isOpen = openArcs[section.id] ?? (viewMode === "syllabus" && arcIndex === 0)
               return (
                 <details
                   key={section.id}

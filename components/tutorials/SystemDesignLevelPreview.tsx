@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Check, Clock, Layers, Sparkles } from "lucide-rea
 import type { PathLevelSummary } from "@/lib/tutorials/level-path"
 import {
   LEVEL_PREREQUISITES,
+  appendTrackParam,
   type LeanSearchLesson,
   type SystemDesignTrack,
 } from "@/lib/tutorials/system-design/tracks"
@@ -38,22 +39,30 @@ export function SystemDesignLevelPreview({
   completed?: ReadonlySet<string>
   signedIn?: boolean
 }) {
-  const lessonCount = level.lessons.length
+  const showCuratedTrackList = Boolean(track?.lessonIds && trackLessons.length > 0)
+  const lessonCount = showCuratedTrackList ? trackLessons.length : level.lessons.length
+  const effectiveCompleted = showCuratedTrackList
+    ? trackLessons.filter((l) => Boolean(completed?.has(l.id))).length
+    : completedCount
+  const displayHours = showCuratedTrackList
+    ? Math.max(
+        0.5,
+        Math.round((trackLessons.reduce((sum, l) => sum + l.estimatedMinutes, 0) / 60) * 2) / 2
+      )
+    : level.estimatedHours
   const topics = levelTopics(level)
   const prereqs = LEVEL_PREREQUISITES[level.id] ?? []
 
-  const isDone = lessonCount > 0 && completedCount >= lessonCount
-  const inProgress = completedCount > 0 && !isDone
+  const isDone = lessonCount > 0 && effectiveCompleted >= lessonCount
+  const inProgress = effectiveCompleted > 0 && !isDone
   const ctaLabel = isDone
     ? `Review Level ${level.id}`
     : inProgress
       ? `Continue Level ${level.id}`
       : `Start Level ${level.id}`
 
-  const showCuratedTrackList = Boolean(track?.lessonIds && trackLessons.length > 0)
-
   return (
-    <div className="border-border bg-card/70 flex max-h-[calc(100vh-7rem)] flex-col gap-4 rounded-2xl border p-5 shadow-sm backdrop-blur-sm">
+    <div className="border-border bg-card/70 flex flex-col gap-4 rounded-2xl border p-5 shadow-sm backdrop-blur-sm lg:max-h-[calc(100dvh-7rem)]">
       <div className="shrink-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-accent-strong text-xs font-semibold tracking-wide uppercase">
@@ -81,28 +90,29 @@ export function SystemDesignLevelPreview({
           <ol className="divide-border min-h-0 divide-y overflow-y-auto">
             {trackLessons.map((lesson) => {
               const done = Boolean(completed?.has(lesson.id))
-              const lessonHref = signedIn
+              const baseHref = signedIn
                 ? lessonWorkspacePath("system-design", lesson.levelSlug, lesson.id)
                 : publicLessonPath("system-design", lesson.levelSlug, lesson.id)
+              const lessonHref = track ? appendTrackParam(baseHref, track.id) : baseHref
               return (
                 <li key={lesson.id}>
                   <Link
                     href={lessonHref}
-                    className="hover:bg-accent/[0.04] focus-visible:ring-accent/50 flex items-center gap-2.5 px-3 py-2 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    className="hover:bg-accent/[0.04] focus-visible:ring-accent/50 flex items-start gap-2.5 px-3 py-2 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
                     <span
                       className={[
-                        "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
+                        "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
                         done ? "bg-accent-strong text-accent-foreground" : "border-border border",
                       ].join(" ")}
                       aria-hidden="true"
                     >
                       {done && <Check className="h-2.5 w-2.5" />}
                     </span>
-                    <span className="text-foreground min-w-0 flex-1 truncate font-medium">
+                    <span className="text-foreground min-w-0 flex-1 leading-snug font-medium text-pretty">
                       {lesson.title}
                     </span>
-                    <span className="text-muted-foreground shrink-0 tabular-nums">
+                    <span className="text-muted-foreground mt-0.5 shrink-0 tabular-nums">
                       {lesson.estimatedMinutes}m
                     </span>
                   </Link>
@@ -161,7 +171,7 @@ export function SystemDesignLevelPreview({
           <dd>
             {inProgress || isDone ? (
               <span className="text-accent-strong font-medium">
-                {completedCount}/{lessonCount} done
+                {effectiveCompleted}/{lessonCount} done
               </span>
             ) : (
               `${lessonCount} ${lessonCount === 1 ? "lesson" : "lessons"}`
@@ -178,7 +188,7 @@ export function SystemDesignLevelPreview({
         <div className="flex items-center gap-1.5">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           <dt className="sr-only">Estimated time</dt>
-          <dd>~{level.estimatedHours}h</dd>
+          <dd>~{displayHours}h</dd>
         </div>
       </dl>
 

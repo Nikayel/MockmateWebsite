@@ -13,6 +13,7 @@ import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-pa
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { fetchDesignAnswer, saveDesignAnswer } from "@/lib/tutorials/design-answers-client"
 import type { LessonDrill } from "@/lib/tutorials/system-design/lesson-drills"
+import { appendTrackParam, type SystemDesignTrackId } from "@/lib/tutorials/system-design/tracks"
 import { useCompletedLessons } from "./useCompletedLessons"
 import { TeachPanel } from "./TeachPanel"
 import { DesignAnswerPanel } from "./DesignAnswerPanel"
@@ -61,6 +62,10 @@ export interface SystemDesignLessonPlayerProps {
   nav: LessonNavModel
   /** Optional paired timed AI mock drill resolved server-side (keeps scenarios out of client bundle). */
   drill?: LessonDrill | null
+  /** Active goal track carried across workspace navigation (`?track=intern`, `?track=crypto`, etc.). */
+  trackId?: SystemDesignTrackId
+  /** Concise header badge shown when stepping through a curated track (e.g. `"Intern · 2 / 37"`). */
+  trackBadge?: string
   onSectionComplete?: (section: LessonSection) => void
 }
 
@@ -69,6 +74,8 @@ export function SystemDesignLessonPlayer({
   level,
   nav,
   drill = null,
+  trackId = "full",
+  trackBadge,
   onSectionComplete,
 }: SystemDesignLessonPlayerProps) {
   const { reload } = useTutorialProgressSync(lesson.id, level.id)
@@ -245,6 +252,8 @@ export function SystemDesignLessonPlayer({
         sectionLabels={{ apply: "Design" }}
         railStorageKey="cs_sd_rail"
         centerRef={centerRef}
+        backHref={appendTrackParam(trackPath("system-design"), trackId)}
+        trackBadge={trackBadge}
         narrowContent={active === "teach"}
       >
         <LessonHeader lesson={lesson} compact={showDesign} splitReadDesign />
@@ -368,7 +377,12 @@ export function SystemDesignLessonPlayer({
                 <div>
                   {nextStep.kind === "lesson" && (
                     <Button asChild className="gap-2">
-                      <Link href={lessonWorkspacePath("system-design", nextStep.slug, nextStep.id)}>
+                      <Link
+                        href={appendTrackParam(
+                          lessonWorkspacePath("system-design", nextStep.slug, nextStep.id),
+                          trackId
+                        )}
+                      >
                         Next lesson: {nextStep.title}
                         <ArrowRight className="h-4 w-4" />
                       </Link>
@@ -385,14 +399,17 @@ export function SystemDesignLessonPlayer({
                       <div className="flex flex-wrap gap-2">
                         <Button asChild className="gap-2">
                           <Link
-                            href={lessonWorkspacePath("system-design", nextStep.slug, nextStep.id)}
+                            href={appendTrackParam(
+                              lessonWorkspacePath("system-design", nextStep.slug, nextStep.id),
+                              trackId
+                            )}
                           >
                             Start Level {nextStep.levelId}
                             <ArrowRight className="h-4 w-4" />
                           </Link>
                         </Button>
                         <Button asChild variant="outline" className="gap-2">
-                          <Link href={trackPath("system-design")}>
+                          <Link href={appendTrackParam(trackPath("system-design"), trackId)}>
                             <ArrowLeft className="h-4 w-4" />
                             Back to Roadmap
                           </Link>

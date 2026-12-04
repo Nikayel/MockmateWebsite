@@ -25,7 +25,7 @@ export interface SystemDesignTrack {
   lessonIds?: readonly string[]
 }
 
-/** Curated Intern & New-Grad fast-track (~32 bite-sized lessons spanning fundamentals -> starter case studies). */
+/** Curated Intern & New-Grad fast-track (37 bite-sized lessons spanning fundamentals -> starter case studies). */
 export const INTERN_ESSENTIALS_LESSON_IDS: readonly string[] = [
   // Milestone 1: 30-min intern method & scaling ladder (L0)
   "sd-l0-single-server-to-millions",
@@ -55,15 +55,13 @@ export const INTERN_ESSENTIALS_LESSON_IDS: readonly string[] = [
   "sd-l4-horizontal-stateless",
   "sd-l4-lb-algorithms",
   "sd-l4-rate-limit-algorithms",
-  // Milestone 4: Async queues, reliability & security/crypto essentials (L6, L7, L8, L12)
+  // Milestone 4: Async queues, reliability & auth essentials (L6, L7, L8)
   "sd-l6-sync-vs-async",
   "sd-l6-retries-dlq-backpressure",
   "sd-l7-timeouts-retries",
   "sd-l8-auth-credentials",
   "sd-l8-oauth-oidc",
   "sd-l8-sessions-tokens",
-  "sd-l12-aead-symmetric",
-  "sd-l12-hashes-hmac-kdf",
   // Milestone 5: Top intern & new-grad starter case studies (L10)
   "sd-l10-pastebin",
   "sd-l10-url-shortener",
@@ -90,8 +88,8 @@ export const SYSTEM_DESIGN_TRACKS: readonly SystemDesignTrack[] = [
     badge: "Start here",
     description:
       "Curated 30-to-45 minute interview fast-track: 1 server to 10M users, APIs, schemas, caching, queues, auth, and the top intern design prompts.",
-    estimatedHours: "~10-12h",
-    levelIds: [0, 1, 2, 3, 4, 6, 7, 8, 10, 12],
+    estimatedHours: "~15h",
+    levelIds: [0, 1, 2, 3, 4, 6, 7, 8, 10],
     lessonIds: INTERN_ESSENTIALS_LESSON_IDS,
   },
   {
@@ -100,7 +98,7 @@ export const SYSTEM_DESIGN_TRACKS: readonly SystemDesignTrack[] = [
     shortLabel: "Scaling",
     description:
       "High-throughput backend systems: sharding, caching, load balancing, consensus, Kafka, durable execution, SRE cells, and multi-region scale.",
-    estimatedHours: "~55h",
+    estimatedHours: "~85h",
     levelIds: [1, 2, 3, 4, 5, 6, 7, 9, 10],
   },
   {
@@ -159,7 +157,7 @@ export const SYSTEM_DESIGN_TRACKS: readonly SystemDesignTrack[] = [
     shortLabel: "AI Infra",
     description:
       "Modern ML and GenAI infrastructure: vector search, RAG retrieval engineering, GPU inference economics, MCP tool boundaries, and agent evals.",
-    estimatedHours: "~22h",
+    estimatedHours: "~50h",
     levelIds: [2, 3, 6, 9, 11],
   },
 ] as const
@@ -191,20 +189,13 @@ export const ROADMAP_TIERS: readonly RoadmapTier[] = [
   {
     id: "harden-crypto",
     step: "Stage 3",
-    title: "Reliability, Security & Applied Cryptography",
-    subtitle: "SLOs, blast-radius isolation, zero-trust auth, E2EE, Merkle logs, ZKPs, and PQC.",
-    levelIds: [7, 8, 12],
-  },
-  {
-    id: "modern-delivery",
-    step: "Stage 4",
-    title: "Modern Cloud-Native Architecture & Data",
-    subtitle: "Services, Kubernetes, serverless edge, FinOps, and lakehouse vs embedded OLAP.",
-    levelIds: [9],
+    title: "Reliability, Security, Cryptography & Cloud Architecture",
+    subtitle: "SLOs, zero-trust auth, E2EE/Merkle/ZKPs/PQC, and cloud-native data delivery.",
+    levelIds: [7, 8, 12, 9],
   },
   {
     id: "apply-frontier",
-    step: "Stage 5",
+    step: "Stage 4",
     title: "Applied Case Studies & AI Infrastructure",
     subtitle: "End-to-end interview prompts from Pastebin to E2EE chat, plus LLM & agent systems.",
     levelIds: [10, 11],
@@ -255,4 +246,29 @@ export function isLessonInTrack(
 ): boolean {
   if (track.lessonIds) return track.lessonIds.includes(lessonId)
   return isLevelInTrack(levelId, track)
+}
+
+/** Append `?track=<id>` to an internal route when a focused track is active (no-op for `full`). */
+export function appendTrackParam(href: string, trackId: SystemDesignTrackId): string {
+  if (trackId === "full") return href
+  const sep = href.includes("?") ? "&" : "?"
+  return `${href}${sep}track=${encodeURIComponent(trackId)}`
+}
+
+/**
+ * Sort lesson items into the track's curated pedagogical sequence when `track.lessonIds` is
+ * defined (e.g. putting `sd-l0-single-server-to-millions` first on Intern Essentials instead of
+ * raw module order). Preserves original order for non-curated tracks.
+ */
+export function sortByTrackOrder<T extends { id: string }>(
+  items: readonly T[],
+  track: SystemDesignTrack
+): T[] {
+  if (!track.lessonIds) return [...items]
+  const rank = new Map(track.lessonIds.map((id, i) => [id, i]))
+  return [...items].sort((a, b) => {
+    const ra = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER
+    const rb = rank.get(b.id) ?? Number.MAX_SAFE_INTEGER
+    return ra - rb
+  })
 }

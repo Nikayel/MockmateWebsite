@@ -8,11 +8,19 @@ import {
   listSystemDesignLessonsInLevel,
 } from "@/lib/tutorials/system-design/registry"
 import { drillForLesson } from "@/lib/tutorials/system-design/lesson-drills"
-import { buildLessonNav, toLeanLevel } from "@/lib/tutorials/level-path"
+import {
+  SYSTEM_DESIGN_TRACKS,
+  getSystemDesignTrack,
+  type SystemDesignTrackId,
+} from "@/lib/tutorials/system-design/tracks"
+import { buildLessonNav, toLeanLevel, type LessonNavModel } from "@/lib/tutorials/level-path"
 import { trackPath } from "@/lib/tutorials/lesson-routes"
 import { SystemDesignLessonPlayer } from "@/components/tutorials/SystemDesignLessonPlayer"
 
-type Props = { params: Promise<{ levelSlug: string; lessonId: string }> }
+type Props = {
+  params: Promise<{ levelSlug: string; lessonId: string }>
+  searchParams: Promise<{ track?: string | string[] }>
+}
 
 /**
  * The System-Design Lesson Workspace route (Server Component) — resolves the single lesson from the
@@ -43,8 +51,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function SystemDesignLessonWorkspacePage({ params }: Props) {
-  const { lessonId } = await params
+export default async function SystemDesignLessonWorkspacePage({ params, searchParams }: Props) {
+  const [{ lessonId }, resolvedSearch] = await Promise.all([params, searchParams])
+  const rawTrack = Array.isArray(resolvedSearch.track)
+    ? resolvedSearch.track[0]
+    : resolvedSearch.track
+  const activeTrackId: SystemDesignTrackId =
+    rawTrack && SYSTEM_DESIGN_TRACKS.some((t) => t.id === rawTrack)
+      ? (rawTrack as SystemDesignTrackId)
+      : "full"
   const location = getSystemDesignLessonLocation(lessonId)
 
   if (!location) {
@@ -69,13 +84,46 @@ export default async function SystemDesignLessonWorkspacePage({ params }: Props)
 
   // Resolve navigation server-side via the registry so its exact in-level ordering + the deliberate
   // level-boundary hand-off are preserved; the client player only renders what we compute here.
-  const nav = buildLessonNav({
+  let nav: LessonNavModel = buildLessonNav({
     level,
     lessonId: lesson.id,
     lessonsInLevel: listSystemDesignLessonsInLevel(level),
     nextInLevel: getNextSystemDesignLessonInLevel(lesson.id),
     firstOfNextLevel: getFirstLessonOfNextSystemDesignLevel(lesson.id),
   })
+
+  // When arriving from a curated lesson track (e.g. `?track=intern` or `?track=crypto`), advance
+  // through the curated sequence instead of dropping back into raw level order.
+  let trackBadge: string | undefined
+  const activeTrack = getSystemDesignTrack(activeTrackId)
+  if (activeTrack.lessonIds) {
+    const pos = activeTrack.lessonIds.indexOf(lesson.id)
+    if (pos !== -1) {
+      trackBadge = `${activeTrack.shortLabel} · ${pos + 1} / ${activeTrack.lessonIds.length}`
+      const upcoming = activeTrack.lessonIds
+        .slice(pos + 1, pos + 4)
+        .map((id) => getSystemDesignLessonLocation(id))
+        .filter((loc): loc is NonNullable<typeof loc> => Boolean(loc))
+      const firstNext = upcoming[0]
+      nav = {
+        ...nav,
+        upNext: upcoming.map((loc) => ({
+          id: loc.lesson.id,
+          title: loc.lesson.title,
+          estimatedMinutes: loc.lesson.estimatedMinutes,
+          levelSlug: loc.level.slug,
+        })),
+        nextStep: firstNext
+          ? {
+              kind: "lesson",
+              id: firstNext.lesson.id,
+              slug: firstNext.level.slug,
+              title: firstNext.lesson.title,
+            }
+          : { kind: "finished" },
+      }
+    }
+  }
 
   const drill = drillForLesson(lesson.id)
 
@@ -88,6 +136,8 @@ export default async function SystemDesignLessonWorkspacePage({ params }: Props)
       level={toLeanLevel(level)}
       nav={nav}
       drill={drill}
+      trackId={activeTrackId}
+      trackBadge={trackBadge}
     />
   )
 }
