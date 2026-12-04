@@ -254,7 +254,7 @@ export function SystemDesignLessonPlayer({
       answer: text,
     })
     if (!saved) {
-      setSaveError("Could not save to the server. Your draft is safe locally — try Save again.")
+      setSaveError("Could not save to the server. Your draft is safe locally. Try Save again.")
       return false
     }
     clearLocalDraft(designExercise.id)
@@ -308,7 +308,7 @@ export function SystemDesignLessonPlayer({
             teach={lesson.teach}
             teachCompleted={sections.teach === "completed"}
             demoLabel="Hands-on code-along (Python)"
-            continueLabel="I've got it — let me design"
+            continueLabel="I've got it, let me design"
             onContinue={() => {
               completeTeach()
               goToSection("apply")

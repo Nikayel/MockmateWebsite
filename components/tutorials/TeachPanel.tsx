@@ -40,7 +40,7 @@ type DemoStatus = "running" | "done" | "error"
 export function TeachPanel({
   teach,
   onContinue,
-  continueLabel = "I've got it — let me try",
+  continueLabel = "I've got it, let me try",
   demoLanguage = "python",
   demoLabel,
   lessonId,
