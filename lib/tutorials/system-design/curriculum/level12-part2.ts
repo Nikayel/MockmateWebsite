@@ -116,6 +116,30 @@ Threshold Signature Schemes (TSS) and Multi-Party Computation (MPC) close that g
 }
 \`\`\`
 
+\`\`\`cswidget
+{
+  "type": "check",
+  "id": "tss-coordinator-policy",
+  "kind": "predict",
+  "prompt": "In a 2-of-3 FROST custody setup, an attacker compromises the orchestration host that collects approvals and routes sign requests to the three signers. How do you stop that host from authorizing a rogue payout?",
+  "options": [
+    {
+      "label": "Raise the threshold from 2-of-3 to 3-of-5",
+      "feedback": "Changing quorum size does not help if honest signers blindly sign whatever digest a compromised orchestrator hands them."
+    },
+    {
+      "label": "Have each signer independently verify payout policy and MFA",
+      "correct": true,
+      "feedback": "Right. When every signer checks destination allowlists, spend limits, and signed MFA proofs itself, a rogue orchestrator cannot trick honest signers into emitting partial signatures."
+    },
+    {
+      "label": "Encrypt every partial signature with TLS before sending it to the aggregator",
+      "feedback": "TLS stops network eavesdroppers, not a compromised orchestrator that already sits at the endpoint assembling signing requests."
+    }
+  ]
+}
+\`\`\`
+
 ## Proactive refresh and custody quorum workflows
 
 Splitting a key does not stop a patient attacker who compromises Signer 1 in January and Signer 2 in June. **Proactive secret sharing** defeats slow mobile adversaries by running a periodic refresh round: signers add zero-sum random polynomials to their shares so every share changes while the underlying joint secret and external public key stay identical. Stolen shares from January cannot combine with stolen shares from June.
@@ -259,6 +283,30 @@ Trusted setups deserve special scrutiny in design reviews. A Groth16 circuit-spe
     "STARKs (FRI-based)"
   ],
   "caption": "Many production rollups combine both: prove thousands of transactions fast in a transparent STARK, then wrap the final proof inside a tiny SNARK for cheap verification."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "id": "zk-recursive-wrap-tradeoff",
+  "kind": "predict",
+  "prompt": "A rollup needs high-throughput transparent batch proving for 10,000 transactions, yet Layer 1 verification caps each submitted proof at 1 KB. Which architecture solves both?",
+  "options": [
+    {
+      "label": "Submit raw STARK proofs uncompressed to L1",
+      "feedback": "Raw FRI-based STARK proofs typically run 40 KB to 200 KB, far exceeding a 1 KB on-chain verification limit."
+    },
+    {
+      "label": "Prove batches in a STARK, then wrap the root in one tiny SNARK",
+      "correct": true,
+      "feedback": "Right. Proving the large batch with a STARK exploits fast transparent proving, and wrapping the STARK verifier inside a final SNARK shrinks the L1 payload to ~200 bytes to 1 KB."
+    },
+    {
+      "label": "Re-run every transaction sequentially on L1 validators after Groth16 checking",
+      "feedback": "Re-executing every transaction on L1 throws away the entire compression benefit of a zkRollup."
+    }
+  ]
 }
 \`\`\`
 
@@ -695,6 +743,30 @@ In August 2024, NIST finalized the first three production post-quantum Federal I
 - **ML-DSA (FIPS 204, derived from CRYSTALS-Dilithium):** Lattice-based digital signature replacing ECDSA/Ed25519/RSA signing for certificates, JWTs, and APIs.
 - **SLH-DSA (FIPS 205, derived from SPHINCS+):** Stateless hash-based signature built purely on hash assumptions. Tiny public keys, slow signing, and large signatures, making it a conservative backup for firmware and root CAs if lattice assumptions ever weaken.
 
+\`\`\`cswidget
+{
+  "type": "check",
+  "id": "pqc-slh-dsa-fit",
+  "kind": "predict",
+  "prompt": "Why did NIST standardize hash-based SLH-DSA (FIPS 205) alongside lattice-based ML-DSA (FIPS 204), even though SLH-DSA has much larger signatures and slower signing?",
+  "options": [
+    {
+      "label": "SLH-DSA runs faster for high-RPS TLS edges",
+      "feedback": "SLH-DSA is far slower to sign and produces ~8 KB signatures, making it a poor fit for high-RPS TLS handshakes."
+    },
+    {
+      "label": "It hedges security purely on hashes if lattice math breaks",
+      "correct": true,
+      "feedback": "Right. Keeping a stateless hash-based signature standard gives offline root CAs and firmware signers a conservative fallback that does not depend on lattice assumptions."
+    },
+    {
+      "label": "ML-DSA cannot authenticate X.509 certificates or JWTs without an RSA wrapper",
+      "feedback": "ML-DSA is a full general-purpose digital signature standard designed to replace RSA and ECDSA directly across certificates and tokens."
+    }
+  ]
+}
+\`\`\`
+
 ## Byte budgets, TLS handshakes, and packet fragmentation
 
 Unlike classical elliptic curves, PQC keys and signatures consume kilobytes instead of dozens of bytes. That directly hits real networks.
@@ -755,6 +827,79 @@ Unlike classical elliptic curves, PQC keys and signatures consume kilobytes inst
 \`\`\`
 
 A hybrid \`X25519 + ML-KEM-768\` TLS 1.3 \`ClientHello\` crosses the classic 1,460-byte TCP MSS boundary, splitting into two packets. Most modern stacks handle multi-packet handshakes cleanly, yet legacy firewalls and DPI appliances sometimes drop fragmented \`ClientHello\` records, causing silent connection stalls known as middlebox blackholing. Testing middlebox tolerance via canary rollouts, monitoring handshake-timeout deltas by network ASN, and enabling TLS certificate compression (RFC 8879) are mandatory engineering steps before flipping defaults globally. Keep in mind that migrating key exchange protects traffic confidentiality first, while certificate-chain signatures can follow once edge proxies and clients handle multi-kilobyte chains cleanly.
+
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "PQC TLS Handshake Byte & Packet Overhead",
+  "predictPrompt": {
+    "question": "Starting from Hybrid X25519+ML-KEM-768 with 2 ML-DSA-65 certificates (~13.5 KB, 92% of TCP IW10), you add a 3rd cross-signed intermediate ML-DSA-65 cert. What happens to the initial handshake flight?",
+    "options": [
+      "It still fits comfortably inside the 10-packet TCP initial window",
+      "It jumps to ~18.7 KB (13 packets, 128% of IW10), forcing an extra round trip",
+      "TLS automatically trims ML-DSA signatures to 1,460 bytes per packet"
+    ]
+  },
+  "workedExample": "At the initial settings (Hybrid X25519+ML-KEM-768, ML-DSA-65, and a 2-certificate chain), the handshake carries 13.46 KB across 10 TCP packets, consuming 92% of a typical 14.6 KB initial congestion window (IW10). Slide the certificate chain from 2 to 3 certs and total bytes jump to 18.72 KB (13 packets, 128% of IW10), stalling the handshake for an extra RTT. Now switch signatures back to ECDSA P-256 while keeping hybrid ML-KEM-768: overhead drops to 3.19 KB (22% of IW10), showing why teams migrate key exchange first.",
+  "inputs": [
+    {
+      "kind": "select",
+      "id": "kem_bytes",
+      "label": "Key exchange (public key + ciphertext)",
+      "options": [
+        { "label": "X25519 only (64 B)", "value": 64 },
+        { "label": "Hybrid X25519+ML-KEM-768 (2336 B)", "value": 2336 },
+        { "label": "ML-KEM-1024 (3136 B)", "value": 3136 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "select",
+      "id": "sig_bytes",
+      "label": "Certificate signature + pubkey per cert",
+      "options": [
+        { "label": "ECDSA P-256 (128 B)", "value": 128 },
+        { "label": "ML-DSA-65 (5261 B)", "value": 5261 },
+        { "label": "SLH-DSA-128s (7888 B)", "value": 7888 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "slider",
+      "id": "chain_certs",
+      "label": "Certificates in TLS chain",
+      "min": 1,
+      "max": 4,
+      "scale": "linear",
+      "step": 1,
+      "initial": 2,
+      "unit": "certs"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "handshake_bytes",
+      "label": "Total handshake crypto + framing",
+      "expr": "kem_bytes + sig_bytes * chain_certs + 600",
+      "format": "bytes"
+    },
+    {
+      "id": "tcp_packets",
+      "label": "TCP segments (1,460 B MSS)",
+      "expr": "ceil(handshake_bytes / 1460)",
+      "format": "number",
+      "unit": "packets"
+    },
+    {
+      "id": "iw10_ratio",
+      "label": "Share of TCP IW10 window (14.6 KB)",
+      "expr": "round(handshake_bytes / 14600 * 100) / 100",
+      "format": "percent"
+    }
+  ],
+  "caption": "Post-quantum handshake latency is driven by wire bytes, not CPU cycles. Compare hybrid KEM plus ECDSA certs against full ML-DSA or SLH-DSA chains across the 14.6 KB TCP IW10 cliff."
+}
+\`\`\`
 
 \`\`\`cswidget
 {
@@ -1110,6 +1255,36 @@ export const level12ModulesPart2: DesignModule[] = [
         skills: ["threshold-signatures", "shamir-secret-sharing", "mpc"],
         teach: {
           markdown: shamirThresholdMpcTeach,
+          demoCode: `import secrets
+
+P = 2**61 - 1
+
+def split_secret(secret: int, n: int = 3) -> list[tuple[int, int]]:
+    a = secrets.randbelow(P)
+    return [(x, (secret + a * x) % P) for x in range(1, n + 1)]
+
+def recover(s1: tuple[int, int], s2: tuple[int, int]) -> int:
+    (x1, y1), (x2, y2) = s1, s2
+    # Lagrange basis at x=0: L1(0) = -x2 / (x1 - x2), L2(0) = x1 / (x1 - x2)
+    dx = (x1 - x2) % P
+    l1 = (-x2 * pow(dx, -1, P)) % P
+    l2 = (x1 * pow(dx, -1, P)) % P
+    return (y1 * l1 + y2 * l2) % P
+
+secret = 987654321012345
+shares = split_secret(secret, n=3)
+for idx, share in enumerate(shares, 1):
+    print(f"Share {idx}: x={share[0]}, y={share[1]}")
+
+for i, j in [(0, 1), (0, 2), (1, 2)]:
+    got = recover(shares[i], shares[j])
+    print(f"Shares {i + 1}+{j + 1} -> {got} (exact match: {got == secret})")
+
+x1, y1 = shares[0]
+fake_secret = 42
+fake_slope = ((y1 - fake_secret) * pow(x1, -1, P)) % P
+valid_for_fake = (fake_secret + fake_slope * x1) % P == y1
+print(f"1 share alone also fits secret={fake_secret}: {valid_for_fake} (0 bits leaked)")`,
           estimatedMinutes: 7,
         },
         apply: {

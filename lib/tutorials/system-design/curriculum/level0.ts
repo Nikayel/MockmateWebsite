@@ -4124,6 +4124,34 @@ are trivial, requests take almost zero internal network hops, and debugging stay
 stream. For a launch prototype or small campus tool, adding distributed infrastructure here wastes
 engineering time and introduces failure modes you do not have traffic to justify.
 
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "stage-one-restraint",
+  "prompt": "In minute 4 of an intern interview, you are designing a club-signup tool for 250 students. What should your initial architecture look like?",
+  "options": [
+    {
+      "label": "Two global regions with read replicas ready",
+      "feedback": "Multi-region replicas protect against regional outages at tens of millions of users, not a 250-student signup form."
+    },
+    {
+      "label": "One web server backed by a single relational database",
+      "correct": true,
+      "feedback": "Right. At a few hundred users, one web server and one database keep deploys fast, latency low, and debugging simple until real traffic earns extra boxes."
+    },
+    {
+      "label": "A load-balanced app fleet with Redis sessions and async jobs",
+      "feedback": "Horizontal fleets, Redis, and queues solve million-user CPU and latency limits. Drawing them for 250 students signals premature over-engineering."
+    },
+    {
+      "label": "Sharded primary databases plus a Kafka pipeline for future growth",
+      "feedback": "Designing for hypothetical future scale before any limit breaks adds operational drag and hides whether you understand real bottlenecks."
+    }
+  ]
+}
+\`\`\`
+
 ## Stage 2: 10K users and the first real split
 
 As daily traffic climbs into the thousands, two bottlenecks show up before anything else. First,
@@ -4208,6 +4236,84 @@ habit proves you design from real constraints instead of reciting buzzwords.
 
 \`\`\`cswidget
 {
+  "type": "calc",
+  "title": "Scaling Stage & QPS Capacity Estimator",
+  "predictPrompt": {
+    "question": "With 100,000 daily active users making 20 requests each per day and a 3x traffic peak, roughly how many app servers (at 500 peak req/s each) do you need?",
+    "options": [
+      "1 server (under 100 peak req/s)",
+      "4 servers (around 2,000 peak req/s)",
+      "14 servers (around 7,000 peak req/s)",
+      "40 servers (around 20,000 peak req/s)"
+    ]
+  },
+  "workedExample": "At the initial values (100,000 daily users, 20 requests per user per day, and a 3x typical peak), average load is only 23 req/s and peak traffic is 69 req/s, which still fits on 1 app server at 500 req/s capacity. Drag daily active users up to 1,000,000 and peak traffic climbs to 693 req/s, crossing the single-server line into a Stage 3 stateless fleet behind a load balancer. Push it to 10,000,000 users and peak reaches 6,945 req/s across 14 app servers, where Stage 4 sharding and multi-AZ earn their keep.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "dau",
+      "label": "Daily active users",
+      "min": 100,
+      "max": 20000000,
+      "scale": "log",
+      "initial": 100000,
+      "unit": "users"
+    },
+    {
+      "kind": "slider",
+      "id": "reqs_per_user",
+      "label": "Requests per user per day",
+      "min": 5,
+      "max": 100,
+      "scale": "linear",
+      "step": 5,
+      "initial": 20,
+      "unit": "req/day"
+    },
+    {
+      "kind": "select",
+      "id": "peak_factor",
+      "label": "Peak traffic multiplier",
+      "options": [
+        { "label": "2x steady", "value": 2 },
+        { "label": "3x typical", "value": 3 },
+        { "label": "5x spiky", "value": 5 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "avg_qps",
+      "label": "Average QPS",
+      "expr": "round(dau * reqs_per_user / 86400)",
+      "format": "compact",
+      "unit": "req/s"
+    },
+    {
+      "id": "peak_qps",
+      "label": "Peak QPS",
+      "expr": "ceil(avg_qps * peak_factor)",
+      "format": "compact",
+      "unit": "req/s",
+      "sparkline": {
+        "over": "dau"
+      }
+    },
+    {
+      "id": "app_nodes",
+      "label": "App servers needed (500 req/s each)",
+      "expr": "max(1, ceil(peak_qps / 500))",
+      "format": "number",
+      "unit": "servers"
+    }
+  ],
+  "caption": "Watch how moving from 100 to 10K, 1M, and 10M users drives you across the four scaling stages: single server, managed DB plus CDN and replica, stateless fleet with Redis and queues, and finally sharding with multi-AZ."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
   "type": "check",
   "kind": "classify",
   "id": "scaling-stage-fit",
@@ -4264,6 +4370,34 @@ twelve minutes on math and run out of clock before their core architecture works
 A tighter clock calls for a cleaner four-phase script. Each phase has a minute checkpoint and a
 visible board artifact, so both you and your interviewer stay synced. Finishing a clean baseline with
 ten minutes left to scale one bottleneck beats an ambitious half-drawn system every time.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "intern-clock-time-recovery",
+  "prompt": "You are 18 minutes into a 30-minute intern round. You still have not traced a working read or write path because you spent 12 minutes estimating disk math and listing edge cases. How do you recover the round?",
+  "options": [
+    {
+      "label": "Finish every capacity calculation before drawing",
+      "feedback": "Sunk-cost math is what already ate the clock. Finishing extra calculations guarantees you hit minute 30 with no working architecture."
+    },
+    {
+      "label": "Park side cases, trace one working flow, then fix one limit",
+      "correct": true,
+      "feedback": "Right. Announce a quick time reset, drop non-core edge cases, trace one clean write and read end to end, and use the final minutes to scale the tightest bottleneck."
+    },
+    {
+      "label": "Skip the baseline diagram and talk only about sharding and Kafka",
+      "feedback": "Talking about distributed tools without a traced baseline leaves the interviewer unsure whether your endpoints, tables, and boxes even connect."
+    },
+    {
+      "label": "Restart requirements from scratch so your early notes stay fully polished",
+      "feedback": "Re-polishing early requirements burns the remaining design window; moving forward to a complete minimal stack recovers far more rubric signal."
+    }
+  ]
+}
+\`\`\`
 
 ## Four phases for a 30-to-35-minute round
 
@@ -4433,6 +4567,34 @@ saved links, and delete a link:
 Naming the exact verbs, paths, and failure codes immediately clarifies what data your server must
 validate and store.
 
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "http-status-idempotency",
+  "prompt": "A mobile client retries a timed-out POST /v1/bookmarks request after a shaky subway handoff, and later another user tries DELETE /v1/bookmarks/42 on someone else's bookmark. Which API design handles both cleanly?",
+  "options": [
+    {
+      "label": "Return 200 OK for every call and hide auth errors",
+      "feedback": "Returning 200 OK for everything masks authorization failures and forces clients to parse custom error strings instead of standard HTTP semantics."
+    },
+    {
+      "label": "Use an Idempotency-Key on POST and return 403 for wrong owner",
+      "correct": true,
+      "feedback": "Right. POST is not naturally idempotent, so a client-generated Idempotency-Key prevents duplicate rows on retry, while 403 Forbidden rejects an authenticated user touching someone else's resource."
+    },
+    {
+      "label": "Retry bare POST without keys and reply 401 when another user deletes",
+      "feedback": "Retrying a bare POST creates duplicate bookmarks, and 401 means unauthenticated rather than authenticated-without-permission (403)."
+    },
+    {
+      "label": "Insert a second row on every retry and answer 500 when ownership checks fail",
+      "feedback": "Duplicate inserts corrupt the user's list, and 500 signals a server crash rather than an expected permission refusal (403)."
+    }
+  ]
+}
+\`\`\`
+
 ## Map endpoints to tables, keys, and database families
 
 Every core noun in your endpoints becomes a table or collection. Default to a **relational database
@@ -4601,6 +4763,34 @@ export const systemDesignLevel0: DesignLevel = {
           skills: ["scaling", "architecture", "intern-prep"],
           teach: {
             markdown: singleServerToMillionsTeach,
+            demoCode: `import math
+
+def plan_architecture(name, dau, reqs_per_day=20, read_ratio=0.9, peak_factor=3):
+    avg_qps = dau * reqs_per_day / 86400
+    peak_qps = max(1, math.ceil(avg_qps * peak_factor))
+    read_qps = round(peak_qps * read_ratio)
+    write_qps = peak_qps - read_qps
+    app_nodes = max(1, math.ceil(peak_qps / 500))
+    if dau < 5_000 and peak_qps < 20:
+        stage = "Stage 1: 1 app server + 1 relational DB"
+    elif app_nodes == 1 and read_qps < 500 and write_qps < 200:
+        stage = "Stage 2: Managed DB + CDN + 1 read replica"
+    elif write_qps < 2_000 and dau < 5_000_000:
+        stage = f"Stage 3: LB + {app_nodes} stateless nodes + Redis + async queue"
+    else:
+        stage = f"Stage 4: {app_nodes} nodes + sharded DB + multi-AZ"
+    read_tier = "Redis + replica" if read_qps >= 500 else ("1 read replica" if dau >= 5_000 else "primary DB")
+    print(f"{name:15} | peak={peak_qps:>6} req/s (R:{read_qps}/W:{write_qps}) | {read_tier}")
+    print(f"  -> {stage}")
+
+# Edit DAU or read_ratio below and click Run it to see when each stage flips.
+for app in [
+    ("Campus club", 250, 15, 0.85),
+    ("Event tickets", 15_000, 25, 0.90),
+    ("Course reviews", 1_200_000, 20, 0.95),
+    ("Global social", 15_000_000, 40, 0.80),
+]:
+    plan_architecture(*app)`,
             estimatedMinutes: 6,
           },
           apply: {
@@ -4747,6 +4937,36 @@ export const systemDesignLevel0: DesignLevel = {
           skills: ["api-design", "data-modeling", "indexing", "intern-prep"],
           teach: {
             markdown: apiToSchemaBridgeTeach,
+            demoCode: `from bisect import bisect_left
+
+# Pyodide-safe model of SQL EXPLAIN QUERY PLAN for:
+# SELECT id, title FROM posts WHERE author_id = ? ORDER BY created_at DESC LIMIT 10
+NUM_ROWS, NUM_AUTHORS, TARGET_AUTHOR, LIMIT = 500, 25, 7, 10
+posts = [(i, i % NUM_AUTHORS, 1_700_000_000 + i * 60, f"Post #{i}") for i in range(1, NUM_ROWS + 1)]
+
+def run_no_index():
+    top = sorted((r for r in posts if r[1] == TARGET_AUTHOR), key=lambda r: r[2], reverse=True)[:LIMIT]
+    return "SCAN posts (USE TEMP B-TREE FOR ORDER BY)", len(posts), top
+
+def run_created_only():
+    top, scanned = [], 0
+    for r in sorted(posts, key=lambda r: -r[2]):
+        scanned += 1
+        if r[1] == TARGET_AUTHOR:
+            top.append(r)
+            if len(top) == LIMIT:
+                break
+    return "SCAN posts USING INDEX idx_posts_created", scanned, top
+
+def run_composite():
+    # Models: CREATE INDEX idx_posts_author_created ON posts(author_id, created_at DESC)
+    idx = sorted((r[1], -r[2], r) for r in posts)
+    pos = bisect_left([(e[0], e[1]) for e in idx], (TARGET_AUTHOR, float("-inf")))
+    top = [e[2] for e in idx[pos : pos + LIMIT] if e[0] == TARGET_AUTHOR]
+    return "SEARCH posts USING INDEX idx_posts_author_created", len(top), top
+
+for label, (plan, scanned, top) in [("BEFORE", run_no_index()), ("WRONG ", run_created_only()), ("AFTER ", run_composite())]:
+    print(f"{label} | {plan} | inspected={scanned:>3}/{NUM_ROWS} | newest={top[0][0] if top else None}")`,
             estimatedMinutes: 6,
           },
           apply: {

@@ -62,6 +62,30 @@ Three AEAD constructions dominate engineering practice: **AES-256-GCM** (hardwar
 }
 \`\`\`
 
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "aead-mode-selection",
+  "prompt": "A mobile SDK encrypts offline user drafts on budget Android phones that lack AES hardware acceleration, and an auditor rejects raw AES-CTR. Which cipher best fits these constraints?",
+  "options": [
+    {
+      "label": "AES-256-CBC with random IVs per draft",
+      "feedback": "Unauthenticated AES-CBC provides no integrity tag, leaving ciphertexts exposed to silent bit-flipping and padding oracle attacks."
+    },
+    {
+      "label": "ChaCha20-Poly1305 for fast, constant-time software AEAD",
+      "correct": true,
+      "feedback": "Right. ChaCha20-Poly1305 delivers full AEAD integrity and runs fast in constant-time software on mobile CPUs without AES-NI or ARMv8 AES instructions."
+    },
+    {
+      "label": "Raw AES-256-CTR paired with an unkeyed SHA-256 checksum over plaintext",
+      "feedback": "An unkeyed SHA-256 hash does not authenticate ciphertexts because any attacker who alters the ciphertext can also recompute a matching public hash."
+    }
+  ]
+}
+\`\`\`
+
 ## Why nonce reuse destroys AES-GCM
 
 A **nonce** (number used once) is public, not secret, yet reusing a \`(key, nonce)\` pair in AES-GCM or ChaCha20-Poly1305 is fatal. Both ciphers generate a pseudorandom keystream from \`(key, nonce)\` and XOR it with the plaintext. If two messages share a keystream, XORing their ciphertexts cancels the keystream completely and exposes \`P1 XOR P2\`. Worse, in AES-GCM, nonce reuse reveals the secret GHASH authentication key \`H\` via polynomial root finding, letting an attacker forge valid authentication tags for arbitrary messages forever under that key.
@@ -89,6 +113,70 @@ Even with a CSPRNG, random 96-bit nonces collide far sooner than intuition sugge
       "feedback": "Key size does not protect against nonce collisions. Repeating a 96-bit nonce once under even a 256-bit key breaks confidentiality and tag integrity."
     }
   ]
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "AES-GCM Random Nonce Rotation Calculator",
+  "predictPrompt": {
+    "question": "Your API fleet encrypts 10,000 records per second under one shared AES-256-GCM key with random 96-bit nonces and a conservative 25% safety margin (1.07 billion messages). How often must you rotate that key?",
+    "options": [
+      "Once a year: 96-bit nonces take decades to collide",
+      "Roughly once a month, around every 30 days",
+      "Every single day, because 10,000 enc/s burns 864M nonces per day"
+    ]
+  },
+  "workedExample": "At the starting rate of 10,000 encryptions per second, the fleet runs 864M encryptions every day. Keeping a conservative 25% margin below NIST's 2^32 (4.29B) random-nonce cap leaves a budget of 1.07B messages, forcing key rotation every 1 day. Even relaxing to 100% of the NIST cap buys only 4 days. Slide the rate up to 50,000 enc/s and a single shared key exhausts its safe budget within hours, which is why high-throughput fleets use per-record DEKs, 192-bit XChaCha20 nonces, or AES-GCM-SIV.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "encryptions_per_sec",
+      "label": "Fleet encryption rate",
+      "min": 100,
+      "max": 500000,
+      "scale": "log",
+      "initial": 10000,
+      "unit": "enc/s"
+    },
+    {
+      "kind": "select",
+      "id": "safety_margin",
+      "label": "Rotation budget (% of 2^32 NIST cap)",
+      "options": [
+        { "label": "NIST limit (100%)", "value": 1 },
+        { "label": "Conservative (25%)", "value": 0.25 },
+        { "label": "Strict (10%)", "value": 0.1 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "daily_encryptions",
+      "label": "Daily encryptions",
+      "expr": "encryptions_per_sec * 86400",
+      "format": "compact",
+      "unit": "/day"
+    },
+    {
+      "id": "max_messages",
+      "label": "Safe message budget per key",
+      "expr": "round(4294967296 * safety_margin)",
+      "format": "compact",
+      "unit": "msgs"
+    },
+    {
+      "id": "days_to_rotate",
+      "label": "Max key rotation interval",
+      "expr": "max(1, floor(max_messages / daily_encryptions))",
+      "format": "number",
+      "unit": "days",
+      "sparkline": { "over": "encryptions_per_sec" }
+    }
+  ],
+  "caption": "Random 96-bit AES-GCM nonces shrink rotation windows from years to days under modest server QPS. Raise throughput or tighten the safety margin to see when a shared DEK stops scaling."
 }
 \`\`\`
 
@@ -470,6 +558,30 @@ Both **HKDF** and **Argon2id** are called Key Derivation Functions, yet swapping
     "HKDF-Expand ('mac')"
   ],
   "caption": "Never reuse one raw master secret across two algorithms. HKDF-Expand with distinct info labels guarantees cryptographically independent subkeys."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "hash-hkdf-password-trap",
+  "prompt": "A backend team hashes user login passwords with HKDF-SHA256 using a fresh 128-bit random salt per user. If the user database leaks, what breaks first?",
+  "options": [
+    {
+      "label": "Per-user salts fail to stop rainbow tables",
+      "feedback": "Unique 128-bit salts already defeat precomputed rainbow tables. The real weakness is how fast an attacker can brute-force each salted digest."
+    },
+    {
+      "label": "GPUs test billions of candidate passwords per second offline",
+      "correct": true,
+      "feedback": "Right. HKDF is built to run at wire speed on high-entropy secrets, not to throttle offline guessing. Human passwords need a deliberately slow, memory-hard KDF like Argon2id."
+    },
+    {
+      "label": "HKDF-Expand exposes the salt in plaintext and triggers length extension",
+      "feedback": "HKDF uses HMAC internally, so it is immune to length extension, and salts are always stored in plaintext by design."
+    }
+  ]
 }
 \`\`\`
 
@@ -1419,6 +1531,30 @@ A **binary Merkle tree** arranges N records as leaves and hashes pairs bottom-up
 }
 \`\`\`
 
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "merkle-proof-scaling",
+  "prompt": "An audit log grows 1,000x from 1 million entries to 1 billion entries. How does the size of a single SHA-256 Merkle inclusion proof change?",
+  "options": [
+    {
+      "label": "It grows 1,000x larger, matching log size",
+      "feedback": "Linear growth is the failure mode of a hash chain, not a binary Merkle tree. Proof size grows logarithmically with entry count."
+    },
+    {
+      "label": "It adds roughly 10 sibling hashes, about 320 bytes",
+      "correct": true,
+      "feedback": "Right. Multiplying leaves by 1,000 (~2^10) adds only 10 levels to a binary tree, growing the proof from 20 hashes (640 B) to 30 hashes (960 B)."
+    },
+    {
+      "label": "It doubles in size because a binary tree requires two roots per level",
+      "feedback": "A binary Merkle tree commits the whole dataset to one 32-byte root, and each extra power of two adds just one sibling hash."
+    }
+  ]
+}
+\`\`\`
+
 ## Second-preimage attacks and 0x00 vs 0x01 domain separation
 
 Naive Merkle implementations hash leaves and internal nodes with the exact same function: \`H(leaf)\` and \`H(left || right)\`. That invites a classic **second-preimage attack**. If an attacker takes the 64-byte concatenation \`left || right\` of any existing internal node and presents those 64 bytes as a fake leaf record, its hash equals the internal node's hash, and the truncated sibling path still climbs to the identical signed Merkle root!
@@ -2024,6 +2160,36 @@ export const level12ModulesPart1: DesignModule[] = [
         skills: ["cryptography", "hmac", "kdf"],
         teach: {
           markdown: hashesHmacKdfTeach,
+          demoCode: `import hashlib
+import hmac
+
+def hkdf_extract(salt: bytes, ikm: bytes) -> bytes:
+    return hmac.new(salt or b"\\x00" * 32, ikm, hashlib.sha256).digest()
+
+def hkdf_expand(prk: bytes, info: bytes, length: int = 32) -> bytes:
+    okm, prev, counter = b"", b"", 1
+    while len(okm) < length:
+        prev = hmac.new(prk, prev + info + bytes([counter]), hashlib.sha256).digest()
+        okm += prev
+        counter += 1
+    return okm[:length]
+
+ikm = hashlib.sha256(b"x25519-shared-secret").digest()
+prk = hkdf_extract(b"prod-salt-2026", ikm)
+enc_key = hkdf_expand(prk, b"billing-enc-v1")
+mac_key = hkdf_expand(prk, b"session-mac-v1")
+print("billing-enc-v1 :", enc_key.hex()[:32] + "...")
+print("session-mac-v1 :", mac_key.hex()[:32] + "...")
+print("keys distinct  :", enc_key != mac_key)
+
+payload = b"invoice=4821&amount=9900"
+sig = hmac.new(mac_key, payload, hashlib.sha256).digest()
+good = hmac.new(mac_key, payload, hashlib.sha256).digest()
+bad = hmac.new(mac_key, payload + b"&role=admin", hashlib.sha256).digest()
+print("valid verify   :", hmac.compare_digest(sig, good))
+print("tampered verify:", hmac.compare_digest(sig, bad))
+stretched = hashlib.pbkdf2_hmac("sha256", b"user-passphrase", b"u42-salt", 100_000, dklen=32)
+print("PBKDF2 (100k)  :", stretched.hex()[:32] + "...")`,
           estimatedMinutes: 7,
         },
         apply: {
@@ -2485,6 +2651,36 @@ export const level12ModulesPart1: DesignModule[] = [
         skills: ["merkle-trees", "verifiable-data", "cryptography"],
         teach: {
           markdown: merkleTreesProofsTeach,
+          demoCode: `import hashlib
+import math
+
+def h_leaf(data: bytes) -> bytes:
+    return hashlib.sha256(b"\\x00" + data).digest()
+
+def h_node(left: bytes, right: bytes) -> bytes:
+    return hashlib.sha256(b"\\x01" + left + right).digest()
+
+records = [f"tx-{i}:amount={100 + i * 25}".encode() for i in range(8)]
+levels = [[h_leaf(r) for r in records]]
+while len(levels[-1]) > 1:
+    cur = levels[-1]
+    levels.append([h_node(cur[i], cur[i + 1]) for i in range(0, len(cur), 2)])
+
+def make_proof(idx: int) -> list[tuple[bytes, bool]]:
+    return [(layer[(idx >> d) ^ 1], ((idx >> d) & 1) == 0) for d, layer in enumerate(levels[:-1])]
+
+def verify(record: bytes, proof: list[tuple[bytes, bool]], root: bytes) -> bool:
+    cur = h_leaf(record)
+    for sib, on_right in proof:
+        cur = h_node(cur, sib) if on_right else h_node(sib, cur)
+    return cur == root
+
+root, proof = levels[-1][0], make_proof(5)
+print(f"Root: {root.hex()[:20]}... | proof: {len(proof)} siblings ({len(proof) * 32} B)")
+print(f"Valid tx-5: {verify(records[5], proof, root)} | Tampered: {verify(b'tx-5:fake', proof, root)}")
+for n in (8, 1_000_000, 1_000_000_000):
+    k = math.ceil(math.log2(n))
+    print(f"N={n:>13,d} -> {k:>2} siblings ({k * 32:>3} bytes)")`,
           estimatedMinutes: 7,
         },
         apply: {

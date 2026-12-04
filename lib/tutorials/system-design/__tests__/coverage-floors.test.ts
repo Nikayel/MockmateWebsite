@@ -57,7 +57,7 @@ const PINS = {
  *
  * Unlike the pins above, this one moves UP as batches land.
  */
-const MINIMUM_TOTAL_CHECKS = 640
+const MINIMUM_TOTAL_CHECKS = 652
 
 describe("system design coverage ratchet", () => {
   const coverage = buildSystemDesignCoverage()

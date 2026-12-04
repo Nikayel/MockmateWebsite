@@ -7208,6 +7208,82 @@ Pastebin looks like a URL shortener at first glance: a user submits text, gets b
 
 Start with quick sizing. At 1M new pastes per day, writes average about 12 req/sec. At a 10:1 read-to-write ratio, reads sit around 120 req/sec on average, with sharp spikes whenever a link hits a forum front page. If an average paste is 10 KB, raw content grows by 10 GB/day, or roughly 3.6 TB/year before expiration. Throughput is modest, so the real interview signal is separating blobs from metadata and handling expiry and abuse cleanly.
 
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Pastebin Storage & Write Throughput Estimator",
+  "predictPrompt": {
+    "question": "At 1M new pastes per day averaging 10 KB each, average write throughput is only 12 writes/sec. Roughly how much raw blob storage accumulates over 5 years without expiration?",
+    "options": [
+      "About 180 GB",
+      "About 1.8 TB",
+      "About 18.7 TB",
+      "About 187 TB"
+    ]
+  },
+  "workedExample": "At the initial settings (1M pastes/day, 10 KB average paste size, 5-year retention), average write throughput is round(1,000,000 / 86,400) = 12 wps, trivially light for one metadata database. Yet daily raw content is 10.24 GB, and over 5 years without expiration that compounds to 18.69 TB of blobs. Slide average paste size up to 100 KB or push daily volume to 10M pastes/day: write QPS stays manageable while retained storage surges past 180 TB, showing why megabyte payloads belong in object storage with TTL lifecycle rules rather than relational table pages.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "pastes_per_day",
+      "label": "New pastes per day",
+      "min": 10000,
+      "max": 50000000,
+      "scale": "log",
+      "initial": 1000000,
+      "unit": "pastes/day"
+    },
+    {
+      "kind": "slider",
+      "id": "avg_kb",
+      "label": "Average paste size",
+      "min": 2,
+      "max": 100,
+      "scale": "linear",
+      "step": 2,
+      "initial": 10,
+      "unit": "KB"
+    },
+    {
+      "kind": "slider",
+      "id": "retention_years",
+      "label": "Retention window",
+      "min": 1,
+      "max": 10,
+      "scale": "linear",
+      "step": 1,
+      "initial": 5,
+      "unit": "years"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "writes_per_sec",
+      "label": "Average write throughput",
+      "expr": "round(pastes_per_day / 86400)",
+      "format": "number",
+      "unit": "wps"
+    },
+    {
+      "id": "daily_bytes",
+      "label": "Daily raw paste storage",
+      "expr": "pastes_per_day * avg_kb * 1024",
+      "format": "bytes"
+    },
+    {
+      "id": "total_storage",
+      "label": "Total retained blob storage",
+      "expr": "daily_bytes * 365 * retention_years",
+      "format": "bytes",
+      "sparkline": {
+        "over": "pastes_per_day"
+      }
+    }
+  ],
+  "caption": "Write QPS stays modest even at millions of daily pastes, while retained blob storage compounds linearly with paste size and retention years, forcing the metadata-versus-object-storage split."
+}
+\`\`\`
+
 ## Split metadata from blob storage
 
 Storing multi-megabyte bodies directly inside relational table pages evicts hot index entries from memory, stretches autovacuum pauses, and saturates database storage bandwidth. Keep the database small and predictable by storing only lightweight metadata rows: \`paste_key\`, \`object_key\`, \`size_bytes\`, \`created_at\`, \`expires_at\`, \`visibility\`, and \`owner_id\`.
@@ -7307,6 +7383,47 @@ Enforce expiration in two layers. First, perform **lazy expiration** on every re
 
 Anonymous write endpoints attract spam bots, malware payloads, and credential dumps within hours of launch. Enforce a strict payload size cap (such as 10 MB) at the API gateway before buffering the whole body, apply per-IP and per-account token-bucket rate limits, and require sign-in or challenge gates during bursty anonymous writes. Serve raw paste downloads with \`Content-Type: text/plain; charset=utf-8\` and \`X-Content-Type-Options: nosniff\` so stored HTML or JavaScript snippets cannot trigger stored XSS in a reader's browser. Because pastes are immutable once created (or versioned on edit), viral reads are cheap: set immutable cache headers on public blobs, keep hot small pastes in Redis, and let the CDN absorb read spikes without scaling the metadata database.
 
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "pastebin-safeguard-layers",
+  "prompt": "Sort each Pastebin control by whether it mainly solves storage and read scaling or security, privacy, and expiry.",
+  "buckets": [
+    "Storage and read performance",
+    "Security, privacy, and expiry"
+  ],
+  "items": [
+    {
+      "label": "Storing multi-megabyte bodies in S3 instead of Postgres",
+      "bucket": "Storage and read performance",
+      "feedback": "Keeps relational buffer pools and backups lean while shifting blobs to cheap object storage."
+    },
+    {
+      "label": "Serving raw downloads with text/plain and nosniff headers",
+      "bucket": "Security, privacy, and expiry",
+      "feedback": "Stops browsers from sniffing HTML or scripts inside user pastes and triggering stored XSS."
+    },
+    {
+      "label": "Fronting public object blobs with Redis and a CDN",
+      "bucket": "Storage and read performance",
+      "feedback": "Absorbs viral read spikes for immutable pastes without scaling the metadata database."
+    },
+    {
+      "label": "Checking expires_at < now() lazily on every read",
+      "bucket": "Security, privacy, and expiry",
+      "feedback": "Guarantees expired pastes return 410 Gone immediately rather than waiting on a nightly reaper."
+    },
+    {
+      "label": "Gateway 10 MB upload cap and per-IP write rate limits",
+      "bucket": "Security, privacy, and expiry",
+      "feedback": "Blocks anonymous spam bursts and oversized uploads before they exhaust server memory or storage."
+    }
+  ],
+  "reveal": "A production Pastebin splits its architecture cleanly: lightweight metadata in SQL plus blobs in S3, Redis, and a CDN carry read and storage scale, while non-sequential base62 keys, lazy TTL checks, gateway rate limits, and nosniff text/plain headers close abuse and XSS gaps."
+}
+\`\`\`
+
 **Sources:** [Amazon S3 object lifecycle](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html) · [Cloudflare CDN caching](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) · [OWASP API rate limiting](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/)
 `.trim()
 
@@ -7372,6 +7489,34 @@ Once the unique ballot is accepted, never increment a single shared SQL row sync
 With **sharded counters**, split each option into \`K\` keys in Redis (\`poll:42:optB:0\` through \`K-1\`). Each accepted vote runs atomic \`INCR\` on a random shard, multiplying write parallelism by \`K\`. A background aggregator sums the \`K\` shards every second into a single cached snapshot. With **buffered stream aggregation**, append each newly accepted vote event to Kafka (or Redis Streams); consumers fold increments in memory for 1-2 seconds and issue one batched \`UPDATE poll_options SET votes = votes + delta\` per option, turning 100K individual writes into a single row update per second.
 
 ## Pushing live tallies without polling floods
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "polling-broadcast-amplification",
+  "prompt": "During a livestream with 500,000 viewers, 50,000 votes arrive in one second. A candidate proposes pushing a live frame to every viewer on each individual vote. What happens?",
+  "options": [
+    {
+      "label": "HTTP/2 drops connections once a poll runs past one minute",
+      "feedback": "Long-lived SSE and WebSocket streams stay open for hours over HTTP/2 with keepalives. The failure here is outbound message fan-out, not connection age."
+    },
+    {
+      "label": "Outbound fan-out explodes to billions of frames per second and floods viewers",
+      "correct": true,
+      "feedback": "Right. Pushing 50,000 events to 500,000 viewers generates 25 billion messages per second, saturating egress bandwidth and freezing client UIs. Debounce and broadcast one combined tally snapshot per second instead."
+    },
+    {
+      "label": "The relational votes table deadlocks because push gateways take shared read locks on every viewer socket",
+      "feedback": "Push gateways fan out messages from Redis Pub/Sub and never lock rows in the votes table. The bottleneck is the quadratic fan-out of 50,000 votes multiplied by 500,000 viewers."
+    },
+    {
+      "label": "Viewers see exact tallies immediately with negligible server egress",
+      "feedback": "Multiplying 50,000 votes/sec by 500,000 viewers produces 25 billion frames/sec, which overwhelms egress NICs and browser rendering loops within milliseconds."
+    }
+  ]
+}
+\`\`\`
 
 When 500,000 viewers watch results update live, naive client polling every second creates 500K read QPS on top of the write spike. Because tally updates flow strictly one-way from server to viewer, **Server-Sent Events (SSE)** over HTTP/2 is lighter and simpler through proxies than full-duplex WebSockets.
 
@@ -7531,6 +7676,34 @@ For general restaurant tables or unassigned rooms, \`SELECT ... FOR UPDATE SKIP 
 \`\`\`
 
 ## Payment races and idempotent confirmation
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "booking-late-payment-race",
+  "prompt": "Buyer A submits card details at minute 9:59, the payment gateway captures funds at 10:02, and Buyer B has already claimed the expired seat. How must the confirm step respond?",
+  "options": [
+    {
+      "label": "Grant the seat to Buyer A and silently cancel Buyer B",
+      "feedback": "Buyer B holds a valid reservation after Buyer A's timer lapsed. Evicting a valid holder breaks the hold contract and still risks double-booking if Buyer B already confirmed."
+    },
+    {
+      "label": "Fail the conditional confirm check, void or refund Buyer A, and keep Buyer B",
+      "correct": true,
+      "feedback": "Right. Checking hold_token and active TTL inside the conditional UPDATE returns zero rows, so you immediately void or refund the late charge instead of double-selling the seat."
+    },
+    {
+      "label": "Keep both confirmed rows and let venue staff resolve the conflict",
+      "feedback": "Allowing two confirmed owners violates the strict no-double-booking invariant and forces manual customer support damage control."
+    },
+    {
+      "label": "Extend Buyer A's expired timer retroactively inside the payment webhook before updating the seat rows",
+      "feedback": "Once Buyer B has claimed the seat with a fresh hold_token, extending Buyer A's expired timer would overwrite Buyer B's active hold and double-sell the inventory."
+    }
+  ]
+}
+\`\`\`
 
 The classic edge case strikes at minute 9:59: Buyer A submits payment right before expiry, the payment provider captures the card at 10:02, and Buyer B has already claimed the expired seat. Prevent split-brain between money and seats with two safeguards. First, attach the \`reservation_id\` as an **idempotency key** to the payment API so retries never double-charge. Second, issue the confirmation update conditionally on \`WHERE id = ? AND hold_token = ? AND status = 'HELD' AND hold_expires_at > now()\`; if zero rows update after payment authorization (or if you authorize-then-capture only after confirming), immediately void or refund the charge and notify Buyer A cleanly.
 
@@ -8532,6 +8705,34 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
           skills: ["pastebin", "object-storage", "caching"],
           teach: {
             markdown: pastebinTeach,
+            demoCode: `ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+def encode_base62(num: int, width: int = 7) -> str:
+    chars = []
+    while num > 0:
+        num, rem = divmod(num, 62)
+        chars.append(ALPHABET[rem])
+    return "".join(reversed(chars)).rjust(width, "0")
+
+def safe_download_headers() -> dict[str, str]:
+    return {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+    }
+
+pastes_per_day, avg_kb, years = 1_000_000, 10, 5
+keyspace = 62 ** 7
+total_pastes = pastes_per_day * 365 * years
+storage_tb = (total_pastes * avg_kb * 1024) / 1e12
+
+keys = [encode_base62(100_000_000 + i * 7919) for i in range(5)]
+assert len(keys) == len(set(keys)), "key collision detected"
+headers = safe_download_headers()
+assert headers["Content-Type"] == "text/plain; charset=utf-8"
+assert headers["X-Content-Type-Options"] == "nosniff"
+print(f"Sample keys (0 collisions): {keys[:3]}")
+print(f"62^7 keyspace: {keyspace:,} ({total_pastes / keyspace:.4%} used over {years}y)")
+print(f"5-year blob storage: {storage_tb:.2f} TB | Headers: {headers['Content-Type']} + nosniff")`,
             estimatedMinutes: 7,
           },
           apply: {
@@ -8604,6 +8805,34 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
           skills: ["polling", "counters", "sse"],
           teach: {
             markdown: pollingVotingAppTeach,
+            demoCode: `from collections import Counter
+
+POLL_ID = "poll-42"
+OPTIONS = ("A", "B", "C")
+seen_ballots: set[tuple[str, str]] = set()
+delta_buffer: Counter[str] = Counter()
+sql_tallies: Counter[str] = Counter()
+
+# Simulate 1,000 incoming vote requests (300 are duplicate retries)
+incoming = [(POLL_ID, f"user-{i % 700}", OPTIONS[i % 3]) for i in range(1000)]
+duplicates = 0
+
+for poll_id, user_id, option in incoming:
+    key = (poll_id, user_id)
+    if key in seen_ballots:
+        duplicates += 1
+        continue
+    seen_ballots.add(key)
+    delta_buffer[option] += 1
+
+# Flush 1 batched counter update per option instead of 1,000 SQL row locks
+sql_updates = 0
+for option, delta in sorted(delta_buffer.items()):
+    sql_tallies[option] += delta
+    sql_updates += 1
+
+print(f"Incoming: {len(incoming)} | Unique: {len(seen_ballots)} | Duplicates dropped: {duplicates}")
+print(f"SQL row updates: {sql_updates} (vs {len(incoming)} naive locks) | Tallies: {dict(sql_tallies)}")`,
             estimatedMinutes: 7,
           },
           apply: {
@@ -8675,6 +8904,35 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
           skills: ["booking", "concurrency", "locking"],
           teach: {
             markdown: bookingReservationsTeach,
+            demoCode: `HOLD_TTL_SEC = 600  # 10-minute checkout hold
+
+class SeatInventory:
+    def __init__(self, seat_id: str) -> None:
+        self.seat_id = seat_id
+        self.state = "AVAILABLE"
+        self.holder: str | None = None
+        self.expires_at = 0
+
+    def try_hold(self, buyer: str, now: int) -> bool:
+        if self.state == "HELD" and now >= self.expires_at:
+            self.state, self.holder = "AVAILABLE", None
+        if self.state != "AVAILABLE":
+            return False
+        self.state, self.holder, self.expires_at = "HELD", buyer, now + HOLD_TTL_SEC
+        return True
+
+    def confirm(self, buyer: str, now: int) -> bool:
+        if self.state == "HELD" and self.holder == buyer and now < self.expires_at:
+            self.state = "BOOKED"
+            return True
+        return False
+
+seat = SeatInventory("A12")
+print("t=0s   Buyer 1 hold:", seat.try_hold("buyer-1", now=0), seat.state)
+print("t=0s   Buyer 2 hold:", seat.try_hold("buyer-2", now=0), "(blocked by active hold)")
+print("t=601s Buyer 1 confirm:", seat.confirm("buyer-1", now=601), "(hold expired)")
+print("t=601s Buyer 2 hold:", seat.try_hold("buyer-2", now=601), seat.state, f"holder={seat.holder}")
+print("t=620s Buyer 2 confirm:", seat.confirm("buyer-2", now=620), seat.state)`,
             estimatedMinutes: 7,
           },
           apply: {
@@ -10076,6 +10334,28 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
           skills: ["e2ee", "signal-protocol", "cryptography"],
           teach: {
             markdown: e2eeMessengerTeach,
+            demoCode: `import hashlib
+import hmac
+
+def step_chain(chain_key: bytes) -> tuple[bytes, bytes]:
+    message_key = hmac.new(chain_key, b"msg", hashlib.sha256).digest()
+    next_chain_key = hmac.new(chain_key, b"chain", hashlib.sha256).digest()
+    return next_chain_key, message_key
+
+chain_key = hashlib.sha256(b"initial-x3dh-session-secret").digest()
+message_keys: list[bytes] = []
+
+for msg_num in range(1, 4):
+    chain_key, msg_key = step_chain(chain_key)
+    message_keys.append(msg_key)
+    print(f"Msg {msg_num}: MK={msg_key.hex()[:16]}... | next CK={chain_key.hex()[:16]}...")
+
+assert len(set(message_keys)) == 3, "every message must get a unique key"
+chain_key_3 = chain_key
+_, mk4 = step_chain(chain_key_3)
+print(f"Compromised chain_key_3: {chain_key_3.hex()[:16]}...")
+print(f"Attacker can step forward to MK_4 ({mk4.hex()[:16]}...) until a DH ratchet heals.")
+print(f"Forward secrecy: SHA-256 is one-way, so chain_key_3 cannot invert back to message_key_1 ({message_keys[0].hex()[:16]}...).")`,
             estimatedMinutes: 8,
           },
           apply: {
@@ -10218,6 +10498,37 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
           skills: ["merkle-tree", "transparency-log", "audit-log"],
           teach: {
             markdown: verifiableAuditLogTeach,
+            demoCode: `import hashlib
+
+def leaf_hash(data: bytes) -> bytes:
+    return hashlib.sha256(b"\\x00" + data).digest()
+
+def node_hash(left: bytes, right: bytes) -> bytes:
+    return hashlib.sha256(b"\\x01" + left + right).digest()
+
+def verify_inclusion(entry: bytes, proof: list[tuple[str, bytes]], root: bytes) -> bool:
+    cur = leaf_hash(entry)
+    for side, sibling in proof:
+        cur = node_hash(sibling, cur) if side == "L" else node_hash(cur, sibling)
+    return cur == root
+
+entries = [b"cert:api.example.com", b"cert:auth.example.com", b"cert:pay.example.com", b"cert:cdn.example.com"]
+leaves = [leaf_hash(e) for e in entries]
+left_branch = node_hash(leaves[0], leaves[1])
+right_branch = node_hash(leaves[2], leaves[3])
+signed_root = node_hash(left_branch, right_branch)
+
+# O(log N) inclusion proof for Entry 2: only 2 sibling hashes needed
+proof_entry_2 = [("R", leaves[3]), ("L", left_branch)]
+valid_ok = verify_inclusion(entries[2], proof_entry_2, signed_root)
+
+# Mutate 1 byte of Entry 2 ("pay" -> "paz") and re-verify against the signed root
+tampered = entries[2].replace(b"pay", b"paz")
+tampered_ok = verify_inclusion(tampered, proof_entry_2, signed_root)
+assert valid_ok and not tampered_ok
+print(f"Signed Merkle root: {signed_root.hex()[:24]}...")
+print(f"Entry 2 proof ({len(proof_entry_2)} sibling hashes) verified: {valid_ok}")
+print(f"Entry 2 after 1-byte tamper verified: {tampered_ok}")`,
             estimatedMinutes: 8,
           },
           apply: {
