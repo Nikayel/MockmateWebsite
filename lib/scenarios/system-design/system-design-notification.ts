@@ -6,6 +6,7 @@ export const notificationScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "medium",
   companies: ["Amazon", "Meta", "Google", "Apple", "Netflix"],
+  roles: ["intern", "new-grad", "junior", "swe"],
   description:
     "Design a scalable notification system supporting push, email, SMS, and in-app notifications",
   tags: ["system-design", "notifications", "messaging", "distributed-systems"],

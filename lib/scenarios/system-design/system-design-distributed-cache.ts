@@ -6,6 +6,7 @@ export const distributedCacheScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "medium",
   companies: ["Google", "Amazon", "Meta", "Netflix", "Microsoft"],
+  roles: ["junior", "swe", "senior"],
   description: "Design a distributed caching system like Redis or Memcached",
   tags: ["system-design", "distributed-systems", "caching", "performance"],
   estimatedTime: 45,

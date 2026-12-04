@@ -6,6 +6,7 @@ export const systemDesignNewsfeedScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "hard",
   companies: ["Meta", "Google", "Amazon", "Netflix"],
+  roles: ["junior", "swe", "senior"],
   description: "Design a scalable news feed system like Facebook or Instagram",
   tags: ["system-design", "scalability", "distributed-systems", "feed-ranking"],
   estimatedTime: 45,

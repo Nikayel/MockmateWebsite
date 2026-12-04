@@ -6,6 +6,7 @@ export const videoStreamingScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "hard",
   companies: ["Netflix", "Google", "Amazon", "Meta", "Apple"],
+  roles: ["swe", "senior"],
   description: "Design a video streaming platform like Netflix or YouTube",
   tags: ["system-design", "streaming", "cdn", "video", "scalability"],
   estimatedTime: 60,

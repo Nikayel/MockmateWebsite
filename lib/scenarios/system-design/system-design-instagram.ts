@@ -6,6 +6,7 @@ export const instagramScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "hard",
   companies: ["Meta", "Google", "Amazon", "Netflix"],
+  roles: ["junior", "swe", "senior"],
   description: "Design a photo sharing and social networking service like Instagram",
   tags: ["system-design", "scalability", "social-network", "distributed-systems", "cdn"],
   estimatedTime: 60,

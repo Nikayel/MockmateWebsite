@@ -74,6 +74,8 @@ A 301 (permanent) is cacheable by browsers and proxies, so the follow-up request
 }
 \`\`\`
 
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar with clean create/redirect APIs, a simple mapping table with a unique short-code index, basic base62 key generation, and a Redis read cache in front of the database. A senior or staff round pushes deeper into leased counter ranges or Snowflake IDs without hotspots, sharding the KV store, custom alias and TTL expiry flows, click-analytics ingestion pipelines, and abuse or spam protection.
+
 **Recap:** estimate first (~1.2K writes/sec, ~116K reads/sec, ~20 TB/yr), generate keys with base62 of a counter/Snowflake to avoid collisions and hotspots, serve reads from Redis in front of a sharded KV store, and choose 301 vs 302 by whether you need click analytics.
 
 \`\`\`cswidget
@@ -209,6 +211,8 @@ Node A, Node B  ->  Redis (atomic Lua): count = INCR key; if first, EXPIRE 60
                     if count > 100  -> 429 + Retry-After
                     else            -> allow
 \`\`\`
+
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar by clarifying the limit key (user, IP, or API key), choosing one clear algorithm such as token bucket or sliding window, placing enforcement at the API gateway with a shared counter store, and returning HTTP 429 with \`Retry-After\`. A senior or staff round pushes deeper into atomic Lua scripts or race-free updates across fleets, local-cache hybrid sync for ultra-high QPS, Redis-side clock handling, hot-key sharding, and per-endpoint fail-open vs. fail-closed policy.
 
 **Recap:** pick the algorithm by burst tolerance (token bucket) vs accurate hard cap (sliding window counter), keep the shared counter in Redis with an atomic INCR+TTL or Lua script to avoid the read-modify-write race, compute time on the Redis side to dodge clock skew, and consciously choose fail-open vs fail-closed on a Redis outage.
 
@@ -914,6 +918,8 @@ Because post bodies are stored once and timelines hold only ids, a delete is a t
 
 **Interview nuance:** the consistency-vs-freshness tradeoff. Fan-out-on-write means a follower may see a post seconds after it is created (async fan-out lag). That is acceptable for a feed. Do not promise read-after-write on someone else's timeline.
 
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar with clean follow/post schemas, cursor pagination, explaining push vs. pull fan-out, and using a Redis timeline cache of post IDs hydrated from the post store. A senior or staff round pushes deeper into hybrid celebrity thresholds and read-time merge budgets, tombstone deletes and edits across cached lists, bounded async delivery lag without promising immediate cross-user freshness, ML candidate ranking stages, and hot-partition isolation during viral spikes.
+
 **Recap:** use a hybrid, push posts to normal followers' timelines and pull celebrities at read time, store post ids not bodies so deletes stay cheap, and paginate by cursor.
 
 \`\`\`cswidget
@@ -1322,6 +1328,8 @@ Multi-device sync means a message must reach all of a user's devices and read st
 
 **Interview nuance:** when asked about ordering, say "per-conversation ordering via sequence numbers," never "global ordering." Claiming a global total order across a billion users is the classic red flag.
 
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar with persistent WebSocket connections, a session lookup mapping online users to servers, a durable messages table for offline catch-up, and basic sent/delivered states for 1:1 and small group chats. A senior or staff round pushes deeper into per-chat ordering without a global bottleneck, client-id deduplication across flaky mobile retries, multi-device read-cursor sync, presence fan-out storms, hierarchical distribution for mega-channels, and end-to-end encryption key management.
+
 **Recap:** hold WebSocket connections on a connection tier with a session registry, order per-conversation with sequence numbers, dedup by client message id, store-and-forward for offline users, and fan out groups (hierarchically for huge channels).
 
 \`\`\`cswidget
@@ -1559,6 +1567,8 @@ A preference/eligibility filter runs before dispatch: has the user opted out of 
 Providers send delivery/open callbacks; record them. A dead-letter queue (DLQ) captures messages that fail after all retries for inspection and replay. Track send rate, delivery rate, and open rate per channel so you can see when APNs is degraded.
 
 **Interview nuance:** the most common follow-up is "a worker retries and the user gets two pushes, why?" The answer names the idempotency key plus a dedup store checked before dispatch, and explains that the pipeline is at-least-once so dedup is mandatory, not optional.
+
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar with an ingestion API that enqueues asynchronously, a user-preferences check, a template renderer, and separate channel workers calling push, SMS, and email providers with retries. A senior or staff round pushes deeper into idempotency keys and dedup stores for at-least-once pipelines, separate queues for transactional alerts vs. bulk campaigns, per-provider throttling and vendor failover, quiet-hours scheduling or digests, and delivery observability with dead-letter replay.
 
 **Recap:** an event flows through a queue to a preference filter, a renderer, priority per-channel lanes, and provider adapters with retries/failover, and an idempotency key checked against a dedup store is what prevents retries from double-sending.
 
@@ -2201,6 +2211,8 @@ Each file has a version vector or a monotonically increasing version. When a cli
 A local filesystem watcher detects changes, an upload queue chunks and pushes, a download queue applies remote changes, and a persisted cursor tracks the last-seen server state so an interrupted sync resumes instead of rescanning everything. Offline edits queue locally and reconcile on reconnect against the server version.
 
 **Interview nuance:** the tempting-but-wrong move is to compute deltas on the server. You cannot, because the server does not have the client's new bytes until they are uploaded. The client computes the manifest and asks the server which chunks are missing (a "have/need" negotiation), so the expensive comparison happens before any bulk transfer.
+
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar by splitting metadata (file tree, versions, permissions) from chunked object storage, hashing chunks for deduplication, uploading chunks before committing metadata, and keeping conflicted copies instead of silently overwriting edits. A senior or staff round pushes deeper into rolling-hash content-defined chunking vs. fixed blocks, client-driven have/need delta negotiation, resumable multi-device sync cursors, atomic cross-device folder moves, and garbage-collecting unreferenced chunks safely.
 
 **Recap:** content-defined chunking plus per-chunk hashing gives dedup and delta sync (upload only changed chunks), a strongly consistent metadata service maps files to chunk manifests and versions, and conflicts are resolved by keeping both copies plus history rather than merging blindly.
 

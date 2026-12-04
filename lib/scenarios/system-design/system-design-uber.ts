@@ -6,6 +6,7 @@ export const uberScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "hard",
   companies: ["Uber", "Lyft", "DoorDash", "Instacart", "Google"],
+  roles: ["swe", "senior"],
   description: "Design a ride-sharing platform that matches drivers with riders in real-time",
   tags: ["system-design", "geolocation", "real-time", "matching", "maps"],
   estimatedTime: 60,

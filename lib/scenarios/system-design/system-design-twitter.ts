@@ -6,6 +6,7 @@ export const twitterScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "hard",
   companies: ["Meta", "Google", "Twitter", "LinkedIn"],
+  roles: ["junior", "swe", "senior"],
   description: "Design a social media platform with real-time news feed like Twitter/X",
   tags: ["system-design", "social-network", "feed-generation", "real-time", "scalability"],
   estimatedTime: 60,

@@ -6,6 +6,7 @@ export const chatSystemScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "medium",
   companies: ["Meta", "Google", "Slack", "Microsoft"],
+  roles: ["junior", "swe", "senior"],
   description: "Design a real-time messaging system like WhatsApp or Slack",
   tags: ["system-design", "real-time", "websockets", "distributed-systems", "messaging"],
   estimatedTime: 50,

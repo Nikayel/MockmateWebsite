@@ -6,6 +6,7 @@ export const ecommerceScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "medium",
   companies: ["Amazon", "Shopify", "Walmart", "eBay", "Alibaba"],
+  roles: ["swe", "senior"],
   description: "Design an e-commerce platform like Amazon with product catalog, cart, and checkout",
   tags: ["system-design", "e-commerce", "payments", "inventory", "scalability"],
   estimatedTime: 50,

@@ -836,6 +836,8 @@ availability: shopping-cart-scale and like-count-scale systems live here.
 }
 \`\`\`
 
+### Pricing coordination in round trips
+
 **Interview nuance:** the coordination cost rises monotonically to the left. Stronger models need
 leaders, quorums, or waiting, which costs latency and availability. The design skill is picking the
 *weakest* model that is still correct for the specific data.
@@ -875,6 +877,8 @@ That cost is not a mood, it is round trips, and round trips are milliseconds you
   ]
 }
 \`\`\`
+
+### Replication consistency vs ACID isolation
 
 One more axis people conflate. **Replication consistency** (this spectrum: how up-to-date are the
 copies) is *not* the same as **ACID isolation** (serializable, snapshot, read-committed: how

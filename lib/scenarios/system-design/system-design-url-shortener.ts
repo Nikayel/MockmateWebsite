@@ -6,6 +6,7 @@ export const urlShortenerScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "easy",
   companies: ["Google", "Amazon", "Meta", "Microsoft"],
+  roles: ["intern", "new-grad", "junior", "swe"],
   description: "Design a scalable URL shortening service like bit.ly or tinyurl.com",
   tags: ["system-design", "scalability", "distributed-systems", "hashing"],
   estimatedTime: 45,

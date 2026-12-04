@@ -6,6 +6,7 @@ export const rateLimiterScenario: SystemDesignScenario = {
   type: "system-design",
   difficulty: "medium",
   companies: ["Google", "Amazon", "Stripe", "Shopify"],
+  roles: ["intern", "new-grad", "junior", "swe"],
   description: "Design a distributed rate limiting system to prevent API abuse",
   tags: ["system-design", "distributed-systems", "algorithms", "redis"],
   estimatedTime: 45,

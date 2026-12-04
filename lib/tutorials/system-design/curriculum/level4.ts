@@ -2490,6 +2490,8 @@ then decrement), so you run a **Lua script** via \`EVAL\`, which Redis executes 
 gives exact global enforcement. The cost is a network round trip to Redis on **every request** (0.5
 to 1ms added per call) and Redis becoming a hot dependency.
 
+### Trading exactness for speed: local and hybrid
+
 **Approach 2: local approximation.** Give each node a slice of the budget: a global 100/min across 20
 nodes means 5/min per node, enforced purely in local memory with zero coordination. Fast, no shared
 dependency, but only correct when traffic is evenly balanced. If the load balancer sends a hot user
@@ -2577,6 +2579,8 @@ global rate limiting and many CDNs work roughly this way.
   "caption": "The first row is the whole problem: nothing is misconfigured, every node enforces the documented number, and the fleet still grants N times it. The third row is what you buy with the hybrid, a bounded overshoot you can quote out loud, instead of a Redis round trip on every single request."
 }
 \`\`\`
+
+### Outages, hot keys, and clock skew
 
 **Interview nuance:** you will always be asked "what if Redis is down?" A rate limiter must not
 become a **single point of failure** for the whole API. The standard answer is **fail open**: if the
