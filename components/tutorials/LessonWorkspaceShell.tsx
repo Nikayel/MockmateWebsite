@@ -11,8 +11,6 @@ import type { LeanTutorialLevel } from "@/lib/tutorials/level-path"
 import { PHASE_ICON, SECTION_LABEL } from "./lessonPhases"
 import { LessonRail } from "./LessonRail"
 import { LessonOutline, type OutlineModuleGroup, type UpNextLesson } from "./LessonOutline"
-import { SableTutor } from "./SableTutor"
-import { VerticalRail } from "./VerticalRail"
 import { usePersistentState } from "./usePersistentState"
 
 /**
@@ -21,9 +19,11 @@ import { usePersistentState } from "./usePersistentState"
  * Replaces three 1,080px-locked forked shells with one mobile-first responsive shell:
  *  - Below `lg` (<1024px): zero horizontal scroll; sticky top bar + compact phase switcher +
  *    slide-over navigation drawer for the full level outline.
- *  - Desktop (`>=1024px`): collapsible left rail (58px / 260px), fluid center stage, and right
- *    Sable tutor rail that defaults to COLLAPSED ("0") while Sable is coming soon so learners
- *    reclaim 300px of reading/writing space immediately.
+ *  - Desktop (`>=1024px`): collapsible left rail (58px / 260px) and a fluid center stage.
+ *
+ * There is no tutor column. The Sable rail was a "coming soon" stub on every lesson: a promise the
+ * page could not keep, competing for attention with the lesson. Add a column back when a live
+ * tutor exists to fill it.
  */
 export interface LessonWorkspaceShellProps {
   courseId: CourseId
@@ -76,8 +76,6 @@ export function LessonWorkspaceShell({
   const [rail, setRail] = usePersistentState(railStorageKey, "0")
   const railExpanded = rail === "1"
 
-  // Shared across all three tracks and collapsed by default while Sable is a coming-soon stub.
-  const [tutorOpen, setTutorOpen] = usePersistentState("cs_learn_tutor_open", "0")
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
 
   useEffect(() => {
@@ -203,11 +201,10 @@ export function LessonWorkspaceShell({
       {/* Main workspace body: responsive single column below lg, 3-column grid at lg+ */}
       <div className="min-h-0 flex-1 overflow-hidden">
         <div
-          className="grid h-full min-h-0 grid-cols-1 transition-[grid-template-columns] duration-200 ease-out lg:[grid-template-columns:var(--railw)_minmax(0,1fr)_var(--tutorw)]"
+          className="grid h-full min-h-0 grid-cols-1 transition-[grid-template-columns] duration-200 ease-out lg:[grid-template-columns:var(--railw)_minmax(0,1fr)]"
           style={
             {
               "--railw": railExpanded ? "260px" : "58px",
-              "--tutorw": tutorOpen === "1" ? "300px" : "2.5rem",
             } as CSSProperties
           }
         >
@@ -238,16 +235,6 @@ export function LessonWorkspaceShell({
               {children}
             </div>
           </main>
-
-          <div className="hidden min-h-0 lg:flex lg:flex-col">
-            {tutorOpen === "1" ? (
-              <div className="border-border h-full overflow-hidden border-l p-3">
-                <SableTutor onCollapse={() => setTutorOpen("0")} />
-              </div>
-            ) : (
-              <VerticalRail label="Sable" side="right" onExpand={() => setTutorOpen("1")} />
-            )}
-          </div>
         </div>
       </div>
 
