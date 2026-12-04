@@ -6,10 +6,13 @@
  */
 import { describe, it, expect } from "vitest"
 import {
+  MAX_PROGRESS_BATCH_SIZE,
   getLessonProgress,
   progressDocId,
+  tutorialProgressBatchInputSchema,
   tutorialProgressInputSchema,
   upsertLessonProgress,
+  upsertLessonProgressBatch,
 } from "../progress"
 
 const validInput = {
@@ -110,5 +113,39 @@ describe("upsertLessonProgress (create path)", () => {
 describe("getLessonProgress", () => {
   it("returns null when the document does not exist", async () => {
     expect(await getLessonProgress("user-1", "missing-lesson")).toBeNull()
+  })
+})
+
+describe("tutorialProgressBatchInputSchema & upsertLessonProgressBatch", () => {
+  it("rejects empty batches and batches exceeding MAX_PROGRESS_BATCH_SIZE", () => {
+    expect(tutorialProgressBatchInputSchema.safeParse({ items: [] }).success).toBe(false)
+    const oversized = Array.from({ length: MAX_PROGRESS_BATCH_SIZE + 1 }, (_, i) => ({
+      ...validInput,
+      lessonId: `sd-l1-item-${i}`,
+    }))
+    expect(tutorialProgressBatchInputSchema.safeParse({ items: oversized }).success).toBe(false)
+  })
+
+  it("deduplicates duplicate lessonIds and upserts all items", async () => {
+    const results = await upsertLessonProgressBatch("user-1", [
+      { ...validInput, lessonId: "sd-l1-dns", levelId: 1, lessonStatus: "not_started" },
+      {
+        ...validInput,
+        lessonId: "sd-l1-dns",
+        levelId: 1,
+        sections: { teach: "completed", apply: "completed", practice: "completed" },
+        lessonStatus: "completed",
+      },
+      {
+        ...validInput,
+        lessonId: "sd-l1-tls-https",
+        levelId: 1,
+        sections: { teach: "completed", apply: "completed", practice: "completed" },
+        lessonStatus: "completed",
+      },
+    ])
+    expect(results).toHaveLength(2)
+    expect(results.map((r) => r.lessonId)).toEqual(["sd-l1-dns", "sd-l1-tls-https"])
+    expect(results.every((r) => r.lessonStatus === "completed" && r.userId === "user-1")).toBe(true)
   })
 })

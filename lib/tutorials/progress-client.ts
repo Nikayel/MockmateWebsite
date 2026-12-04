@@ -7,10 +7,26 @@
  * dependency on the Admin-SDK-backed `./progress` service.
  */
 import { REQUEST_TIMEOUT_MS, withTimeout, authHeaders } from "./learn-api-client"
-import type { TutorialLessonProgress } from "./types"
+import type { TutorialLessonProgress, TutorialLevelId } from "./types"
 import type { TutorialProgressInput } from "./progress"
 
 const ENDPOINT = "/api/tutorials/progress"
+const BATCH_ENDPOINT = "/api/tutorials/progress/batch"
+
+/** Build a valid full-lesson toggle payload for direct roadmap/workspace checkoffs. */
+export function buildLessonCompletionInput(
+  lessonId: string,
+  levelId: TutorialLevelId,
+  completed: boolean
+): TutorialProgressInput {
+  const status = completed ? "completed" : "not_started"
+  return {
+    lessonId,
+    levelId,
+    sections: { teach: status, apply: status, practice: status },
+    lessonStatus: status,
+  }
+}
 
 /** One lesson's progress (player resume). Null when signed out, missing, or on failure. */
 export async function fetchLessonProgress(
@@ -68,4 +84,21 @@ export async function saveLessonProgress(
   if (!res.ok) return null
   const data = (await res.json()) as { progress: TutorialLessonProgress }
   return data.progress ?? null
+}
+
+/** Upsert a batch of lessons (up to 50) in one round-trip. Null when signed out or non-ok. */
+export async function saveLessonProgressBatch(
+  items: readonly TutorialProgressInput[]
+): Promise<TutorialLessonProgress[] | null> {
+  if (items.length === 0) return []
+  const headers = await authHeaders()
+  if (!headers) return null
+  const res = await fetch(BATCH_ENDPOINT, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ items }),
+  })
+  if (!res.ok) return null
+  const data = (await res.json()) as { items: TutorialLessonProgress[] }
+  return data.items ?? null
 }

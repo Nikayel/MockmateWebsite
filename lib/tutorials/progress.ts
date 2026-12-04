@@ -47,6 +47,15 @@ export const tutorialProgressInputSchema = z.object({
 
 export type TutorialProgressInput = z.infer<typeof tutorialProgressInputSchema>
 
+/** Max lessons accepted by one batch toggle (covers the largest single System Design level). */
+export const MAX_PROGRESS_BATCH_SIZE = 50
+
+export const tutorialProgressBatchInputSchema = z.object({
+  items: z.array(tutorialProgressInputSchema).min(1).max(MAX_PROGRESS_BATCH_SIZE),
+})
+
+export type TutorialProgressBatchInput = z.infer<typeof tutorialProgressBatchInputSchema>
+
 function composeProgress(
   userId: string,
   input: TutorialProgressInput,
@@ -141,4 +150,77 @@ export async function upsertLessonProgress(
   }
 
   return progress
+}
+
+/**
+ * Atomically upsert up to `MAX_PROGRESS_BATCH_SIZE` lessons in one Firestore WriteBatch.
+ * Powers 1-click "Mark module / level as known" and Undo without N+1 requests or duplicate
+ * daily-streak credits (credits unified learning activity at most once per batch).
+ */
+export async function upsertLessonProgressBatch(
+  userId: string,
+  items: readonly TutorialProgressInput[]
+): Promise<TutorialLessonProgress[]> {
+  // Keep the last entry per lessonId if a caller sends duplicates.
+  const deduped = new Map<string, TutorialProgressInput>()
+  for (const item of items) deduped.set(item.lessonId, item)
+  const uniqueItems = Array.from(deduped.values())
+  if (uniqueItems.length === 0) return []
+
+  const now = new Date().toISOString()
+  const refs = uniqueItems.map((item) =>
+    adminDb.collection(COLLECTION).doc(progressDocId(userId, item.lessonId))
+  )
+  const snaps = await Promise.all(refs.map((ref) => ref.get()))
+
+  const writes: Array<{
+    ref: (typeof refs)[number]
+    progress: TutorialLessonProgress
+  }> = []
+  let anyNewlyCompleted = false
+
+  for (let i = 0; i < uniqueItems.length; i++) {
+    const input = uniqueItems[i]!
+    const ref = refs[i]!
+    const snap = snaps[i]!
+
+    if (snap.exists) {
+      const existing = snap.data() as TutorialLessonProgress
+      if (existing.userId !== userId) throw new Error("UNAUTHORIZED")
+      const progress = composeProgress(userId, input, {
+        startedAt: existing.startedAt ?? now,
+        updatedAt: now,
+      })
+      if (existing.lessonStatus !== "completed" && progress.lessonStatus === "completed") {
+        anyNewlyCompleted = true
+      }
+      writes.push({ ref, progress })
+    } else {
+      const progress = composeProgress(userId, input, { startedAt: now, updatedAt: now })
+      if (progress.lessonStatus === "completed") anyNewlyCompleted = true
+      writes.push({ ref, progress })
+    }
+  }
+
+  if (typeof adminDb.batch === "function") {
+    const batch = adminDb.batch()
+    for (const { ref, progress } of writes) batch.set(ref, progress)
+    await batch.commit()
+  } else {
+    await Promise.all(writes.map(({ ref, progress }) => ref.set(progress)))
+  }
+
+  if (anyNewlyCompleted) {
+    try {
+      await recordLearningActivity(userId, now)
+    } catch (error) {
+      logger.warn("[Tutorial Progress] Failed to record batch unified learning activity", {
+        userId,
+        count: writes.length,
+        error,
+      })
+    }
+  }
+
+  return writes.map((w) => w.progress)
 }

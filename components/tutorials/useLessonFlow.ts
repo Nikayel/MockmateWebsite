@@ -6,7 +6,7 @@ import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phas
 import { levelProgressPercent, type LessonNavModel } from "@/lib/tutorials/level-path"
 import type { LessonSection, TutorialLevelId } from "@/lib/tutorials/types"
 import type { OutlineModuleGroup, UpNextLesson } from "./LessonOutline"
-import { useCompletedLessons } from "./useCompletedLessons"
+import { notifyLessonCompletedChange, useCompletedLessons } from "./useCompletedLessons"
 import { useLearnTimeTracker } from "./useLearnTimeTracker"
 import { useTutorialProgressSync } from "./useTutorialProgressSync"
 
@@ -76,6 +76,7 @@ export function useLessonFlow<Id extends TutorialLevelId>({
 
   const markComplete = (section: LessonSection, score?: number) => {
     completeSection(section, score)
+    if (section === "practice") notifyLessonCompletedChange(lessonId, true)
     onSectionComplete?.(section)
   }
 
