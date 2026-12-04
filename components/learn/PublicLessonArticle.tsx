@@ -1,5 +1,15 @@
 import Link from "next/link"
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Clock, Timer } from "lucide-react"
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  ChevronRight,
+  Clock,
+  List,
+  PenLine,
+  Timer,
+} from "lucide-react"
 
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
@@ -20,6 +30,7 @@ import {
 import { levelLabel } from "@/lib/tutorials/level-title"
 import { resolveRelatedConcepts } from "@/lib/tutorials/related-concepts"
 import { drillForLesson } from "@/lib/tutorials/system-design/lesson-drills"
+import { estimateLessonReadMinutes, extractLessonHeadings } from "@/lib/tutorials/teach-segments"
 import type { PublicExercisePreview, PublicLessonPreview } from "@/lib/tutorials/public-preview"
 import type { CourseId } from "@/lib/tutorials/types"
 import type { DifficultyLevel } from "@/lib/scenarios/types"
@@ -214,20 +225,16 @@ export function PublicLessonArticle({
   // Empty for most of the 425 lessons, also by design: an unseeded lesson renders no block rather
   // than an invented one. See lib/tutorials/related-concepts.ts.
   const related = resolveRelatedConcepts(preview.id, preview.courseId)
+  const headings = extractLessonHeadings(preview.teach.markdown).filter((h) => h.level === 2)
+  const isSystemDesign = preview.courseId === "system-design"
+  const readMinutes = isSystemDesign ? estimateLessonReadMinutes(preview.teach.markdown) : null
+  const designMinutes =
+    readMinutes !== null ? Math.max(5, Math.min(15, preview.estimatedMinutes - readMinutes)) : null
 
   return (
     <>
       <Header />
       <div className="mx-auto max-w-3xl px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
-        {/* The BreadcrumbList JSON-LD and the visible breadcrumb are built side by side from the
-            same five values, so the structured data always describes links a human can actually
-            see and click on this exact page.
-
-            The trail starts at Home. Every other breadcrumb on the site does - the level pages, the
-            Learn hub, blog posts - and a lesson trail that began at "Learn" made the
-            deepest pages on the site the only ones claiming no parent above their section. In a
-            rendered rich result that is the difference between "CodeSparring > Learn > Python > ..."
-            and a trail that starts mid-site. */}
         <BreadcrumbJsonLd
           items={[
             { name: "Home", url: "/" },
@@ -240,11 +247,6 @@ export function PublicLessonArticle({
             },
           ]}
         />
-        {/* Structured data describing THE LESSON. Until this landed, the only JSON-LD on a lesson
-            page was the four site-level blocks, every one of which describes CodeSparring the
-            product, so a page about fencing tokens told Google it was software priced at $25 a
-            month. The description comes from the same builder the meta tag uses, so a lesson with
-            an authored `seoDescription` carries it in both places and the two cannot drift. */}
         <LessonJsonLd
           preview={preview}
           path={lessonPath}
@@ -252,42 +254,42 @@ export function PublicLessonArticle({
         />
         <nav aria-label="Breadcrumb" className="mb-6">
           <ol className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-            <li>
+            <li className="inline-flex items-center gap-1.5">
               <Link
                 href="/"
                 className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 Home
               </Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
             </li>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-            <li>
+            <li className="inline-flex items-center gap-1.5">
               <Link
                 href={LEARN_HUB_PATH}
                 className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 Learn
               </Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
             </li>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-            <li>
+            <li className="inline-flex items-center gap-1.5">
               <Link
                 href={coursePath}
                 className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 {courseLabel}
               </Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
             </li>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-            <li>
+            <li className="inline-flex items-center gap-1.5">
               <Link
                 href={levelHref}
                 className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 {preview.levelTitle}
               </Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
             </li>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
             <li className="text-foreground min-w-0 font-medium" aria-current="page">
               {preview.title}
             </li>
@@ -309,10 +311,22 @@ export function PublicLessonArticle({
               >
                 {preview.difficulty}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {preview.estimatedMinutes} min
-              </span>
+              {readMinutes !== null && designMinutes !== null ? (
+                <>
+                  <span className="inline-flex items-center gap-1">
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />~{readMinutes}m read
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <PenLine className="h-3.5 w-3.5" aria-hidden="true" />~{designMinutes}m design
+                  </span>
+                </>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {preview.estimatedMinutes} min
+                </span>
+              )}
               {preview.skills.map((skill) => (
                 <span
                   key={skill}
@@ -327,6 +341,36 @@ export function PublicLessonArticle({
               {preview.summary}
             </p>
           </header>
+
+          {/* Compact collapsible section jump list — makes long guides bite-sized & scannable
+              without hiding any prose from crawlers or readers. */}
+          {headings.length >= 3 && (
+            <details className="border-border bg-card/40 group mt-6 rounded-xl border">
+              <summary className="text-foreground hover:bg-muted/40 focus-visible:ring-accent/50 flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold tracking-wide uppercase marker:content-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                <List className="text-accent-strong h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                In this lesson ({headings.length} bite-sized sections)
+                <ChevronRight
+                  className="text-muted-foreground ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                  aria-hidden="true"
+                />
+              </summary>
+              <ol className="border-border/60 grid gap-1.5 border-t px-4 py-3 text-sm sm:grid-cols-2">
+                {headings.map((heading, idx) => (
+                  <li key={heading.id}>
+                    <a
+                      href={`#${heading.id}`}
+                      className="text-muted-foreground hover:text-accent-strong inline-flex items-baseline gap-2 transition-colors"
+                    >
+                      <span className="font-mono text-xs tabular-nums">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-pretty">{heading.text}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
 
           {/* The reading measure. `max-w-[68ch]` is the cap; the container above is already narrow,
               so on a phone this is a no-op and on a desktop it stops the prose going full bleed. */}

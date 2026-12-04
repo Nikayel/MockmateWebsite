@@ -20,7 +20,7 @@ export function ExerciseLayout({ aside, children }: { aside: ReactNode; children
             it instead of scrolling inside itself. The right column has carried `min-w-0` since it
             was written; this one did not, and nothing noticed until `supplied` artifacts started
             arriving as tables. */}
-        <aside className="flex min-w-0 flex-col gap-4 @min-[640px]:sticky @min-[640px]:top-0">
+        <aside className="flex min-w-0 flex-col gap-4 @min-[640px]:sticky @min-[640px]:top-0 @min-[640px]:max-h-[calc(100dvh-7.5rem)] @min-[640px]:overflow-y-auto @min-[640px]:pr-1">
           {aside}
         </aside>
         <div className="flex min-w-0 flex-col gap-4">{children}</div>

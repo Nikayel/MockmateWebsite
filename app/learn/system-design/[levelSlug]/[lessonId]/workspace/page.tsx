@@ -7,6 +7,7 @@ import {
   getSystemDesignLessonLocation,
   listSystemDesignLessonsInLevel,
 } from "@/lib/tutorials/system-design/registry"
+import { drillForLesson } from "@/lib/tutorials/system-design/lesson-drills"
 import { buildLessonNav, toLeanLevel } from "@/lib/tutorials/level-path"
 import { trackPath } from "@/lib/tutorials/lesson-routes"
 import { SystemDesignLessonPlayer } from "@/components/tutorials/SystemDesignLessonPlayer"
@@ -76,6 +77,8 @@ export default async function SystemDesignLessonWorkspacePage({ params }: Props)
     firstOfNextLevel: getFirstLessonOfNextSystemDesignLevel(lesson.id),
   })
 
+  const drill = drillForLesson(lesson.id)
+
   // `key={lesson.id}` forces a fresh player instance per lesson so navigating between lessons never
   // carries over the previous lesson's open phase, resume flag, or answer text (local component state).
   return (
@@ -84,6 +87,7 @@ export default async function SystemDesignLessonWorkspacePage({ params }: Props)
       lesson={lesson}
       level={toLeanLevel(level)}
       nav={nav}
+      drill={drill}
     />
   )
 }

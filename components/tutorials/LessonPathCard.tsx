@@ -106,7 +106,7 @@ export function LessonPathCard({ node }: { node: LessonPathNode }) {
         {item.summary}
       </p>
 
-      <div className="mt-3 flex items-center justify-between gap-2 pt-0.5">
+      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
           <span
             className={cn("h-1.5 w-1.5 rounded-full", DIFFICULTY_DOT[item.difficulty])}

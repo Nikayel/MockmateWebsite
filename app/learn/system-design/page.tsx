@@ -9,6 +9,7 @@ import { listCourseEntries } from "@/lib/tutorials/course-catalog"
 import { LEARN_HUB_PATH, publicLessonPath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { BreadcrumbJsonLd, CourseJsonLd, LessonListJsonLd } from "@/components/seo/JsonLd"
 import { toPathLevelSummary } from "@/lib/tutorials/level-path"
+import type { LeanSearchLesson } from "@/lib/tutorials/system-design/tracks"
 import { LearnPathTopBar } from "@/components/tutorials/LearnPathTopBar"
 import { SystemDesignDrills } from "@/components/tutorials/SystemDesignDrills"
 import { SystemDesignPath } from "@/components/tutorials/SystemDesignPath"
@@ -18,22 +19,30 @@ export const metadata: Metadata = learnTrackMetadata({
   // Kept under the 155-character budget `truncateForDescription` enforces, so the drills survive
   // instead of being the part Google cuts off.
   description:
-    "Free system design course taught the way interviews test it: read a concept, write your own design answer, then drill a timed round with an AI interviewer.",
+    "Interactive bite-sized system design roadmap from intern essentials to scaling, applied cryptography, and AI systems, plus timed AI interview drills.",
 })
 
 /**
- * Screen 1 — the System-Design Path. Server Component: static content from `listSystemDesignLevels()`.
- *
- * Public, and nothing here reads auth or progress, so the page is the same clean index for a first
- * time visitor as for a returning learner. The way in is the path itself: the first arc renders
- * open, so the first level is on screen without a second CTA pointing at it.
+ * Screen 1 — the System-Design Roadmap & Path. Server Component: static content from
+ * `listSystemDesignLevels()`.
  */
 export default function LearnSystemDesignPage() {
   const levels = listSystemDesignLevels()
-  // Project to the lean Path summary so the authored 208-lesson corpus (teach markdown, model
-  // answers, rubrics) never serializes into the client bundle — the Path only needs ids, headings,
-  // and counts.
   const pathLevels = levels.map((level) => toPathLevelSummary(level))
+  const lessonIndex: LeanSearchLesson[] = levels.flatMap((level) =>
+    level.modules.flatMap((mod) =>
+      mod.lessons.map((lesson) => ({
+        id: lesson.id,
+        title: lesson.title,
+        summary: lesson.summary,
+        difficulty: lesson.difficulty,
+        estimatedMinutes: lesson.estimatedMinutes,
+        levelId: level.id,
+        levelSlug: level.slug,
+        skills: lesson.skills,
+      }))
+    )
+  )
 
   return (
     <>
@@ -56,42 +65,30 @@ export default function LearnSystemDesignPage() {
       />
       <LearnPathTopBar label="Learn System Design" />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-        <header className="mb-12 text-center">
+        <header className="mb-10 text-center">
           <p className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
-            Learn System Design
+            System Design Roadmap
           </p>
           <h1 className="text-foreground mx-auto mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            System design, the way real interviews test it
+            Modern system design, bite-sized from intern to staff
           </h1>
-          <p className="text-muted-foreground mx-auto mt-3 max-w-xl text-pretty">
-            Pick a level, then learn every concept the same way: read it, then write your own design
-            answer and self-compare against a model answer. No code to run, just the reasoning that
-            wins rounds.
+          <p className="text-muted-foreground mx-auto mt-3 max-w-2xl text-pretty">
+            Follow a visual roadmap across scaling, distributed systems, applied cryptography, and
+            AI infrastructure — or switch to the curated Intern &amp; New Grad fast-track. Read in
+            short beats, test your intuition, then write and self-score your own design.
           </p>
-          {/* One quiet link, no pill chrome.
-
-              The "Read -> Design" phase row that used to sit above this is gone, and so is the
-              "Start with <first lesson>" hint. Both were saying something the page already said
-              better: the row was a lossy compression of the sentence directly above it (and at two
-              chips it is a label, not a process, unlike the three-phase row its sibling tracks
-              earn), and the first lesson is the first card inside the first arc, so pointing at it
-              from the hero was a second route to somewhere already on screen.
-
-              What is left is the one hint a visitor cannot infer, aimed at the one visitor it is
-              for. It sheds the border and padding as well as the emphasis, because the request was
-              for less weight AND less space, and a bordered pill spends both. */}
           <div className="mt-5 flex justify-center">
             <Link
               href="#drills"
               className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex items-center gap-1.5 rounded-sm text-xs underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
             >
               <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Already know this? Jump to the interview drills
+              Already know this? Jump to the timed AI interview drills
             </Link>
           </div>
         </header>
 
-        <SystemDesignPath levels={pathLevels} />
+        <SystemDesignPath levels={pathLevels} lessonIndex={lessonIndex} />
 
         {/* Below the levels on purpose. The levels are the course; a drill is the round you take
             once you can hold the concepts, so it reads as the end of the page rather than a rival

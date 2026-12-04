@@ -1,21 +1,13 @@
-import { Clock } from "lucide-react"
+import { BookOpen, Clock, PenLine } from "lucide-react"
 import type { DifficultyLevel } from "@/lib/scenarios/types"
+import { estimateLessonReadMinutes } from "@/lib/tutorials/teach-segments"
 import type { TutorialLesson } from "@/lib/tutorials/types"
 
 /**
- * The lesson's identity header at the top of the workspace center column (HANDOFF §C/§134-147):
- * title, summary, and the authored meta — difficulty, estimated time, and skill chips. All
- * data-driven off the lesson object; `skills[]` are audited so they're safe to show as topic chips.
- */
-/**
- * Difficulty stays a traffic light (green / amber / red) — the one place a yellow earns
- * its keep, because the three steps must read as an ordered scale at a glance.
- *
- * Light mode uses the 800 shade, not 600: amber-600 measured 3.00:1 on the page
- * background, well under the 4.5:1 AA needs, so "medium" was the badge nobody could
- * read. amber-800 lands at 6.68:1 and, at hue 23deg, sits within a degree of the clay
- * accent — so it reads as brand rather than as highlighter. Emerald and rose move with
- * it to keep the three weights even.
+ * The lesson's identity header at the top of the workspace center column.
+ * Supports `compact` mode during the Apply/Design/Practice phases so the editor or design
+ * workspace stays above the fold on 768px laptop viewports, and optional split read/design time
+ * for bite-sized clarity.
  */
 const DIFFICULTY_CLASS: Record<DifficultyLevel, string> = {
   easy: "border-success/30 text-success",
@@ -23,7 +15,51 @@ const DIFFICULTY_CLASS: Record<DifficultyLevel, string> = {
   hard: "border-destructive/30 text-destructive",
 }
 
-export function LessonHeader({ lesson }: { lesson: TutorialLesson<unknown> }) {
+export function LessonHeader({
+  lesson,
+  compact = false,
+  splitReadDesign = false,
+}: {
+  lesson: TutorialLesson<unknown>
+  /** Compact single-row chrome during exercise phases to maximize vertical editor room. */
+  compact?: boolean
+  /** Show honest split read + design minutes instead of one large monolithic total. */
+  splitReadDesign?: boolean
+}) {
+  const readMinutes = splitReadDesign ? estimateLessonReadMinutes(lesson.teach.markdown) : null
+  const designMinutes =
+    readMinutes !== null ? Math.max(5, Math.min(15, lesson.estimatedMinutes - readMinutes)) : null
+
+  if (compact) {
+    return (
+      <header className="border-border mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <h1 className="text-foreground min-w-0 text-lg font-semibold tracking-tight text-balance">
+          {lesson.title}
+        </h1>
+        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+          <span
+            className={[
+              "rounded-full border px-2 py-0.5 font-medium capitalize",
+              DIFFICULTY_CLASS[lesson.difficulty],
+            ].join(" ")}
+          >
+            {lesson.difficulty}
+          </span>
+          {readMinutes !== null && designMinutes !== null ? (
+            <span className="inline-flex items-center gap-1">
+              <PenLine className="h-3.5 w-3.5" aria-hidden="true" />~{designMinutes}m design
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {lesson.estimatedMinutes} min
+            </span>
+          )}
+        </div>
+      </header>
+    )
+  }
+
   return (
     <header className="border-border mb-6 border-b pb-5">
       <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance">
@@ -40,10 +76,22 @@ export function LessonHeader({ lesson }: { lesson: TutorialLesson<unknown> }) {
         >
           {lesson.difficulty}
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          {lesson.estimatedMinutes} min
-        </span>
+        {readMinutes !== null && designMinutes !== null ? (
+          <>
+            <span className="inline-flex items-center gap-1">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />~{readMinutes}m read
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1">
+              <PenLine className="h-3.5 w-3.5" aria-hidden="true" />~{designMinutes}m design
+            </span>
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            {lesson.estimatedMinutes} min
+          </span>
+        )}
         {lesson.skills.map((skill) => (
           <span
             key={skill}

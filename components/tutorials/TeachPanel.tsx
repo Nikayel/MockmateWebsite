@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ArrowDown, ArrowRight } from "lucide-react"
+import { ArrowDown, ArrowRight, Check, Layers } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
-import { segmentTeachMarkdown, teachSegmentStorageKey } from "@/lib/tutorials/teach-segments"
+import { describeTeachSegments, teachSegmentStorageKey } from "@/lib/tutorials/teach-segments"
 import { usePersistentState } from "./usePersistentState"
 import { isSqlRuntimeWarm, runSqlInWorker } from "@/lib/workspace-execution"
 import { ColdStartNote } from "./ColdStartNote"
@@ -15,26 +15,19 @@ import { SqlResultGrid } from "./SqlResultGrid"
 import { isSqlResultSet, type SqlResultSet, type TeachSection } from "@/lib/tutorials/types"
 
 /**
- * The "Read" phase: self-contained teaching markdown plus an optional worked example. For SQL
- * lessons that carry a `demoSeedSql`, the example query is EXECUTED live (client-side sql.js, no
- * grading, no network) so the learner sees its output table — and, when `showDemoInput` is set, the
- * input tables it runs against, before being asked to write their own. Python teach demos are an
- * EDITABLE, runnable scratchpad (`PythonDemoRunner`): same in-browser Pyodide the graded exercises
- * use, but ungraded, so a learner can change a value and watch what happens. Ends with the hand-off
- * to the "Apply" phase.
+ * The unified "Read" phase across Python, Data Engineering, and System Design.
+ *
+ * When `lessonId` is supplied, long teaches split into bite-sized micro-beats (2-6 parts)
+ * with a visual step progress bar, remaining read-time readout, one-click "Show all" escape
+ * hatch for experienced skimmers, and persisted beat position per lesson.
  */
 export interface TeachPanelProps {
   teach: TeachSection
   onContinue: () => void
   continueLabel?: string
-  /** Syntax-highlighting language for the demo block. Defaults to "python" (Python call sites unchanged). */
+  /** Syntax-highlighting language for the demo block. Defaults to "python". */
   demoLanguage?: string
-  /**
-   * Opt in to progressive disclosure, the same pacing the System Design player uses.
-   * When set, a teach over ~500 words arrives as 2-4 segments revealed one Continue at
-   * a time, with the position persisted per lesson. Omit it and the panel renders
-   * exactly as before, so call sites that have not opted in are unaffected.
-   */
+  /** Opt in to bite-sized progressive disclosure with per-lesson persistence. */
   lessonId?: string
   /** A completed teach renders fully revealed: revisits must never re-gate. */
   teachCompleted?: boolean
@@ -52,16 +45,24 @@ export function TeachPanel({
 }: TeachPanelProps) {
   const { demoCode, demoSeedSql, showDemoInput } = teach
   const canRunDemo = demoLanguage === "sql" && !!demoCode && !!demoSeedSql
-  // Python demos become an editable scratchpad. Gated on `lessonId` because the runner
-  // needs it to tag telemetry, and on the language so SQL keeps its own auto-run path.
   const isRunnablePythonDemo = demoLanguage === "python" && !!demoCode && !!lessonId
 
-  // One segment unless the caller opted in AND the teach is long enough to warrant
-  // pacing, so short lessons and non-opted-in callers keep the original single render.
-  const segments = useMemo(
-    () => (lessonId ? segmentTeachMarkdown(teach.markdown) : [teach.markdown]),
-    [lessonId, teach.markdown]
-  )
+  const beats = useMemo(() => {
+    if (!lessonId) {
+      return [
+        {
+          index: 0,
+          title: "Overview",
+          proseWords: 0,
+          minutes: 1,
+          hasCheck: false,
+          hasInteractive: false,
+          markdown: teach.markdown,
+        },
+      ]
+    }
+    return describeTeachSegments(teach.markdown)
+  }, [lessonId, teach.markdown])
 
   const [revealedRaw, setRevealedRaw] = usePersistentState(
     teachSegmentStorageKey(lessonId ?? "unsegmented"),
@@ -69,12 +70,11 @@ export function TeachPanel({
   )
   const storedRevealed = Number.parseInt(revealedRaw, 10)
   const revealed = teachCompleted
-    ? segments.length
-    : Math.min(Math.max(Number.isNaN(storedRevealed) ? 1 : storedRevealed, 1), segments.length)
-  const allRevealed = revealed >= segments.length
+    ? beats.length
+    : Math.min(Math.max(Number.isNaN(storedRevealed) ? 1 : storedRevealed, 1), beats.length)
+  const allRevealed = revealed >= beats.length
+  const isSegmented = beats.length > 1
 
-  // Focus the newly revealed segment ONLY after a click, never on a hydration restore,
-  // so keyboard users land on the fresh chunk without focus being stolen on page load.
   const [focusTarget, setFocusTarget] = useState<number | null>(null)
   const segmentRefs = useRef<Array<HTMLDivElement | null>>([])
   useEffect(() => {
@@ -84,9 +84,13 @@ export function TeachPanel({
   }, [focusTarget])
 
   const revealNext = () => {
-    const next = Math.min(revealed + 1, segments.length)
+    const next = Math.min(revealed + 1, beats.length)
     setRevealedRaw(String(next))
     setFocusTarget(next - 1)
+  }
+
+  const revealAll = () => {
+    setRevealedRaw(String(beats.length))
   }
 
   const [status, setStatus] = useState<DemoStatus>("running")
@@ -122,18 +126,79 @@ export function TeachPanel({
     }
   }, [canRunDemo, demoCode, demoSeedSql])
 
+  const remainingMinutes = beats.slice(revealed).reduce((sum, b) => sum + b.minutes, 0)
+  const nextBeat = beats[revealed]
+
   return (
     <div className="flex flex-col gap-5">
-      {segments.slice(0, revealed).map((segment, i) => (
+      {isSegmented && !teachCompleted && (
         <div
-          key={i}
+          className="border-border bg-card/60 flex flex-col gap-2 rounded-xl border px-3.5 py-2.5"
+          aria-label="Reading progress"
+        >
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <span className="text-foreground inline-flex items-center gap-1.5 font-medium">
+              <Layers className="text-accent-strong h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Part {revealed} of {beats.length}
+              {!allRevealed && remainingMinutes > 0 && (
+                <span className="text-muted-foreground font-normal">
+                  · ~{remainingMinutes} min left
+                </span>
+              )}
+            </span>
+            {!allRevealed && (
+              <button
+                type="button"
+                onClick={revealAll}
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 rounded-sm text-xs font-medium underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                Show full lesson
+              </button>
+            )}
+          </div>
+          <div className="flex gap-1.5" aria-hidden="true">
+            {beats.map((beat, idx) => (
+              <span
+                key={beat.index}
+                className={[
+                  "h-1.5 flex-1 rounded-full transition-colors",
+                  idx < revealed ? "bg-accent" : "bg-muted",
+                ].join(" ")}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {beats.slice(0, revealed).map((beat, i) => (
+        <div
+          key={beat.index}
           ref={(el) => {
             segmentRefs.current[i] = el
           }}
           tabIndex={-1}
-          className="prose prose-sm dark:prose-invert max-w-none outline-none"
+          className={[
+            "prose prose-sm dark:prose-invert max-w-none outline-none",
+            isSegmented && i > 0 ? "border-border border-t pt-5" : "",
+          ].join(" ")}
         >
-          <MarkdownRenderer content={segment} />
+          {isSegmented && (
+            <div className="not-prose mb-2.5 flex items-center gap-2 text-xs">
+              <span className="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium tabular-nums">
+                {i < revealed - 1 || teachCompleted ? (
+                  <Check className="text-accent-strong h-3 w-3" aria-hidden="true" />
+                ) : null}
+                Step {i + 1}/{beats.length}
+              </span>
+              <span className="text-muted-foreground">~{beat.minutes} min</span>
+              {beat.hasInteractive && (
+                <span className="border-accent/30 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 font-medium">
+                  Interactive
+                </span>
+              )}
+            </div>
+          )}
+          <MarkdownRenderer content={beat.markdown} />
         </div>
       ))}
 
@@ -173,21 +238,27 @@ export function TeachPanel({
       )}
 
       {allRevealed ? (
-        <div>
+        <div className="pt-1">
           <Button onClick={onContinue} className="gap-2">
             {continueLabel}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
       ) : (
-        <div className="flex items-center gap-3">
-          <Button onClick={revealNext} variant="outline" className="gap-2">
+        <div className="border-border bg-card/40 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5">
+          <div className="min-w-0">
+            <p className="text-foreground text-sm font-medium">
+              Part {revealed} of {beats.length} complete
+            </p>
+            <p className="text-muted-foreground text-xs">
+              Next part · ~{nextBeat?.minutes ?? 2} min
+              {nextBeat?.hasInteractive ? " · includes interactive visual" : ""}
+            </p>
+          </div>
+          <Button onClick={revealNext} variant="outline" className="shrink-0 gap-2">
             Continue
             <ArrowDown className="h-4 w-4" />
           </Button>
-          <span className="text-muted-foreground text-xs">
-            Part {revealed} of {segments.length}
-          </span>
         </div>
       )}
     </div>

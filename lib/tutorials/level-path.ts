@@ -366,11 +366,20 @@ export type LessonNextStep<Id extends TutorialLevelId = TutorialLevelId> =
     }
   | { kind: "finished" }
 
+/** One module of lessons in the current level, powering the workspace level outline. */
+export interface LevelOutlineModule {
+  id: string
+  title: string
+  lessons: UpNextLessonRef[]
+}
+
 /** Serializable per-lesson navigation, computed server-side from a course registry's resolved reads. */
 export interface LessonNavModel<Id extends TutorialLevelId = TutorialLevelId> {
   lessonNumber: number
   totalInLevel: number
   upNext: UpNextLessonRef[]
+  /** Full module-grouped lesson list for the current level (optional for backwards compatibility). */
+  levelModules?: LevelOutlineModule[]
   nextStep: LessonNextStep<Id>
 }
 
@@ -417,10 +426,21 @@ export function buildLessonNav<E, Id extends TutorialLevelId>(args: {
     nextStep = { kind: "finished" }
   }
 
+  const levelModules: LevelOutlineModule[] = args.level.modules.map((mod) => ({
+    id: mod.id,
+    title: mod.title,
+    lessons: mod.lessons.map((lesson) => ({
+      id: lesson.id,
+      title: lesson.title,
+      levelSlug: args.level.slug,
+    })),
+  }))
+
   return {
     lessonNumber: idx + 1,
     totalInLevel: args.lessonsInLevel.length,
     upNext,
+    levelModules,
     nextStep,
   }
 }

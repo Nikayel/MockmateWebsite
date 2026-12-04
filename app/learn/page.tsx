@@ -217,8 +217,8 @@ export default function LearnHubPage() {
               answering an objection ("do I need an account?") the reader has not had yet. That
               answer now lives beside the Apply step, which is the first moment it is true. */}
           <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-lg text-pretty">
-            Every lesson takes one concept, explains it properly, and then makes you write it
-            yourself while automated checks grade the result.
+            Bite-sized, browser-native courses across Python, Data Engineering, and a complete
+            modern System Design roadmap — from intern essentials to scaling and cryptography.
           </p>
           {/* The fact strip. These three facts were previously buried mid-paragraph in body grey,
               which is the weakest place on the page for the strongest thing about it. */}

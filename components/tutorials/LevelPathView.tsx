@@ -130,15 +130,17 @@ export function LevelPathView({
                       <span
                         className={cn(
                           "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums",
-                          section.status === "complete"
+                          signedIn && section.status === "complete"
                             ? "border-accent/40 bg-accent/10 text-accent-strong"
                             : "border-border text-muted-foreground"
                         )}
                       >
-                        {section.status === "complete" && (
+                        {signedIn && section.status === "complete" && (
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
-                        {section.done}/{section.total}
+                        {signedIn
+                          ? `${section.done}/${section.total}`
+                          : `${section.total} ${section.total === 1 ? "lesson" : "lessons"}`}
                       </span>
                     </div>
 

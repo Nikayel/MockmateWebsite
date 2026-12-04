@@ -138,7 +138,7 @@ export function LevelSummaryRail({
                     {section.title}
                   </span>
                   <span className="text-muted-foreground text-xs tabular-nums">
-                    {section.done}/{section.total}
+                    {showProgress ? `${section.done}/${section.total}` : section.total}
                   </span>
                 </a>
               </li>
