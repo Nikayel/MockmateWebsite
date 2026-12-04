@@ -13,7 +13,10 @@ vi.mock("../useTutorialProgressSync", () => ({
   useTutorialProgressSync: () => ({ reload: vi.fn() }),
 }))
 vi.mock("../useLearnTimeTracker", () => ({ useLearnTimeTracker: () => {} }))
-vi.mock("../useCompletedLessons", () => ({ useCompletedLessons: () => new Set<string>() }))
+vi.mock("../useCompletedLessons", () => ({
+  useCompletedLessons: () => new Set<string>(),
+  notifyLessonCompletedChange: vi.fn(),
+}))
 vi.mock("@/lib/tutorials/level-preference", () => ({ rememberLevel: () => {} }))
 vi.mock("../LessonTelemetryProvider", () => ({
   LessonTelemetryProvider: ({ children }: { children: ReactNode }) => <>{children}</>,

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { Header } from "@/components/header"
 import { LevelSummaryRail } from "./LevelSummaryRail"
 import { LessonPathCard } from "./LessonPathCard"
-import { useCompletedLessons } from "./useCompletedLessons"
+import { useLessonCompletion, type LessonCompletionTarget } from "./useCompletedLessons"
 import { rememberLevel } from "@/lib/tutorials/level-preference"
 import {
   computeLevelPath,
@@ -15,8 +15,7 @@ import {
   type LevelListModel,
 } from "@/lib/tutorials/level-path"
 import { LEARN_COURSE_LABEL, trackPath } from "@/lib/tutorials/lesson-routes"
-import { useAuth } from "@/lib/auth-context"
-import type { CourseId, PythonLevelId } from "@/lib/tutorials/types"
+import type { CourseId, PythonLevelId, TutorialLevelId } from "@/lib/tutorials/types"
 
 /**
  * The level's lesson list, rebuilt as a guided path (not a catalog). Shared by all three courses
@@ -40,12 +39,10 @@ export function LevelPathView({
   /** Breadcrumb label. Defaults to "Learn <Course>", which is what all three tracks use. */
   courseLabel?: string
 }) {
-  const completed = useCompletedLessons()
-  const { user, initialized } = useAuth()
-  // "Still initializing" counts as signed out, so the first paint matches the server HTML.
-  const signedIn = initialized && Boolean(user)
+  const { completed, signedIn, toggleLesson, setLessonsCompleted } = useLessonCompletion()
   const isPython = courseId === "python"
   const basePath = trackPath(courseId)
+  const showProgress = signedIn || completed.size > 0
 
   // Keep the Python resume pointer (cs_py_level) in sync when a level page is opened directly.
   useEffect(() => {
@@ -103,10 +100,7 @@ export function LevelPathView({
             title={model.title}
             tagline={model.tagline}
             path={path}
-            // A signed-out visitor has no progress to report, so "0%" in a ring would be a claim
-            // about them rather than a fact. They get the level index and a Start affordance; the
-            // progress card appears once there is a learner it could describe.
-            showProgress={signedIn}
+            showProgress={showProgress}
           />
 
           <main className="min-w-0">
@@ -116,41 +110,66 @@ export function LevelPathView({
               </p>
             ) : (
               <div className="flex flex-col gap-10">
-                {path.sections.map((section) => (
-                  <section key={section.id} id={section.id} className="scroll-mt-24">
-                    <div className="border-border flex items-start justify-between gap-3 border-b pb-3">
-                      <div className="min-w-0">
-                        <h2 className="text-foreground text-lg font-semibold">{section.title}</h2>
-                        {section.description && (
-                          <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
-                            {section.description}
-                          </p>
-                        )}
+                {path.sections.map((section) => {
+                  const levelId = model.id as TutorialLevelId
+                  const moduleTargets: LessonCompletionTarget[] = section.lessons.map((node) => ({
+                    lessonId: node.item.id,
+                    levelId,
+                  }))
+                  const moduleComplete = section.total > 0 && section.done === section.total
+                  return (
+                    <section key={section.id} id={section.id} className="scroll-mt-24">
+                      <div className="border-border flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+                        <div className="min-w-0">
+                          <h2 className="text-foreground text-lg font-semibold">{section.title}</h2>
+                          {section.description && (
+                            <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
+                              {section.description}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLessonsCompleted(moduleTargets, !moduleComplete, section.title)
+                            }
+                            className="border-border bg-background text-muted-foreground hover:border-accent/50 hover:text-foreground focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                          >
+                            {moduleComplete ? "Reset module" : "Mark known"}
+                          </button>
+                          <span
+                            className={cn(
+                              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums",
+                              showProgress && section.status === "complete"
+                                ? "border-emerald-600/40 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/40 dark:text-emerald-400"
+                                : "border-border text-muted-foreground"
+                            )}
+                          >
+                            {showProgress && section.status === "complete" && (
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {showProgress
+                              ? `${section.done}/${section.total}`
+                              : `${section.total} ${section.total === 1 ? "lesson" : "lessons"}`}
+                          </span>
+                        </div>
                       </div>
-                      <span
-                        className={cn(
-                          "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums",
-                          signedIn && section.status === "complete"
-                            ? "border-accent/40 bg-accent/10 text-accent-strong"
-                            : "border-border text-muted-foreground"
-                        )}
-                      >
-                        {signedIn && section.status === "complete" && (
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
-                        {signedIn
-                          ? `${section.done}/${section.total}`
-                          : `${section.total} ${section.total === 1 ? "lesson" : "lessons"}`}
-                      </span>
-                    </div>
 
-                    <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3">
-                      {section.lessons.map((node) => (
-                        <LessonPathCard key={node.item.id} node={node} />
-                      ))}
-                    </div>
-                  </section>
-                ))}
+                      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3">
+                        {section.lessons.map((node) => (
+                          <LessonPathCard
+                            key={node.item.id}
+                            node={node}
+                            onToggleDone={() =>
+                              toggleLesson({ lessonId: node.item.id, levelId }, node.item.title)
+                            }
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )
+                })}
               </div>
             )}
           </main>

@@ -58,7 +58,14 @@ function StatusIndicator({ status }: { status: LessonPathNode["status"] }) {
  * workspace once, for the whole level, from auth state. This card must not make that choice itself,
  * or two lessons on the same screen could point at different halves of the product.
  */
-export function LessonPathCard({ node }: { node: LessonPathNode }) {
+export function LessonPathCard({
+  node,
+  onToggleDone,
+}: {
+  node: LessonPathNode
+  /** Optional 1-click completion toggle rendered as a sibling button (never nested inside `<Link>`). */
+  onToggleDone?: () => void
+}) {
   const { item, index, status, href } = node
   const isCurrent = status === "current"
   const isDone = status === "done"
@@ -68,76 +75,98 @@ export function LessonPathCard({ node }: { node: LessonPathNode }) {
     "hover:border-accent/50 hover:-translate-y-0.5 hover:shadow-md",
     isCurrent
       ? "border-accent bg-accent/[0.06] shadow-accent/20 shadow-md"
-      : "border-border bg-card"
+      : isDone
+        ? "border-emerald-600/35 bg-emerald-500/[0.03] dark:border-emerald-400/30"
+        : "border-border bg-card"
   )
 
   return (
-    <Link href={href} className={cardClass} aria-current={isCurrent ? "step" : undefined}>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase tabular-nums">
-          Lesson {String(index).padStart(2, "0")}
-        </span>
-        {/*
-          "Up next" marks the current step, which is the accent's job — the card it sits on
-          is already clay (border-accent / bg-accent/[0.06]) for that exact reason. It was
-          amber, so one affordance announced itself in two unrelated colours and the pill
-          read as a warning about the lesson rather than a pointer to it.
-        */}
-        {isCurrent && (
-          <span className="border-accent/40 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-xs font-semibold tracking-wide uppercase">
-            Up next
+    <div className="group/card relative h-full">
+      <Link href={href} className={cardClass} aria-current={isCurrent ? "step" : undefined}>
+        <div className={cn("mb-2 flex items-center justify-between gap-2", onToggleDone && "pr-8")}>
+          <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase tabular-nums">
+            Lesson {String(index).padStart(2, "0")}
           </span>
-        )}
-      </div>
-
-      <div className="flex items-start gap-2.5">
-        <StatusIndicator status={status} />
-        <h3
-          className={cn(
-            "min-w-0 flex-1 pt-0.5 text-sm leading-snug font-semibold",
-            isDone ? "text-muted-foreground" : "text-foreground"
+          {/*
+            "Up next" marks the current step, which is the accent's job — the card it sits on
+            is already clay (border-accent / bg-accent/[0.06]) for that exact reason. It was
+            amber, so one affordance announced itself in two unrelated colours and the pill
+            read as a warning about the lesson rather than a pointer to it.
+          */}
+          {isCurrent && (
+            <span className="border-accent/40 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 text-xs font-semibold tracking-wide uppercase">
+              Up next
+            </span>
           )}
-        >
-          {item.title}
-        </h3>
-      </div>
+        </div>
 
-      <p className="text-muted-foreground mt-2 line-clamp-2 text-xs leading-relaxed">
-        {item.summary}
-      </p>
+        <div className="flex items-start gap-2.5">
+          <StatusIndicator status={status} />
+          <h3
+            className={cn(
+              "min-w-0 flex-1 pt-0.5 text-sm leading-snug font-semibold",
+              isDone ? "text-muted-foreground" : "text-foreground"
+            )}
+          >
+            {item.title}
+          </h3>
+        </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
-          <span
-            className={cn("h-1.5 w-1.5 rounded-full", DIFFICULTY_DOT[item.difficulty])}
-            aria-hidden="true"
-          />
-          <span className={cn("font-medium capitalize", DIFFICULTY_LABEL[item.difficulty])}>
-            {item.difficulty}
-          </span>
-          <span aria-hidden="true">·</span>
-          {item.estimatedMinutes} min
-        </span>
+        <p className="text-muted-foreground mt-2 line-clamp-2 text-xs leading-relaxed">
+          {item.summary}
+        </p>
 
-        {isCurrent ? (
-          <span className="text-accent-strong inline-flex items-center gap-0.5 text-xs font-semibold">
-            Start
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+            <span
+              className={cn("h-1.5 w-1.5 rounded-full", DIFFICULTY_DOT[item.difficulty])}
               aria-hidden="true"
             />
+            <span className={cn("font-medium capitalize", DIFFICULTY_LABEL[item.difficulty])}>
+              {item.difficulty}
+            </span>
+            <span aria-hidden="true">·</span>
+            {item.estimatedMinutes} min
           </span>
-        ) : isDone ? (
-          <span className="text-muted-foreground group-hover:text-foreground text-xs font-medium transition-colors">
-            Review
-          </span>
-        ) : (
-          <ChevronRight
-            className="text-muted-foreground group-hover:text-foreground h-4 w-4 transition-transform group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        )}
-      </div>
-    </Link>
+
+          {isCurrent ? (
+            <span className="text-accent-strong inline-flex items-center gap-0.5 text-xs font-semibold">
+              Start
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </span>
+          ) : isDone ? (
+            <span className="text-muted-foreground group-hover:text-foreground text-xs font-medium transition-colors">
+              Review
+            </span>
+          ) : (
+            <ChevronRight
+              className="text-muted-foreground group-hover:text-foreground h-4 w-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          )}
+        </div>
+      </Link>
+
+      {onToggleDone && (
+        <button
+          type="button"
+          onClick={onToggleDone}
+          aria-pressed={isDone}
+          aria-label={isDone ? `Unmark ${item.title} done` : `Mark ${item.title} done`}
+          title={isDone ? "Unmark lesson" : "Mark lesson done"}
+          className={cn(
+            "border-border bg-background focus-visible:ring-accent/50 absolute top-3 right-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none",
+            isDone
+              ? "border-emerald-600 bg-emerald-600 text-white opacity-100 dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+              : "text-muted-foreground opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-400 [@media(hover:none)]:opacity-100"
+          )}
+        >
+          <Check className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   )
 }

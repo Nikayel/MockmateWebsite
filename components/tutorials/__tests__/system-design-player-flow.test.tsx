@@ -13,7 +13,10 @@ vi.mock("../useTutorialProgressSync", () => ({
   useTutorialProgressSync: () => ({ reload: vi.fn() }),
 }))
 vi.mock("../useLearnTimeTracker", () => ({ useLearnTimeTracker: () => {} }))
-vi.mock("../useCompletedLessons", () => ({ useCompletedLessons: () => new Set<string>() }))
+vi.mock("../useCompletedLessons", () => ({
+  useCompletedLessons: () => new Set<string>(),
+  notifyLessonCompletedChange: vi.fn(),
+}))
 vi.mock("@/lib/tutorials/design-answers-client", () => ({
   fetchDesignAnswer: vi.fn(async () => null),
   saveDesignAnswer: vi.fn(),

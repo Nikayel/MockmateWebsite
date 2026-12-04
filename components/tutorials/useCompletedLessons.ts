@@ -90,6 +90,7 @@ export function notifyLessonCompletedChange(lessonId: string, completed: boolean
   const base = cachedSet ? new Set(cachedSet) : new Set<string>()
   if (completed) base.add(lessonId)
   else base.delete(lessonId)
+  if (cachedKey === LOCAL_KEY) writeLocalCompleted(base)
   emit(base)
 }
 
