@@ -93,6 +93,10 @@ export function TeachPanel({
     setRevealedRaw(String(beats.length))
   }
 
+  const collapseToStepByStep = () => {
+    setRevealedRaw("1")
+  }
+
   const [status, setStatus] = useState<DemoStatus>("running")
   const [output, setOutput] = useState<SqlResultSet | null>(null)
   const [demoError, setDemoError] = useState<string | null>(null)
@@ -146,13 +150,21 @@ export function TeachPanel({
                 </span>
               )}
             </span>
-            {!allRevealed && (
+            {!allRevealed ? (
               <button
                 type="button"
                 onClick={revealAll}
                 className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 rounded-sm text-xs font-medium underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
               >
                 Show full lesson
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={collapseToStepByStep}
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 rounded-sm text-xs font-medium underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                Step-by-step view
               </button>
             )}
           </div>
@@ -182,17 +194,26 @@ export function TeachPanel({
             isSegmented && i > 0 ? "border-border border-t pt-5" : "",
           ].join(" ")}
         >
-          {isSegmented && (
-            <div className="not-prose mb-2.5 flex items-center gap-2 text-xs">
-              <span className="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium tabular-nums">
-                {i < revealed - 1 || teachCompleted ? (
-                  <Check className="text-accent-strong h-3 w-3" aria-hidden="true" />
-                ) : null}
-                Step {i + 1}/{beats.length}
-              </span>
-              <span className="text-muted-foreground">~{beat.minutes} min</span>
-              {beat.hasInteractive && (
+          {isSegmented && (i > 0 || beat.hasCheck || beat.hasInteractive) && (
+            <div className="not-prose mb-2.5 flex flex-wrap items-center gap-2 text-xs">
+              {i > 0 && (
+                <>
+                  <span className="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium tabular-nums">
+                    {i < revealed - 1 || teachCompleted ? (
+                      <Check className="text-accent-strong h-3 w-3" aria-hidden="true" />
+                    ) : null}
+                    Part {i + 1}/{beats.length}
+                  </span>
+                  <span className="text-muted-foreground">~{beat.minutes} min</span>
+                </>
+              )}
+              {beat.hasCheck && (
                 <span className="border-accent/30 bg-accent/10 text-accent-strong rounded-full border px-2 py-0.5 font-medium">
+                  Quick check
+                </span>
+              )}
+              {beat.hasInteractive && (
+                <span className="border-border bg-muted/50 text-muted-foreground rounded-full border px-2 py-0.5 font-medium">
                   Interactive
                 </span>
               )}

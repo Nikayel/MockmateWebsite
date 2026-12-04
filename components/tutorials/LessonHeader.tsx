@@ -28,7 +28,7 @@ export function LessonHeader({
 }) {
   const readMinutes = splitReadDesign ? estimateLessonReadMinutes(lesson.teach.markdown) : null
   const designMinutes =
-    readMinutes !== null ? Math.max(5, Math.min(15, lesson.estimatedMinutes - readMinutes)) : null
+    readMinutes !== null ? Math.max(5, lesson.estimatedMinutes - readMinutes) : null
 
   if (compact) {
     return (

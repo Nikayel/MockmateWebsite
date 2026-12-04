@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
+import { renderInlineCode } from "@/lib/markdown"
 import { ExerciseBrief, type ExerciseBriefMeta } from "./ExerciseBrief"
 import { ExerciseLayout } from "./ExerciseLayout"
 import { RubricSelfScore } from "./RubricSelfScore"
@@ -100,6 +101,8 @@ export interface DesignAnswerPanelProps {
   onRetryLoad?: () => void
   /** Surfaced when persisting an answer fails (never fake green "Answer saved"). */
   saveError?: string | null
+  /** Optional callback to jump back to Read when a learner marks a rubric dimension weak. */
+  onRevisitRead?: () => void
 }
 
 export function DesignAnswerPanel({
@@ -114,17 +117,21 @@ export function DesignAnswerPanel({
   loadError = null,
   onRetryLoad,
   saveError = null,
+  onRevisitRead,
 }: DesignAnswerPanelProps) {
   const [savedSnapshot, setSavedSnapshot] = useState(savedAnswer ?? "")
   const [showModel, setShowModel] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
   const [compareSideBySide, setCompareSideBySide] = useState(false)
   const [checked, setChecked] = useState<Record<number, boolean>>({})
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
   useEffect(() => {
     if (savedAnswer !== undefined) setSavedSnapshot(savedAnswer)
   }, [savedAnswer])
 
+  const hasRubric = Boolean(exercise.rubric && exercise.rubric.length > 0)
   const hasSaved = savedSnapshot.trim().length > 0
   const isDirty = answer !== savedSnapshot
   const canSave = answer.trim().length > 0 && isDirty && !saving
@@ -152,15 +159,30 @@ export function DesignAnswerPanel({
   }
 
   const handleReset = () => {
+    if (!confirmReset) {
+      setConfirmReset(true)
+      return
+    }
+    setConfirmReset(false)
     onAnswerChange(exercise.starterAnswer ?? "")
   }
 
   const applyScaffold = (scaffoldBody: string) => {
+    setConfirmReset(false)
     const trimmed = answer.trim()
-    onAnswerChange(trimmed.length === 0 ? scaffoldBody : `${answer}\n\n${scaffoldBody}`)
+    const isReplacingUnusedScaffold = DESIGN_SCAFFOLDS.some((s) => s.body.trim() === trimmed)
+    const next =
+      trimmed.length === 0 || isReplacingUnusedScaffold
+        ? scaffoldBody
+        : `${answer}\n\n${scaffoldBody}`
+    onAnswerChange(next)
+    textareaRef.current?.focus()
   }
 
   const wordCount = answer.trim() ? answer.trim().split(/\s+/).length : 0
+  const isUntouchedScaffold = DESIGN_SCAFFOLDS.some((s) => s.body.trim() === answer.trim())
+  const needsMoreRecall = !hasSaved && (isUntouchedScaffold || (wordCount > 0 && wordCount < 15))
+  const revealCopy = hasRubric ? "the rubric and model answer" : "the model answer"
 
   return (
     <ExerciseLayout
@@ -170,7 +192,7 @@ export function DesignAnswerPanel({
           title={brief?.title ?? "Your turn"}
           resurfaces={brief?.resurfaces}
           prompt={exercise.prompt}
-          goal="Sketch your design in the editor, Save it (Cmd/Ctrl+S), then reveal the rubric and model answer to self-compare."
+          goal={`Sketch your design in the editor, Save it (Cmd/Ctrl+S), then reveal ${revealCopy} to self-compare.`}
           data={
             exercise.supplied || exercise.thinkAbout.length > 0 ? (
               <div className="flex flex-col gap-3">
@@ -206,7 +228,7 @@ export function DesignAnswerPanel({
                               className="accent-accent mt-0.5 h-3.5 w-3.5 shrink-0"
                             />
                             <span className={checked[i] ? "line-through opacity-70" : undefined}>
-                              {item}
+                              {renderInlineCode(item)}
                             </span>
                           </label>
                         </li>
@@ -261,9 +283,14 @@ export function DesignAnswerPanel({
                 ))}
               </div>
 
-              <span className="text-muted-foreground ml-auto text-xs tabular-nums">
-                {wordCount} {wordCount === 1 ? "word" : "words"}
-              </span>
+              <div className="text-muted-foreground ml-auto flex items-center gap-2 text-xs tabular-nums">
+                {isDirty && answer.trim().length > 0 && !saveError && (
+                  <span className="hidden sm:inline">Draft saved locally ·</span>
+                )}
+                <span>
+                  {wordCount} {wordCount === 1 ? "word" : "words"}
+                </span>
+              </div>
             </div>
             {loading ? (
               <div className="flex flex-col gap-2 p-4" aria-hidden="true">
@@ -273,8 +300,12 @@ export function DesignAnswerPanel({
               </div>
             ) : (
               <textarea
+                ref={textareaRef}
                 value={answer}
-                onChange={(e) => onAnswerChange(e.target.value)}
+                onChange={(e) => {
+                  if (confirmReset) setConfirmReset(false)
+                  onAnswerChange(e.target.value)
+                }}
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
                     e.preventDefault()
@@ -315,7 +346,13 @@ export function DesignAnswerPanel({
               className="gap-2"
             >
               {showModel ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              {showModel ? "Hide model answer" : "Reveal model answer"}
+              {showModel
+                ? hasRubric
+                  ? "Hide comparison"
+                  : "Hide model answer"
+                : hasRubric
+                  ? "Self-score & reveal model answer"
+                  : "Reveal model answer"}
             </Button>
 
             {showModel && hasSaved && (
@@ -331,14 +368,19 @@ export function DesignAnswerPanel({
             )}
 
             <Button
-              variant="ghost"
+              variant={confirmReset ? "destructive" : "ghost"}
               onClick={handleReset}
               disabled={answer === (exercise.starterAnswer ?? "")}
               className="gap-2"
             >
               <RotateCcw className="h-4 w-4" />
-              Reset
+              {confirmReset ? "Confirm reset?" : "Reset"}
             </Button>
+            {confirmReset && (
+              <Button variant="ghost" size="sm" onClick={() => setConfirmReset(false)}>
+                Cancel
+              </Button>
+            )}
 
             {hasSaved && !isDirty && !saveError && (
               <span className="text-success ml-auto inline-flex items-center gap-1.5 text-sm font-medium">
@@ -348,17 +390,32 @@ export function DesignAnswerPanel({
             )}
           </div>
 
+          {needsMoreRecall && (
+            <p className="text-accent-strong text-xs">
+              Tip: jot at least a few bullets in your own words before saving — active recall is
+              what makes the comparison stick.
+            </p>
+          )}
+
           {!hasSaved && (
             <p className="text-muted-foreground text-xs">
-              Save your answer to unlock the rubric and model answer, then mark the section done.
+              Save your answer to unlock {revealCopy}, then mark the lesson done.
             </p>
           )}
 
           {/* Rubric MUST render BEFORE Model answer in DOM order so learners score honestly before reading the outline. */}
           {showModel && hasSaved && (
             <div className="flex flex-col gap-4">
-              {exercise.rubric && exercise.rubric.length > 0 && (
-                <RubricSelfScore exerciseId={exercise.id} dimensions={exercise.rubric} />
+              {hasRubric && exercise.rubric && (
+                <RubricSelfScore
+                  exerciseId={exercise.id}
+                  dimensions={exercise.rubric}
+                  onReviseAnswer={() => {
+                    textareaRef.current?.focus()
+                    textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+                  }}
+                  onRevisitRead={onRevisitRead}
+                />
               )}
 
               <div
@@ -369,6 +426,11 @@ export function DesignAnswerPanel({
                     <p className="text-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
                       <FileText className="text-muted-foreground h-4 w-4" aria-hidden="true" />
                       Your saved answer
+                      {isDirty && (
+                        <span className="text-muted-foreground font-normal">
+                          (unsaved edits above)
+                        </span>
+                      )}
                     </p>
                     <div className="prose prose-sm dark:prose-invert max-w-none">
                       <MarkdownRenderer content={savedSnapshot} variant="learn" />
@@ -376,22 +438,37 @@ export function DesignAnswerPanel({
                   </div>
                 )}
 
-                <div className="border-accent/30 bg-accent/[0.04] flex flex-col gap-2 rounded-xl border p-4">
-                  <p className="text-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
-                    <Eye className="text-accent-strong h-4 w-4" aria-hidden="true" />
-                    Model answer
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    Compare against your own answer. A strong answer covers most of these; note what
-                    you missed.
-                  </p>
-                  <div className="prose prose-sm dark:prose-invert prose-li:text-muted-foreground max-w-none">
-                    <MarkdownRenderer
-                      variant="learn"
-                      content={exercise.modelAnswerOutline.map((point) => `- ${point}`).join("\n")}
-                    />
+                <details
+                  open={!hasRubric}
+                  className="border-accent/30 bg-accent/[0.04] group rounded-xl border"
+                >
+                  <summary className="focus-visible:ring-accent/50 flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl p-4 select-none marker:content-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                    <span className="text-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
+                      <Eye className="text-accent-strong h-4 w-4" aria-hidden="true" />
+                      Model answer
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      <span className="group-open:hidden">
+                        {hasRubric ? "Score above first, then click to reveal" : "Click to reveal"}
+                      </span>
+                      <span className="hidden group-open:inline">Hide outline</span>
+                    </span>
+                  </summary>
+                  <div className="border-accent/20 flex flex-col gap-2 border-t px-4 pt-3 pb-4">
+                    <p className="text-muted-foreground text-xs">
+                      Compare against your own answer. A strong answer covers most of these; note
+                      what you missed.
+                    </p>
+                    <div className="prose prose-sm dark:prose-invert prose-li:text-muted-foreground max-w-none">
+                      <MarkdownRenderer
+                        variant="learn"
+                        content={exercise.modelAnswerOutline
+                          .map((point) => `- ${point}`)
+                          .join("\n")}
+                      />
+                    </div>
                   </div>
-                </div>
+                </details>
               </div>
             </div>
           )}

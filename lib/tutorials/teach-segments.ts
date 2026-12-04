@@ -189,6 +189,7 @@ export function describeTeachSegments(markdown: string): TeachSegmentMeta[] {
   return segments.map((seg, index) => {
     const headings = extractLessonHeadings(seg)
     const proseWords = countProseWords(seg)
+    const interactiveCount = (seg.match(/```(?:cswidget|csdiagram)\b/g) ?? []).length
     const hasCheck = /"type"\s*:\s*"check"/.test(seg)
     const hasInteractive =
       /```csdiagram\b/.test(seg) ||
@@ -197,7 +198,10 @@ export function describeTeachSegments(markdown: string): TeachSegmentMeta[] {
       index,
       title: headings[0]?.text ?? (index === 0 ? "Overview" : `Part ${index + 1}`),
       proseWords,
-      minutes: Math.max(1, Math.round(proseWords / TECHNICAL_WORDS_PER_MINUTE)),
+      minutes: Math.max(
+        1,
+        Math.round(proseWords / TECHNICAL_WORDS_PER_MINUTE + interactiveCount * 0.6)
+      ),
       hasCheck,
       hasInteractive,
       markdown: seg,

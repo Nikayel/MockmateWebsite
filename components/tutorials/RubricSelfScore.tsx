@@ -37,6 +37,10 @@ import type { RubricDimension } from "@/lib/tutorials/types"
 export interface RubricSelfScoreProps {
   exerciseId: string
   dimensions: RubricDimension[]
+  /** Optional loop-closing action to focus the editor when a learner marks a dimension weak. */
+  onReviseAnswer?: () => void
+  /** Optional action to jump back to the Read phase when a learner marks a dimension weak. */
+  onRevisitRead?: () => void
 }
 
 const BAND_LABEL: Record<RubricBand, string> = {
@@ -52,7 +56,12 @@ const BAND_SELECTED: Record<RubricBand, string> = {
   strong: "border-success/60 bg-success/10",
 }
 
-export function RubricSelfScore({ exerciseId, dimensions }: RubricSelfScoreProps) {
+export function RubricSelfScore({
+  exerciseId,
+  dimensions,
+  onReviseAnswer,
+  onRevisitRead,
+}: RubricSelfScoreProps) {
   const [score, setScore] = useState<SelfScore>({})
 
   // Read after mount rather than lazily in useState: this component renders inside a page that is
@@ -151,13 +160,37 @@ export function RubricSelfScore({ exerciseId, dimensions }: RubricSelfScoreProps
         ))}
       </ul>
 
-      <p className="text-muted-foreground text-xs" role="status">
-        {summary.complete && summary.weakest.length > 0
-          ? `Scored ${summary.total} of ${summary.total}. Weakest: ${summary.weakest.join(", ")}. Reread the model answer for those rows first.`
-          : summary.complete
-            ? `Scored ${summary.total} of ${summary.total}, none weak. Check the model answer for anything you did not think to mention at all.`
-            : `Scored ${summary.scored} of ${summary.total}.`}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted-foreground text-xs" role="status">
+          {summary.complete && summary.weakest.length > 0
+            ? `Scored ${summary.total} of ${summary.total}. Weakest: ${summary.weakest.join(", ")}. Reread the model answer for those rows first.`
+            : summary.complete
+              ? `Scored ${summary.total} of ${summary.total}, none weak. Check the model answer for anything you did not think to mention at all.`
+              : `Scored ${summary.scored} of ${summary.total}.`}
+        </p>
+        {summary.complete && summary.weakest.length > 0 && (onReviseAnswer || onRevisitRead) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {onReviseAnswer && (
+              <button
+                type="button"
+                onClick={onReviseAnswer}
+                className="border-border bg-background text-foreground hover:border-accent/50 focus-visible:ring-accent/50 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                Revise my answer
+              </button>
+            )}
+            {onRevisitRead && (
+              <button
+                type="button"
+                onClick={onRevisitRead}
+                className="text-accent-strong focus-visible:ring-accent/50 rounded-sm text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                Revisit Read
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   )
 }

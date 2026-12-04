@@ -13,21 +13,23 @@ export function usePersistentState(
   initialValue: string
 ): [string, (value: string) => void] {
   const [value, setValue] = useState(initialValue)
-  // Skip the first storage write: it would just echo the default before hydration runs.
-  const hydrated = useRef(false)
+  // Track which key has been hydrated so changing `key` never writes the old key's value into
+  // the new key before reading storage for the new key.
+  const hydratedKey = useRef<string | null>(null)
 
   useEffect(() => {
+    hydratedKey.current = null
     try {
       const stored = window.localStorage.getItem(key)
-      if (stored !== null) setValue(stored)
+      setValue(stored !== null ? stored : initialValue)
     } catch {
-      // Storage unavailable — stay with the in-memory default.
+      setValue(initialValue)
     }
-    hydrated.current = true
-  }, [key])
+    hydratedKey.current = key
+  }, [key, initialValue])
 
   useEffect(() => {
-    if (!hydrated.current) return
+    if (hydratedKey.current !== key) return
     try {
       window.localStorage.setItem(key, value)
     } catch {

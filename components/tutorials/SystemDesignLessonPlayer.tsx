@@ -32,7 +32,8 @@ const draftStorageKey = (exerciseId: string) => `cs_sd_draft_${exerciseId}`
 function readLocalDraft(exerciseId: string): string | null {
   if (typeof window === "undefined") return null
   try {
-    return window.localStorage.getItem(draftStorageKey(exerciseId))
+    const raw = window.localStorage.getItem(draftStorageKey(exerciseId))
+    return raw && raw.trim().length > 0 ? raw : null
   } catch {
     return null
   }
@@ -147,6 +148,28 @@ export function SystemDesignLessonPlayer({
     }
   }, [designExercise.id, designExercise.starterAnswer, answerLoadNonce])
 
+  // Prefetch Practice's saved status alongside Apply so the `Push harder (saved)` badge appears
+  // immediately on lesson revisit without waiting for a tab click.
+  useEffect(() => {
+    let cancelled = false
+    fetchDesignAnswer(lesson.practice.id)
+      .then((saved) => {
+        if (!cancelled && saved) {
+          setSavedAnswerByExercise((prev) =>
+            prev[lesson.practice.id] !== undefined
+              ? prev
+              : { ...prev, [lesson.practice.id]: saved.answer }
+          )
+        }
+      })
+      .catch(() => {
+        // Non-blocking prefetch; switching to Push harder handles errors explicitly.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [lesson.practice.id])
+
   useEffect(() => {
     const previous = document.title
     document.title = `${lesson.title} | Learn System Design`
@@ -205,7 +228,11 @@ export function SystemDesignLessonPlayer({
   const setAnswer = (exerciseId: string, value: string) => {
     answerTouched.current = true
     setSaveError(null)
-    writeLocalDraft(exerciseId, value)
+    if (value.trim().length === 0 || value === savedAnswerByExercise[exerciseId]) {
+      clearLocalDraft(exerciseId)
+    } else {
+      writeLocalDraft(exerciseId, value)
+    }
     setAnswerByExercise((prev) => ({ ...prev, [exerciseId]: value }))
   }
 
@@ -337,15 +364,14 @@ export function SystemDesignLessonPlayer({
               loadError={answerLoadError}
               onRetryLoad={() => setAnswerLoadNonce((n) => n + 1)}
               saveError={saveError}
+              onRevisitRead={() => goToSection("teach")}
             />
 
-            {designPhase === "apply" && (
-              <SectionDoneButton
-                passed={Boolean(passedSections.apply)}
-                completed={sections.apply === "completed"}
-                onMarkDone={completeDesign}
-              />
-            )}
+            <SectionDoneButton
+              passed={Boolean(passedSections.apply)}
+              completed={sections.apply === "completed"}
+              onMarkDone={completeDesign}
+            />
 
             {lessonComplete && (
               <div className="flex flex-col gap-3 pt-1">
