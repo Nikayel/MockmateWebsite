@@ -4,12 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  computeLessonProgress,
-  LESSON_SECTION_ORDER,
-  useTutorialStore,
-} from "@/lib/stores/tutorial-store"
+import { LESSON_SECTION_ORDER, useTutorialStore } from "@/lib/stores/tutorial-store"
 import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
+import { levelProgressPercent } from "@/lib/tutorials/level-path"
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { useCompletedLessons } from "./useCompletedLessons"
 import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phase"
@@ -187,7 +184,10 @@ export function LessonPlayer({
     )
   }
 
-  const progress = computeLessonProgress(sections)
+  const levelPercent = levelProgressPercent(nav.levelLessonIds, completedIds, {
+    id: lesson.id,
+    done: sections.practice === "completed",
+  })
 
   return (
     <LessonTelemetryProvider lessonId={lesson.id} levelId={level.id} skills={lesson.skills}>
@@ -198,7 +198,7 @@ export function LessonPlayer({
         level={level}
         lessonNumber={lessonNumber}
         totalInLevel={totalInLevel}
-        progressPercentage={progress.percentage}
+        levelProgressPercentage={levelPercent}
         sections={sections}
         active={active}
         onSelectSection={goToSection}

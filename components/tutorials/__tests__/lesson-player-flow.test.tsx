@@ -50,6 +50,7 @@ const level = { id: 1, slug: "l1", title: "L1" } as never
 const nav = {
   lessonNumber: 1,
   totalInLevel: 3,
+  levelLessonIds: ["py-l1-x"],
   upNext: [],
   nextStep: { kind: "finished" },
 } as never

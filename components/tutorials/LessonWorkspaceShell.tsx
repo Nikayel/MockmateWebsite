@@ -32,7 +32,8 @@ export interface LessonWorkspaceShellProps {
   level: LeanTutorialLevel<TutorialLevelId>
   lessonNumber: number
   totalInLevel: number
-  progressPercentage: number
+  /** Percent of the LEVEL finished (see `levelProgressPercent`), not of this lesson. */
+  levelProgressPercentage: number
   sections: Record<LessonSection, SectionStatus>
   active: LessonSection
   onSelectSection: (section: LessonSection) => void
@@ -58,7 +59,7 @@ export function LessonWorkspaceShell({
   level,
   lessonNumber,
   totalInLevel,
-  progressPercentage,
+  levelProgressPercentage,
   sections,
   active,
   onSelectSection,
@@ -133,19 +134,19 @@ export function LessonWorkspaceShell({
         <div className="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-3">
           <div className="hidden items-center gap-2 md:flex">
             <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-              Lesson {lessonNumber} / {totalInLevel}
+              Lesson {lessonNumber} of {totalInLevel}
             </span>
             <span
               className="bg-muted h-1.5 w-24 overflow-hidden rounded-full"
               role="progressbar"
-              aria-label="Lesson progress"
-              aria-valuenow={progressPercentage}
+              aria-label={`Level ${level.id} progress`}
+              aria-valuenow={levelProgressPercentage}
               aria-valuemin={0}
               aria-valuemax={100}
             >
               <span
                 className="bg-accent block h-full rounded-full transition-[width] duration-500"
-                style={{ width: `${progressPercentage}%` }}
+                style={{ width: `${levelProgressPercentage}%` }}
               />
             </span>
           </div>

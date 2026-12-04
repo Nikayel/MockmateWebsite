@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   computeLevelPath,
   firstPublishedLesson,
+  levelProgressPercent,
   toLevelListModel,
   withWorkspaceDestinations,
   type LevelListModel,
@@ -224,5 +225,19 @@ describe("firstPublishedLesson", () => {
   it("returns null for an entirely unauthored course", () => {
     expect(firstPublishedLesson([level("empty-level", [])])).toBeNull()
     expect(firstPublishedLesson([])).toBeNull()
+  })
+})
+
+describe("levelProgressPercent", () => {
+  const ids = ["a", "b", "c", "d"]
+  it("measures the level, not the lesson", () => {
+    expect(levelProgressPercent(ids, new Set(["a"]), { id: "b", done: false })).toBe(25)
+  })
+  it("counts the current lesson from live state, since the completed set loads once", () => {
+    expect(levelProgressPercent(ids, new Set(["a"]), { id: "b", done: true })).toBe(50)
+  })
+  it("ignores completions from other levels and handles an empty level", () => {
+    expect(levelProgressPercent(ids, new Set(["zz"]), { id: "a", done: false })).toBe(0)
+    expect(levelProgressPercent([], new Set(), { id: "a", done: true })).toBe(0)
   })
 })

@@ -377,10 +377,29 @@ export interface LevelOutlineModule {
 export interface LessonNavModel<Id extends TutorialLevelId = TutorialLevelId> {
   lessonNumber: number
   totalInLevel: number
+  /** Every lesson id in the current level, in order. Drives the header's level progress bar. */
+  levelLessonIds: string[]
   upNext: UpNextLessonRef[]
   /** Full module-grouped lesson list for the current level (optional for backwards compatibility). */
   levelModules?: LevelOutlineModule[]
   nextStep: LessonNextStep<Id>
+}
+
+/**
+ * Percent of the level finished, for the workspace header bar. The bar sits next to "Lesson 3 of
+ * 12", so it must measure the level: the Read/Apply/Practice checks already show progress inside
+ * the lesson. `completed` is loaded once per page, so the current lesson is counted from live state.
+ */
+export function levelProgressPercent(
+  levelLessonIds: readonly string[],
+  completed: ReadonlySet<string>,
+  current: { id: string; done: boolean }
+): number {
+  if (levelLessonIds.length === 0) return 0
+  const done = levelLessonIds.filter(
+    (id) => completed.has(id) || (id === current.id && current.done)
+  ).length
+  return Math.round((done / levelLessonIds.length) * 100)
 }
 
 /** How many following lessons the workspace "Up next" list shows. */
@@ -439,6 +458,7 @@ export function buildLessonNav<E, Id extends TutorialLevelId>(args: {
   return {
     lessonNumber: idx + 1,
     totalInLevel: args.lessonsInLevel.length,
+    levelLessonIds: args.lessonsInLevel.map((lesson) => lesson.id),
     upNext,
     levelModules,
     nextStep,

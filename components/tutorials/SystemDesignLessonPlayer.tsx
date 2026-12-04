@@ -4,12 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight, Flame, PenLine, Timer } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  computeLessonProgress,
-  LESSON_SECTION_ORDER,
-  useTutorialStore,
-} from "@/lib/stores/tutorial-store"
+import { LESSON_SECTION_ORDER, useTutorialStore } from "@/lib/stores/tutorial-store"
 import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
+import { levelProgressPercent } from "@/lib/tutorials/level-path"
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { fetchDesignAnswer, saveDesignAnswer } from "@/lib/tutorials/design-answers-client"
 import type { LessonDrill } from "@/lib/tutorials/system-design/lesson-drills"
@@ -266,7 +263,10 @@ export function SystemDesignLessonPlayer({
     return true
   }
 
-  const progress = computeLessonProgress(sections, ["teach", "apply"])
+  const levelPercent = levelProgressPercent(nav.levelLessonIds, completedIds, {
+    id: lesson.id,
+    done: sections.practice === "completed",
+  })
   const showDesign = active === "apply" || active === "practice"
   const lessonComplete = sections.practice === "completed"
 
@@ -283,7 +283,7 @@ export function SystemDesignLessonPlayer({
         level={level}
         lessonNumber={lessonNumber}
         totalInLevel={totalInLevel}
-        progressPercentage={progress.percentage}
+        levelProgressPercentage={levelPercent}
         sections={sections}
         active={active}
         onSelectSection={goToSection}
