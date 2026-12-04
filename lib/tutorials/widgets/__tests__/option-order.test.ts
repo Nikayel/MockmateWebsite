@@ -128,7 +128,7 @@ describe("the option permutation is deterministic", () => {
 describe("no position is a winning strategy on the real corpus", () => {
   it("walks a real corpus, so the rates below are measured", () => {
     expect(RENDERED.length).toBeGreaterThan(300)
-    expect(new Set(RENDERED.map((r) => r.levelId)).size).toBe(12)
+    expect(new Set(RENDERED.map((r) => r.levelId)).size).toBe(13)
   })
 
   it("keeps the corpus-wide best position strategy near chance", () => {

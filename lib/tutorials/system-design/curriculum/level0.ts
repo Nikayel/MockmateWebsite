@@ -3348,12 +3348,13 @@ assumption, quantify the trade, and name what you gave up.
 `.trim()
 
 const levelCalibrationTeach = `
-## The same prompt, graded three different ways
+## The same prompt, graded four different ways
 
 The same prompt, "Design a rate limiter," is a pass or a fail depending on the level you are
-interviewing for, and the difference is not "more" but "aimed differently." A staff-depth answer to a
-junior loop can fail if it never finishes, and a junior-depth answer to a staff loop fails for lack of
-proactive depth. Calibration is knowing which one you are in and steering to that rubric.
+interviewing for, and the difference is not "more" but "aimed differently." An intern or junior who
+reaches for a staff-depth answer often never finishes a working baseline, while a junior-depth answer
+in a staff loop fails for lack of proactive depth. Calibration is knowing which bar you are in and
+steering to that rubric.
 
 Most companies grade a system-design round on roughly four axes:
 
@@ -3364,6 +3365,10 @@ Most companies grade a system-design round on roughly four axes:
 
 ### What "complete" means per level
 
+- **Intern / New Grad**: clarity, communication, and a clean 1-to-2-tier baseline. Ask 3 to 4 scoping
+  questions, sketch crisp endpoints and tables, draw client to server to datastore, and explain one
+  obvious scaling move (like adding Redis or a load balancer) when traffic grows. Over-engineering
+  sharding or multi-region early hurts more than it helps.
 - **Junior**: a correct high-level design. Core components (LB, app tier, database, cache), a basic
   path from request to response, and awareness that scale exists. Completeness beats depth. Finishing
   a clean, correct end-to-end design is a strong junior answer. You are not expected to derive novel
@@ -3377,11 +3382,13 @@ Most companies grade a system-design round on roughly four axes:
   doubles our on-call surface," "this triples storage spend at our scale"). You reason about how the
   system evolves over two years, and you make the call on what not to build.
 
-For "Design a rate limiter," concretely: a junior nails token-bucket in a single service plus Redis
-for shared state. A senior adds the distributed-counter race, the sliding-window-vs-token-bucket
-tradeoff, and what happens when Redis is down (fail-open vs fail-closed). A staff candidate
-additionally frames whose traffic and which tier, argues the cost of per-user vs per-IP granularity,
-and picks a degradation policy tied to a business risk.
+For "Design a rate limiter," concretely: an intern or new grad clarifies the limit rule, sketches an
+API middleware checking a per-user counter in memory or shared Redis, returns HTTP 429, and explains
+why shared state matters once you run multiple servers. A junior nails token-bucket in a single
+service plus Redis for shared state. A senior adds the distributed-counter race, the
+sliding-window-vs-token-bucket tradeoff, and what happens when Redis is down (fail-open vs
+fail-closed). A staff candidate additionally frames whose traffic and which tier, argues the cost of
+per-user vs per-IP granularity, and picks a degradation policy tied to a business risk.
 
 ### What the three limiter algorithms actually count
 
@@ -3677,17 +3684,18 @@ you commit to out loud.
 }
 \`\`\`
 
-**Interview nuance:** Match estimation depth and deep-dive count to the level. A junior doing three
-deep dives runs out of time on the basics. A senior who does zero looks shallow. Budget roughly one
+**Interview nuance:** Match estimation depth and deep-dive count to the level. An intern or new grad
+keeps math quick and tackles one clear bottleneck after the basic flow works; a junior doing three
+deep dives runs out of time on the basics; a senior who does zero looks shallow. Budget roughly one
 deep dive for senior, two for staff, in a 45-minute round.
 
 **Interview nuance:** If you do not know the level, ask, or infer it from the recruiter's title and
 the interviewer's follow-ups. When in doubt, deliver a complete junior-plus backbone first, then go
 deep, so you always have a finished answer before you gamble time on depth.
 
-Recap: Aim depth and breadth at the target rubric; junior wants a complete correct design, senior
-wants unaided bottleneck-finding and quantified tradeoffs, staff wants ambiguity-framing plus
-org/cost/reliability and evolution thinking.
+Recap: Aim depth and breadth at the target rubric; intern and new-grad rounds want clear scoping and
+a working baseline, junior wants a complete correct design, senior wants unaided bottleneck-finding
+and quantified tradeoffs, and staff wants ambiguity-framing plus org, cost, and evolution thinking.
 
 \`\`\`cswidget
 {
@@ -4099,6 +4107,476 @@ proposing and checking rather than steamrolling.
 \`\`\`
 `.trim()
 
+const singleServerToMillionsTeach = `
+## Start small, then earn every extra box
+
+One of the fastest ways to fail an intern or new-grad system design round is to draw Kafka, a
+sharded database, and three global regions at minute five. When you pile on components before traffic
+breaks anything, interviewers hear pattern-matching rather than engineering judgment. Strong early-career
+candidates start with the simplest system that works and add each new box only when a concrete limit
+forces it.
+
+![Four stages of scaling a web application from 100 users to 10M+ users](/images/learn/system-design/intern-scaling-ladder.jpg)
+
+At **Stage 1 (100 users)**, one application server and one database handle everything. You can even
+run both on a single virtual machine or pair one app box with a tiny managed database. Deployments
+are trivial, requests take almost zero internal network hops, and debugging stays inside one log
+stream. For a launch prototype or small campus tool, adding distributed infrastructure here wastes
+engineering time and introduces failure modes you do not have traffic to justify.
+
+## Stage 2: 10K users and the first real split
+
+As daily traffic climbs into the thousands, two bottlenecks show up before anything else. First,
+serving images, stylesheets, and video clips straight from your web server saturates its network
+bandwidth and ties up worker threads. Second, growing read queries start competing with writes for
+CPU and disk I/O on your single database instance.
+
+The lean upgrade has three moves: split the database onto its own managed host so web and data tiers
+scale independently, put a **CDN** in front of static assets so edge servers near users absorb file
+traffic, and attach a **read replica** to handle read-heavy dashboards and feeds. Writes still go to
+one primary database, which keeps your data model and transactions simple.
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Stage", "Active users", "What breaks first", "Components you add"],
+  "rows": [
+    ["Stage 1", "~100", "Nothing yet; keep shipping fast", "1 app server + 1 relational DB"],
+    ["Stage 2", "~10K", "Static bandwidth and DB read load", "Managed DB + CDN + read replica"],
+    ["Stage 3", "~1M", "Single app CPU, DB read QPS, slow jobs", "Load balancer + stateless fleet + Redis + async queue"],
+    ["Stage 4", "10M+", "Primary write ceiling and zone outages", "Database sharding + multi-AZ or multi-region"]
+  ],
+  "highlightCols": ["Components you add"],
+  "caption": "Each rung on the scaling ladder enters only after a concrete bottleneck breaks the rung below it."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "stage-two-bottleneck",
+  "prompt": "A campus event app reaches 8,000 daily users on one box. Event photos eat 80% of server bandwidth, and listing queries slow down ticket writes. Which upgrade fits best?",
+  "options": [
+    {
+      "label": "Shard the database by event id and add a Kafka cluster",
+      "feedback": "Sharding and Kafka solve multi-million-user write and event volume. At 8,000 users they add heavy operational complexity without fixing static image bandwidth."
+    },
+    {
+      "label": "Offload images to a CDN and add a managed read replica",
+      "correct": true,
+      "feedback": "Right. A CDN removes the static photo bandwidth from your app server, and splitting onto a managed database with a read replica isolates heavy SELECT queries from ticket writes."
+    },
+    {
+      "label": "Deploy active-active clusters across three global cloud regions",
+      "feedback": "Multi-region active-active replication introduces cross-region latency and conflict handling you do not need when a single managed primary still has plenty of write headroom."
+    },
+    {
+      "label": "Rewrite the web server in a faster compiled language",
+      "feedback": "A faster language does not stop image bytes from saturating network bandwidth or prevent read queries from contending with database writes."
+    }
+  ]
+}
+\`\`\`
+
+## Stage 3: 1M users and stateless horizontal scale
+
+Around one million users, upgrading to a bigger machine (vertical scaling) hits hardware limits, and
+running one application server leaves you with a single point of failure. To scale horizontally, add
+a **load balancer** and run multiple identical app servers behind it. That only works cleanly when
+app servers are **stateless**: move login sessions out of local process memory into a shared
+in-memory store like **Redis** so any server can handle any user request.
+
+At this rung, repeated hot reads (trending items, user profiles, session lookups) also overwhelm read
+replicas. Putting Redis in front of the database cuts hot read latency from milliseconds to under a
+millisecond. Finally, decouple slow background work such as sending emails, resizing uploads, or
+building reports by pushing jobs onto an **async message queue** consumed by separate worker
+processes, keeping user-facing API responses fast.
+
+## Stage 4: 10M+ users, sharding, and interview restraint
+
+Once write volume saturates a single primary database or a data center outage breaks your uptime
+target, you finally reach Stage 4. Here you **shard** (partition) the database across multiple
+primaries using a thoughtful shard key such as \`user_id\` or \`tenant_id\`, deploy stateless and
+stateful tiers across multiple **availability zones (multi-AZ)** for automatic failover, and expand
+to **multi-region** serving when global latency or disaster recovery requires it.
+
+In an intern or new-grad interview, your biggest advantage is narrating the trigger before adding any
+box. Say out loud: "At 10K users one primary database with a CDN is plenty; once hot reads climb
+toward 1M users I will introduce Redis and stateless app servers behind a load balancer." That single
+habit proves you design from real constraints instead of reciting buzzwords.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "scaling-stage-fit",
+  "prompt": "Match each architecture upgrade to the scaling stage where it first earns its keep.",
+  "buckets": [
+    "Stage 2 (10K users)",
+    "Stage 3 (1M users)",
+    "Stage 4 (10M+ users)"
+  ],
+  "items": [
+    {
+      "label": "Serve user photos from a CDN and move Postgres to its own host",
+      "bucket": "Stage 2 (10K users)",
+      "feedback": "Separating the database and offloading static bandwidth to a CDN are the first clean moves once a single server strains."
+    },
+    {
+      "label": "Move session state into Redis so an LB can route to stateless servers",
+      "bucket": "Stage 3 (1M users)",
+      "feedback": "Externalizing sessions unlocks horizontal app-tier scaling and removes the single-server bottleneck."
+    },
+    {
+      "label": "Send image transcoding jobs through an async queue to background workers",
+      "bucket": "Stage 3 (1M users)",
+      "feedback": "Async queues keep slow background work off the request thread once traffic grows into the hundreds of thousands or millions."
+    },
+    {
+      "label": "Partition the primary database across shards by tenant_id",
+      "bucket": "Stage 4 (10M+ users)",
+      "feedback": "Sharding adds routing and cross-shard join costs, so wait until single-primary write throughput or dataset size genuinely forces it."
+    },
+    {
+      "label": "Attach a read replica to absorb growing report SELECT queries",
+      "bucket": "Stage 2 (10K users)",
+      "feedback": "A managed read replica is a low-friction early step when read traffic starts competing with writes."
+    }
+  ],
+  "reveal": "Walk up the ladder one bottleneck at a time: single server, then managed DB plus CDN and replica, then stateless fleet plus Redis and async queue, and only then sharding and multi-AZ."
+}
+\`\`\`
+
+**Sources:** [AWS Well-Architected Performance Pillar](https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/welcome.html) · [Scaling Memcache at Facebook](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala) · Designing Data-Intensive Applications, ch. 1
+`.trim()
+
+const intern30MinPlaybookTeach = `
+## Why intern rounds run on a different clock
+
+Intern and new-grad system design interviews rarely give you a full 45 minutes at the whiteboard.
+After introductions, a brief warm-up, and closing questions, you usually have **30 to 35 minutes** of
+design time. Copying a senior six-phase marathon inside that window is a common trap: candidates burn
+twelve minutes on math and run out of clock before their core architecture works.
+
+![30-minute intern system design interview clock across four focused phases](/images/learn/system-design/intern-interview-clock.jpg)
+
+A tighter clock calls for a cleaner four-phase script. Each phase has a minute checkpoint and a
+visible board artifact, so both you and your interviewer stay synced. Finishing a clean baseline with
+eight minutes left to scale one bottleneck beats an ambitious half-drawn system every time.
+
+## Four phases for a 30-to-35-minute round
+
+Treat these four checkpoints as guardrails you narrate aloud:
+
+- **Phase 1, Clarify (0 to 4 min):** Confirm 2 to 3 core actions, rough scale (thousands vs millions),
+  and 2 out-of-scope features.
+- **Phase 2, API & Data Model (4 to 10 min):** Write 3 to 4 REST endpoints and 2 to 3 core tables
+  with primary and foreign keys so your boxes match real data.
+- **Phase 3, Core Architecture (10 to 22 min):** Draw the minimal working stack (client, load
+  balancer, app server, database, plus object storage for files) and trace one write and one read end
+  to end.
+- **Phase 4, Scale & Bottlenecks (22 to 30 min):** Name the tightest limit on your board (hot reads,
+  heavy uploads, or a single point of failure), apply one fix (cache, CDN, queue, or replica), and
+  state one tradeoff.
+
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "30-minute intern system design clock",
+  "stages": [
+    {
+      "label": "1. Clarify (0-4m)",
+      "note": "2-3 features, scale, out of scope"
+    },
+    {
+      "label": "2. API & Data (4-10m)",
+      "note": "3-4 endpoints and core tables"
+    },
+    {
+      "label": "3. Core Architecture (10-22m)",
+      "note": "minimal stack + traced write/read"
+    },
+    {
+      "label": "4. Scale & Bottlenecks (22-30m)",
+      "note": "one real limit + fix + tradeoff"
+    }
+  ],
+  "highlight": ["3. Core Architecture (10-22m)"],
+  "caption": "Protect minutes 10 to 22 for a complete, traced end-to-end architecture so Phase 4 always has a working design to scale."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "intern-clock-minute-nine",
+  "prompt": "It is minute 9 of a 30-minute intern round. You have agreed on three features, sketched four endpoints, and listed two tables. You feel tempted to calculate exact 5-year disk storage. What should you do next?",
+  "options": [
+    {
+      "label": "Spend five minutes deriving exact 5-year disk storage numbers",
+      "feedback": "Exact multi-year disk math rarely changes an intern-level baseline and steals minutes directly from the core architecture phase."
+    },
+    {
+      "label": "Start core architecture and walk a real request end to end",
+      "correct": true,
+      "feedback": "Right. Phase 2 is done once your core endpoints and tables are clear. Moving into Phase 3 on time guarantees you finish a working end-to-end design before scaling."
+    },
+    {
+      "label": "Expand the scope with four extra social features before drawing boxes",
+      "feedback": "Widening scope mid-round breaks your time budget and leaves less time to finish the core loop you already agreed to build."
+    },
+    {
+      "label": "Jump straight to multi-region database sharding",
+      "feedback": "Sharding before you have drawn a single working server-and-database flow creates complexity with no baseline to anchor it."
+    }
+  ]
+}
+\`\`\`
+
+## What intern interviewers actually grade vs senior rounds
+
+Senior rubrics test unprompted distributed-systems depth: consensus, cross-region replication lag,
+capacity bills, and migrations. Intern and new-grad interviewers grade a practical, high-signal bar:
+
+- **Structured scoping:** asking clear questions and cutting non-core features before drawing.
+- **Coherent end-to-end flow:** endpoints, database tables, and architecture boxes agreeing with one
+  another.
+- **Sound fundamentals:** stateless servers, basic indexes, caching hot reads, and object storage for
+  files.
+- **Coachability:** narrating choices aloud and adapting smoothly to interviewer hints.
+
+You do not need to invent a custom storage engine or quote hardware benchmarks from memory. You need
+a finished, coherent design where every user action reaches a real endpoint, touches a real table,
+and returns a clear response with no dangling arrows.
+
+## How to recover smoothly when you get stuck
+
+Every candidate hits a blank moment during an interview. What hurts you is not pausing briefly; it is
+going silent for 45 seconds or throwing random buzzwords at the board hoping one sticks. Use this
+three-step recovery loop whenever your mind blanks:
+
+1. **Name the exact gap aloud:** "I know this feed query slows down as rows grow, and I am deciding
+   between an index tweak and a Redis cache."
+2. **Anchor back to the baseline:** Point to the concrete query or request path on your board so you
+   reason from facts instead of guessing.
+3. **Propose a starting option and check in:** "Since reads dominate, I would start with cache-aside
+   Redis on a short TTL. Does that direction fit, or should we inspect indexing first?"
+
+Interviewers treat intern rounds as collaborative engineering pairing sessions. Turning a brief stall
+into a clear, structured technical question shows composure, honesty, and strong teamwork under
+pressure.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "intern-recovery-signals",
+  "prompt": "Sort each in-interview behavior by how it lands on an intern or new-grad rubric.",
+  "buckets": [
+    "Builds intern signal",
+    "Hurts intern signal"
+  ],
+  "items": [
+    {
+      "label": "Announcing a 10-second pause to trace a write from client to DB",
+      "bucket": "Builds intern signal",
+      "feedback": "Narrating short pauses keeps the interviewer inside your thought process and shows methodical verification."
+    },
+    {
+      "label": "Drawing Kafka and sharded Cassandra at minute 3 before scoping",
+      "bucket": "Hurts intern signal",
+      "feedback": "Solutioning with heavy distributed tools before agreeing on features reads as buzzword matching."
+    },
+    {
+      "label": "Asking after Phase 2: 'Do these three endpoints cover the core flow?'",
+      "bucket": "Builds intern signal",
+      "feedback": "Short check-ins confirm alignment early and prevent wasting ten minutes on the wrong feature slice."
+    },
+    {
+      "label": "Going silent for a minute while guessing a partition key alone",
+      "bucket": "Hurts intern signal",
+      "feedback": "Long unannounced silence looks like being stuck; name the tradeoff aloud so the interviewer can collaborate."
+    },
+    {
+      "label": "Admitting a gap clearly and anchoring back to the simple baseline",
+      "bucket": "Builds intern signal",
+      "feedback": "Honest gap-naming followed by a grounded baseline proposal demonstrates composure and coachability."
+    }
+  ],
+  "reveal": "Run the 4-phase clock cleanly: 0-4m clarify, 4-10m API and data model, 10-22m traced core architecture, 22-30m one concrete bottleneck and tradeoff, and narrate every pause."
+}
+\`\`\`
+
+**Sources:** [Google Tech Dev Guide: Interviews](https://techdevguide.withgoogle.com/resources/topics/interview-prep/) · [Stripe University Careers](https://stripe.com/jobs/university) · [System Design Primer](https://github.com/donnemartin/system-design-primer)
+`.trim()
+
+const apiToSchemaBridgeTeach = `
+## Turn user actions into a REST contract
+
+In many intern interviews, candidates jump straight to boxes labeled "Backend" and "Database" without
+ever showing how a user click turns into an HTTP request and a stored record. Bridging actions to APIs
+and tables takes only five minutes and makes the rest of your architecture almost write itself.
+
+Start from 3 to 4 core user actions and turn each verb-noun pair into one REST endpoint with explicit
+HTTP status codes. Imagine a link-bookmarking app where signed-in users save a bookmark, list their
+saved links, and delete a link:
+
+- \`POST /v1/bookmarks\` with JSON body \`{ url, title }\` creates a row and returns \`201 Created\`
+  (or \`400\`/\`422\` for a malformed URL, \`401\` if unauthenticated).
+- \`GET /v1/bookmarks?cursor=...&limit=20\` returns \`200 OK\` with the user's newest links and a
+  \`next_cursor\` token for clean pagination.
+- \`DELETE /v1/bookmarks/{id}\` removes the row and returns \`204 No Content\` (or \`404 Not Found\`
+  if missing, \`403 Forbidden\` if another user owns that bookmark).
+
+Naming the exact verbs, paths, and failure codes immediately clarifies what data your server must
+validate and store.
+
+## Map endpoints to tables, keys, and database families
+
+Every core noun in your endpoints becomes a table or collection. Default to a **relational database
+(PostgreSQL)** whenever you have structured records, clear ownership, or foreign-key relationships
+such as \`users\` and \`bookmarks\` joined through \`bookmarks.user_id\`. Relational engines give you
+strong ACID transactions, unique constraints, and flexible queries out of the box.
+
+![Six database families mapped to everyday data access patterns](/images/learn/system-design/database-families-map.jpg)
+
+Reach for a specialized store only when a specific access pattern demands it: a **key-value store**
+(Redis, DynamoDB) for single-key lookups and hot caches, a **document store** for nested variable
+payloads, **object storage (S3)** for large binary files like images and PDFs, or a **search index**
+for full-text queries. Never shove multi-megabyte files into relational rows when an object store URL
+column is cheaper and faster.
+
+\`\`\`csdiagram
+{
+  "type": "er",
+  "tables": [
+    {
+      "name": "users",
+      "columns": [
+        { "name": "id", "key": "pk", "type": "uuid" },
+        { "name": "email", "type": "text UNIQUE" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "name": "bookmarks",
+      "columns": [
+        { "name": "id", "key": "pk", "type": "uuid" },
+        { "name": "user_id", "key": "fk", "type": "uuid" },
+        { "name": "url", "type": "text" },
+        { "name": "title", "type": "text" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    }
+  ],
+  "relations": [
+    { "from": "bookmarks", "to": "users", "kind": "n-1", "label": "owned by" }
+  ],
+  "caption": "Every endpoint maps straight to columns and keys: POST writes a bookmark row, GET filters by user_id ordered by created_at, and DELETE checks ownership via user_id."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "access-pattern-to-store",
+  "prompt": "Pick the cleanest primary storage family for each everyday product requirement.",
+  "buckets": [
+    "Relational (SQL)",
+    "Key-Value / Cache",
+    "Object Store (S3)"
+  ],
+  "items": [
+    {
+      "label": "User accounts, saved bookmarks, and owner foreign keys",
+      "bucket": "Relational (SQL)",
+      "feedback": "Structured entities with ownership checks and relational integrity are the textbook SQL fit."
+    },
+    {
+      "label": "Short-lived session tokens and per-user rate-limit counters",
+      "bucket": "Key-Value / Cache",
+      "feedback": "Simple key lookups with TTL expiry and sub-millisecond reads belong in Redis or a key-value store."
+    },
+    {
+      "label": "User-uploaded profile photos and PDF lecture slides",
+      "bucket": "Object Store (S3)",
+      "feedback": "Large binary blobs belong in S3-class object storage; keep only the lightweight metadata and URL in SQL."
+    },
+    {
+      "label": "Ticket reservations requiring atomic multi-row updates",
+      "bucket": "Relational (SQL)",
+      "feedback": "When two rows must update together without double-booking, ACID relational transactions protect correctness."
+    },
+    {
+      "label": "Hot precomputed product cards fetched by item_id in ~1 ms",
+      "bucket": "Key-Value / Cache",
+      "feedback": "Repeated single-key reads under tight latency budgets belong in an in-memory cache tier."
+    }
+  ]
+}
+\`\`\`
+
+## Pick the 1 to 2 indexes that prevent full-table scans
+
+Primary keys give you fast lookups by \`id\`, yet most product screens do not fetch by bookmark
+\`id\`. Your list endpoint executes \`WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20\`. Without
+a secondary index supporting that access pattern, the database scans every row in the table (an
+\`O(N)\` full-table scan) and stalls as soon as the table hits millions of rows.
+
+One targeted composite B-tree index solves the problem: put the equality filter column first and the
+sort column second so the engine jumps directly to that owner's slice in \`O(log N)\` time and reads
+20 already-ordered rows. Resist indexing every column just in case. Every extra index consumes RAM
+and disk and forces extra tree updates on every \`INSERT\` or \`UPDATE\`.
+
+## Cross-check the bridge before drawing boxes
+
+Before moving to architecture diagrams, run a quick 30-second audit on your board:
+
+1. Does every endpoint read or write a real table you drew?
+2. Does every frequent \`WHERE\` and \`ORDER BY\` query have an index (or key-value lookup) that
+   avoids scanning the full table?
+3. Are unique business rules (such as one email per account or one RSVP per user per event) enforced
+   by a unique constraint in the schema rather than hoped for in application code?
+
+When all three checks pass, your API, schema, and indexes form a rock-solid foundation for scaling.
+That short check also catches missing foreign keys, orphan tables, and unindexed list endpoints before
+you ever draw a cache or load balancer.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "composite-index-choice",
+  "prompt": "Your bookmarks table has 20M rows and primary key (id). Users constantly load their newest 20 links with WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20. Which index stops full-table scans best?",
+  "options": [
+    {
+      "label": "A single-column index on created_at descending only",
+      "feedback": "Ordering globally by created_at still forces the database to inspect rows from thousands of other users until it finds 20 matching your user_id."
+    },
+    {
+      "label": "Composite index placing user_id first, then created_at DESC",
+      "correct": true,
+      "feedback": "Right. Putting the equality predicate (user_id) first narrows the B-tree to one user's entries, and trailing created_at DESC lets Postgres read the newest 20 rows in order without sorting."
+    },
+    {
+      "label": "Separate single-column indexes on every column in the bookmarks table",
+      "feedback": "Indexing every column slows down every write, bloats memory, and still cannot beat one composite index tailored to the exact filter-and-sort query."
+    },
+    {
+      "label": "No secondary index since primary key id already exists",
+      "feedback": "The primary key index is ordered by bookmark id, not user_id, so querying by user_id triggers an expensive full-table scan."
+    }
+  ],
+  "reveal": "Always bridge actions to endpoints, endpoints to tables and keys, and hot queries to 1 or 2 targeted composite indexes with equality columns before range or sort columns."
+}
+\`\`\`
+
+**Sources:** [PostgreSQL Multicolumn Indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html) · [MDN HTTP Response Status Codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status) · Designing Data-Intensive Applications, ch. 3
+`.trim()
+
 export const systemDesignLevel0: DesignLevel = {
   id: 0,
   slug: "interview-method",
@@ -4141,6 +4619,32 @@ export const systemDesignLevel0: DesignLevel = {
               "Explicitly negotiate out-of-scope items (search, ads, DMs) to protect the time budget.",
               "Restate the problem back to confirm shared understanding, then commit and move on.",
               "Common wrong turn: interrogating with 15 questions or jumping to boxes before scoping.",
+            ],
+            rubric: [
+              {
+                name: "Question count and focus",
+                weak: "Asks a sprawling list of ten or more trivia questions or skips scoping and starts drawing components.",
+                adequate:
+                  "Limits questions to three to five items, but includes low-impact choices like programming language or cloud vendor.",
+                strong:
+                  "Asks three to five high-leverage questions covering actors, feature slice, scale, and read-to-write mix.",
+              },
+              {
+                name: "Design-branch narrowing",
+                weak: "Lists clarifying questions without showing how any answer changes the resulting architecture.",
+                adequate:
+                  "Notes generally that answers affect scale, without tying specific answers to concrete component choices.",
+                strong:
+                  "Links each likely answer to a pruned branch, such as read-heavy feeds pushing toward caching and fan-out.",
+              },
+              {
+                name: "Out-of-scope boundary and restatement",
+                weak: "Leaves search, ads, and direct messages ambiguous and never confirms a shared contract before moving on.",
+                adequate:
+                  "Defers a couple of secondary features, yet skips restating the agreed slice back to the interviewer.",
+                strong:
+                  "Explicitly parks non-core features like search and ads, then restates the agreed slice in one confirming sentence.",
+              },
             ],
           },
           practice: {
@@ -4190,6 +4694,32 @@ export const systemDesignLevel0: DesignLevel = {
               "The three map cleanly to three core entities (User, Photo, Follow) and three endpoints, which keeps the design coherent: every box drawn later traces back to one of these.",
               "Explicitly defer likes, comments, stories, DMs, search, notifications, and explore because they are additive rather than structural: new tables and endpoints keyed on existing entities that do not alter how a photo is posted or a feed is assembled, so bolting them on later is incremental work, not a redesign.",
               "Common wrong turn: listing ten requirements including likes, comments, stories, DMs, and search, then running out of time having designed none of them properly. Three well-chosen requirements covering the full create-graph-consume loop beat ten shallow ones.",
+            ],
+            rubric: [
+              {
+                name: "Core user-loop coverage",
+                weak: "Lists six or more scattered features or omits one leg of the create, follow-graph, and feed-consume loop.",
+                adequate:
+                  "Picks three user-facing capabilities, but mixes a secondary feature like likes into the core three.",
+                strong:
+                  "Selects post photo, follow user, and view home feed so the create, social graph, and consume loop is complete.",
+              },
+              {
+                name: "Capability-to-API traceability",
+                weak: "Phrases requirements as backend components or vague wishes rather than testable user capabilities.",
+                adequate:
+                  "Writes clear 'users should be able to' statements without connecting them to entities or API endpoints.",
+                strong:
+                  "Frames each capability as 'users can X' and maps it directly to its core entity, endpoint, and data path.",
+              },
+              {
+                name: "Structural deferral rationale",
+                weak: "Never names out-of-scope features, or defers items solely because there is not enough time.",
+                adequate:
+                  "Lists deferred features like comments, stories, and DMs without explaining why adding them later is safe.",
+                strong:
+                  "Defers likes, comments, stories, and search while showing they are additive layers that do not alter core posting or feed assembly.",
+              },
             ],
           },
           practice: {
@@ -4501,6 +5031,32 @@ export const systemDesignLevel0: DesignLevel = {
               "**Single-machine ceilings:** a tuned stateless app server ~10k to 50k QPS; a Redis node ~100k+ ops/sec; a single relational primary a few thousand writes/sec and tens of thousands of reads/sec; one tuned server ~100k+ live WebSocket connections. These turn any QPS number into a server or shard count in one step.",
               "Common wrong turn: quoting a same-DC round trip as tens of milliseconds or a memory read as microseconds, which throws every downstream latency budget off by orders of magnitude.",
             ],
+            rubric: [
+              {
+                name: "Ordering and magnitudes",
+                weak: "Misorders key tiers or quotes figures off by 100x or more, such as putting same-DC RTT at tens of milliseconds.",
+                adequate:
+                  "Orders RAM, SSD, same-DC RTT, HDD seek, and cross-region RTT accurately, with one magnitude off by roughly 10x.",
+                strong:
+                  "Orders all five tiers accurately and quotes RAM (~100 ns), SSD (~100 us), same-DC (~0.5 ms), HDD (~10 ms), and cross-region (~50-150 ms).",
+              },
+              {
+                name: "Design consequences of cliffs",
+                weak: "Recites raw latency numbers as trivia without linking any gap to an architecture decision.",
+                adequate:
+                  "Notes that memory is faster than disk, yet never connects cross-region RTT or seek time to system choices.",
+                strong:
+                  "Converts the 1,000x RAM-to-SSD cliff into caching and the ~100 ms cross-region hop into regional replicas and async replication.",
+              },
+              {
+                name: "Unit conversions and box ceilings",
+                weak: "Omits seconds-per-day conversions and single-machine throughput ceilings needed to size servers.",
+                adequate:
+                  "Quotes ~86,400 seconds per day or one machine ceiling, without showing how QPS turns into a server count.",
+                strong:
+                  "Uses ~10^5 s/day plus rough ceilings (~10k QPS app server, ~100k+ Redis ops, ~5k DB writes) to translate QPS into host counts.",
+              },
+            ],
           },
           practice: {
             id: "sd-l0-latency-numbers-practice",
@@ -4559,6 +5115,32 @@ export const systemDesignLevel0: DesignLevel = {
               "**Phase 5, Deep dive (~10 min).** Attack the tightest NFR: redirect read latency and availability. Cache hot codes in Redis, use 301 vs 302 deliberately, discuss key-generation collisions. Exit: the read-path bottleneck has a committed solution.",
               "**Phase 6, Wrap-up (~3 min).** Top remaining bottleneck (cache stampede on a viral link), main failure mode (datastore hot partition), monitoring (redirect p99, cache hit rate), cost driver (read QPS and storage). Exit: all four stated.",
               "Common wrong turn: spending 12 minutes debating base62 vs hashing in phase 3 and never finishing the diagram. Lock a good-enough key scheme and move on.",
+            ],
+            rubric: [
+              {
+                name: "Minute budget balance",
+                weak: "Spends 15 or more minutes on requirements and math, starving high-level design and the deep dive.",
+                adequate:
+                  "Lists six phases summing to 45 minutes, though phases 1 and 2 still absorb more than ten minutes.",
+                strong:
+                  "Keeps scoping and estimation within 5 to 7 minutes and reserves the bulk of the clock for design, deep dive, and a 3-minute wrap-up.",
+              },
+              {
+                name: "Concrete exit criteria",
+                weak: "Labels each phase by name only, with no stopping condition showing when it is safe to advance.",
+                adequate:
+                  "States rough goals per phase, yet leaves estimation or high-level design open to open-ended drift.",
+                strong:
+                  "Pairs every phase with a checkable exit gate, such as QPS plus storage locked or both create and redirect traced end to end.",
+              },
+              {
+                name: "URL-shortener alignment and narration",
+                weak: "Copies a generic phase list that never applies to URL shortening or skips narrating phase handoffs.",
+                adequate:
+                  "Adapts phases to short links, but focuses the deep dive on minor details instead of redirect read latency.",
+                strong:
+                  "Aims the deep dive at redirect latency and availability, includes narrated phase transitions, and covers wrap-up bottlenecks.",
+              },
             ],
           },
           practice: {
@@ -4766,11 +5348,12 @@ export const systemDesignLevel0: DesignLevel = {
             ],
             modelAnswerOutline: [
               "Grade against four axes: problem navigation, technical excellence, communication, proactive depth. The prompt is the same; the aim differs.",
+              "**Intern / New Grad (clarity and working end-to-end basics):** clarify the limit rule and scope (e.g. 100 req/min per user), sketch an API middleware or gateway checking a counter in memory or shared Redis once multiple servers run, return HTTP 429 with Retry-After, and trace one allowed and one rejected request end to end without over-engineering sharding or multi-region.",
               "**Junior (completeness over depth):** define the goal (cap requests per user per window), pick token bucket, place the limiter as middleware in the API gateway backed by a shared Redis counter so multiple app instances agree, draw the request path, and state the response (HTTP 429 with Retry-After). No holes, correct components, end to end. Zero to one estimation, no unprompted deep dives expected. Finishing cleanly is the win.",
               "**Senior (unaided depth and quantified tradeoffs):** everything above, plus proactively raising the concurrency problem: two instances read-modify-write the same Redis counter and race, so reach for atomic INCR with expiry or a Lua script. Compare fixed window (cheap, allows a 2x burst at the boundary) vs sliding-window-log (accurate, more memory) vs token bucket (smooth, tunable) and commit with a reason. Ask what happens when Redis is unavailable and pick fail-open or fail-closed on purpose. One solid deep dive, estimation that sizes the Redis memory. Drive without prompting.",
               "**Staff+ (ambiguity, org, cost, evolution):** first frame the under-specified prompt: rate limiting for what, external API abuse, internal service protection, or fairness? Who is the key: user, IP, or API token, and what does each choice cost? Extend tradeoffs past the technical: a per-user distributed limiter adds a Redis dependency to every request, expanding the on-call and failure surface, so an approximate local limiter with periodic sync may be worth the accuracy loss. Reason about evolution (start centralized, move to a sidecar/local-token design as QPS grows) and make an explicit call on what not to build now.",
-              "Budget roughly one deep dive for senior, two for staff, in a 45-minute round; a junior spending the clock on three dives never finishes the basics.",
-              "Common wrong turn: giving a staff-depth, never-finished answer to a junior prompt, or a bare token-bucket sketch with no bottleneck-finding to a staff loop.",
+              "Budget roughly zero to one focused bottleneck for intern/junior, one deep dive for senior, and two for staff; spending the whole clock on deep dives before the baseline works fails at every level.",
+              "Common wrong turn: giving a staff-depth, never-finished answer to an intern or junior prompt, or a bare token-bucket sketch with no bottleneck-finding to a staff loop.",
             ],
           },
           practice: {
@@ -4893,6 +5476,232 @@ export const systemDesignLevel0: DesignLevel = {
               "**Cover the edges:** client send-time cannot be trusted for ordering, so order by server-assigned sequence and use client timestamps only for display. Handle out-of-order delivery (a client receives seq 5 before seq 4) by having the client buffer and reorder by sequence.",
               "**Board hygiene for remote:** plain boxes and labeled arrows, write 'ordering: per-conversation seq #' directly on the diagram so the decision is visible without re-explaining, and talk a little more to fill the missing body-language channel.",
               "**Close the loop:** check in ('does that resolve the ordering concern, or should I go further?') before returning to storage, confirming you actually closed their worry rather than assuming it from silence.",
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: "sd-l0-m5",
+      title: "Intern & New-Grad Fast Start",
+      description:
+        "Scale step by step from one server to 10M+ users, pace a 30-minute intern round across four phases, and translate user actions into clean APIs, tables, and indexes.",
+      lessons: [
+        {
+          id: "sd-l0-single-server-to-millions",
+          title: "From 1 Server to 10M Users: Scaling Ladder",
+          summary:
+            "Grow a web app across four clear stages from 100 users to 10M+, and see why premature sharding sinks intern interviews.",
+          estimatedMinutes: 12,
+          difficulty: "easy",
+          skills: ["scaling", "architecture", "intern-prep"],
+          teach: {
+            markdown: singleServerToMillionsTeach,
+            estimatedMinutes: 6,
+          },
+          apply: {
+            id: "sd-l0-single-server-to-millions-apply",
+            prompt:
+              "Walk a campus study-group web app through all four scaling stages from 100 users to 10M+ users, naming the bottleneck that triggers each stage and the exact component you add.",
+            thinkAbout: [
+              "What breaks first at 10K users when everything runs on a single box?",
+              "Why must user sessions leave local app memory before you add a load balancer at 1M users?",
+              "Which write or availability pressure finally justifies database sharding and multi-AZ at 10M+ users?",
+            ],
+            modelAnswerOutline: [
+              "**Stage 1 (~100 users):** one application server and one relational database (Postgres) handling user accounts, study groups, and posts. Zero extra moving parts keeps deploys fast and debugging trivial.",
+              "**Stage 2 (~10K users):** uploaded syllabus PDFs and images saturate web bandwidth, and group-listing reads compete with writes on one DB node. Move Postgres to a managed host, serve static assets through a CDN (backed by object storage), and attach one read replica for browsing queries.",
+              "**Stage 3 (~1M users):** a single app box hits CPU limits and becomes a single point of failure, hot group pages hammer the replica, and reminder emails slow down HTTP requests. Externalize session state into Redis, scale stateless app servers horizontally behind a load balancer, cache hot group reads in Redis, and push emails and PDF thumbnails onto an async queue with worker processes.",
+              "**Stage 4 (10M+ users):** write throughput saturates a single primary database and a single availability zone outage breaks availability targets. Shard the primary database on `school_id` or `group_id` (naming cross-shard lookup tradeoffs), run stateless and database tiers multi-AZ for automatic failover, and add multi-region replicas only if global latency demands it.",
+              "Common wrong turn: drawing Kafka, sharded databases, and multi-region failover at Stage 1 before traffic breaks a single server.",
+            ],
+            rubric: [
+              {
+                name: "Bottleneck-driven evolution",
+                weak: "Drops caches, queues, and shards onto the first diagram without stating which traffic limit broke.",
+                adequate:
+                  "Sequences components across stages from small to large, but gives generic reasons like needing more scale.",
+                strong:
+                  "Names the specific bottleneck that breaks at each stage, such as image egress, read load, or primary writes, before adding a box.",
+              },
+              {
+                name: "Stateless tier and async boundary",
+                weak: "Scales app servers horizontally while leaving sessions in local memory or blocking requests on slow tasks.",
+                adequate:
+                  "Adds a load balancer and cache at mid scale, but omits either externalized sessions or an async job queue.",
+                strong:
+                  "Externalizes session state into Redis for a stateless fleet behind a load balancer and moves slow jobs to an async queue.",
+              },
+              {
+                name: "Stage-4 sharding restraint",
+                weak: "Introduces database sharding or multi-region replication at 100 or 10K users when a single primary suffices.",
+                adequate:
+                  "Defers sharding until 10M+ users, but never names a partition key or why multi-AZ enters for availability.",
+                strong:
+                  "Holds off on sharding until primary write throughput saturates, picks a concrete shard key, and adds multi-AZ for resilience.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l0-single-server-to-millions-practice",
+            prompt:
+              "Explain how you would evolve a college course-review site from 500 students during registration week to 5M users across universities, including what you intentionally leave out at launch.",
+            thinkAbout: [
+              "Why is registration week a read-heavy spike, and which Stage 2 and Stage 3 levers absorb it cheaply?",
+              "What stays deliberately unbuilt at 500 users so you ship cleanly without operational drag?",
+              "At 5M users across schools, what shard key keeps most course-listing queries on a single partition?",
+            ],
+            modelAnswerOutline: [
+              "**Launch (500 students):** one web server and one Postgres database. Intentionally leave out Redis, Kafka, sharding, and microservices because one box easily serves hundreds of students.",
+              "**Growing campus (10K to 50K users):** registration week creates sharp read spikes on popular course pages. Split Postgres to a managed instance, add a read replica for review reads, and serve static bundles and instructor headshots from a CDN.",
+              "**National scale (1M users):** move sessions to Redis, run stateless app servers behind an L7 load balancer, cache hot course review summaries in Redis with short TTLs, and push profanity moderation and email digests to an async queue.",
+              "**Multi-university peak (5M+ users):** deploy multi-AZ for availability and partition review data by `university_id` once a single primary nears write or storage limits, keeping per-campus course lookups on one shard.",
+              "Common wrong turn: trying to shard reviews at 500 users or neglecting read caching for the registration-week read storm.",
+            ],
+          },
+        },
+        {
+          id: "sd-l0-intern-30min-playbook",
+          title: "The 30-Minute Intern Interview Playbook",
+          summary:
+            "Pace a 30-to-35-minute intern or new-grad system design round across four phases, hit the real rubric, and recover smoothly when stuck.",
+          estimatedMinutes: 10,
+          difficulty: "easy",
+          skills: ["time-management", "communication", "intern-prep"],
+          teach: {
+            markdown: intern30MinPlaybookTeach,
+            estimatedMinutes: 5,
+          },
+          apply: {
+            id: "sd-l0-intern-30min-playbook-apply",
+            prompt:
+              "Plan a 30-minute intern system design walkthrough for a campus lost-and-found app across all four phases, stating what goes on the board in each phase and one scripted recovery move if you stall on scaling.",
+            thinkAbout: [
+              "Which 2 to 3 core features fit inside a 4-minute clarify window, and what do you park out of scope?",
+              "How do your Phase 2 endpoints and tables directly anchor the boxes you draw in Phase 3?",
+              "What exact sentence gets you unstuck aloud without guessing buzzwords?",
+            ],
+            modelAnswerOutline: [
+              "**Phase 1, Clarify (0 to 4 min):** pin 3 core features on the top-left of the board (post a found item with a photo, browse/search recent items, mark an item claimed), confirm rough scale (~50K students, read-heavy), and park real-time chat and ML image matching out of scope.",
+              "**Phase 2, API & Data Model (4 to 10 min):** write 3 REST endpoints (`POST /v1/items`, `GET /v1/items?category=...&cursor=...`, `PATCH /v1/items/{id}/claim`) and 2 core tables (`users`, `lost_items` with `id`, `reporter_id`, `status`, `photo_url`, `created_at`). Check in briefly with the interviewer before drawing boxes.",
+              "**Phase 3, Core Architecture (10 to 22 min):** draw client, load balancer, stateless API server, Postgres database, and S3 object storage + CDN for item photos. Trace one write (upload photo to S3 via pre-signed URL, save metadata row in Postgres) and one read (query open items by category and recency).",
+              "**Phase 4, Scale & Bottlenecks (22 to 30 min):** name the hottest bottleneck (repeated homepage browsing of recent open items), add a Redis cache-aside layer plus a composite index on `(status, created_at DESC)`, and state one tradeoff (short TTL means a claimed item may appear open for a few seconds until purged).",
+              "**Stuck recovery script:** 'I know querying open items by category and date could slow down as history grows, so anchoring back to our Postgres table, I am weighing a composite index versus a Redis cache. Since reads dominate, I would start with the index and add Redis for the first page. Does that sound right to explore?'",
+              "Common wrong turn: burning 12 minutes on storage arithmetic and reaching minute 25 with no traced read or write flow.",
+            ],
+            rubric: [
+              {
+                name: "Four-phase time allocation",
+                weak: "Spends half the round on requirements or skips straight to boxes with no clear minute checkpoints.",
+                adequate:
+                  "Lists all four phases with rough times, but leaves unclear what concrete deliverable ends each phase.",
+                strong:
+                  "Budgets clarify, API and schema, core architecture, and scaling inside 30 minutes with an explicit board artifact per phase.",
+              },
+              {
+                name: "Intern-calibrated scope",
+                weak: "Piles on senior complexity like multi-region replication or custom queues before a basic path works.",
+                adequate:
+                  "Keeps the architecture simple, yet misses either tracing a concrete request or checking in on scope.",
+                strong:
+                  "Locks 2 to 3 core features, traces one write and read through a clean baseline, and saves one focused bottleneck for phase 4.",
+              },
+              {
+                name: "Stuck-moment recovery",
+                weak: "Offers no recovery plan when stuck, or suggests guessing buzzwords and going quiet to think alone.",
+                adequate:
+                  "Mentions asking the interviewer for help, without anchoring the question to a concrete baseline or gap.",
+                strong:
+                  "Names the specific gap aloud, anchors back to the simple working design, and proposes a testable option to invite feedback.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l0-intern-30min-playbook-practice",
+            prompt:
+              "Outline how you would run a 35-minute new-grad interview for a real-time classroom Q&A board where the interviewer interrupts at minute 15 to ask how you handle a sudden 10x spike during a lecture.",
+            thinkAbout: [
+              "What should already be on the board by minute 15 so the interruption has a solid foundation?",
+              "How do you acknowledge the interviewer's pivot without losing control of the remaining 20 minutes?",
+              "Which two lightweight levers (caching hot question lists, SSE/polling throttle, async upvote batching) handle the lecture burst?",
+            ],
+            modelAnswerOutline: [
+              "**Minutes 0 to 15 (before the pivot):** scope to post question, upvote question, and view top questions per lecture (0 to 4m); write the 3 endpoints and `lectures`, `questions`, `upvotes` tables (4 to 10m); sketch the basic client -> LB -> stateless API -> Postgres path and trace posting a question (10 to 15m).",
+              "**Handling the minute-15 interruption:** welcome the hint aloud ('Great point, let us zoom in on that 10x lecture burst now, and I will keep the last 5 minutes for a quick wrap-up'). Never brush off the interviewer to finish a rehearsed script.",
+              "**Minutes 15 to 29 (solving the 10x burst):** identify that 1,000 students refreshing the same lecture board simultaneously creates a read and upvote hot spot on one `lecture_id`. Cache the top-questions list per lecture in Redis with short TTL or event-driven invalidation, push live updates via SSE instead of tight 1-second polling, and guard duplicate upvotes with a unique `(question_id, user_id)` constraint.",
+              "**Minutes 29 to 35 (wrap-up):** check back on the basic flow, name one tradeoff (briefly stale upvote counts in exchange for protecting Postgres), and summarize monitoring metrics (p99 board load latency, Redis hit rate).",
+            ],
+          },
+        },
+        {
+          id: "sd-l0-api-to-schema-bridge",
+          title: "From User Actions to APIs & Database Schemas",
+          summary:
+            "Translate three user actions into clean REST endpoints, status codes, relational or NoSQL tables, keys, and the indexes that avoid full scans.",
+          estimatedMinutes: 12,
+          difficulty: "easy",
+          skills: ["api-design", "data-modeling", "indexing", "intern-prep"],
+          teach: {
+            markdown: apiToSchemaBridgeTeach,
+            estimatedMinutes: 6,
+          },
+          apply: {
+            id: "sd-l0-api-to-schema-bridge-apply",
+            prompt:
+              "Translate three core actions for an event RSVP app (create event, RSVP to event, list an event's attendees) into REST endpoints with status codes, database tables with keys, and the 1 to 2 indexes that keep queries fast.",
+            thinkAbout: [
+              "Which HTTP verbs and status codes cleanly express creation, duplicate RSVP conflicts, and missing events?",
+              "What primary keys, foreign keys, and unique constraints enforce one RSVP per user per event?",
+              "Which composite index prevents a full-table scan when listing an event's attendees in order?",
+            ],
+            modelAnswerOutline: [
+              "**REST endpoints & status codes:** `POST /v1/events` (`{ title, starts_at, capacity }`) -> `201 Created` (`400`/`422` invalid input, `401` unauthenticated); `POST /v1/events/{eventId}/rsvps` -> `201 Created` (`404` unknown event, `409 Conflict` if already RSVPed or event full); `GET /v1/events/{eventId}/attendees?cursor=...&limit=50` -> `200 OK` with paginated attendees.",
+              "**Core relational tables (PostgreSQL):** `users(id PK, email UNIQUE, name)`, `events(id PK, host_id FK -> users.id, title, starts_at, capacity, created_at)`, and `rsvps(id PK, event_id FK -> events.id, user_id FK -> users.id, status, created_at)` with a `UNIQUE (event_id, user_id)` constraint so duplicate RSVPs are blocked atomically at the database layer.",
+              "**Targeted indexes:** (1) `UNIQUE (event_id, user_id)` automatically speeds duplicate checks and per-user RSVP lookups; (2) composite B-tree index on `rsvps(event_id, created_at DESC, id DESC)` lets the attendee listing endpoint seek straight to one event's rows already sorted for cursor pagination without a full-table scan.",
+              "**Bridge verification:** every endpoint touches a named table, every hot `WHERE`/`ORDER BY` uses an index with equality (`event_id`) before sort (`created_at`), and non-critical columns stay unindexed to keep writes fast.",
+              "Common wrong turn: checking duplicate RSVPs with an application `SELECT` before `INSERT` (races under concurrent taps) or forgetting the composite index on `rsvps(event_id, created_at DESC)`.",
+            ],
+            rubric: [
+              {
+                name: "REST endpoints and status codes",
+                weak: "Names vague actions without HTTP verbs, resource paths, or concrete success and error status codes.",
+                adequate:
+                  "Defines REST paths for the three actions with 200 responses, but misses 201, 409, or authorization errors.",
+                strong:
+                  "Maps all three actions to clean REST verbs and paths with accurate 201, 200, 400, 404, and duplicate-RSVP 409 codes.",
+              },
+              {
+                name: "Schema keys and relationships",
+                weak: "Lists loose field names with no primary keys, foreign keys, or constraint preventing duplicate RSVPs.",
+                adequate:
+                  "Models events and rsvps tables with primary and foreign keys, yet leaves duplicate RSVPs unguarded.",
+                strong:
+                  "Defines events and rsvps tables with primary keys, foreign keys, and a unique constraint on (event_id, user_id).",
+              },
+              {
+                name: "Query-aligned indexing",
+                weak: "Adds no secondary indexes beyond primary keys, or indexes every column without naming the write cost.",
+                adequate:
+                  "Adds an index on event_id for listing attendees, but ignores sort order or pagination efficiency.",
+                strong:
+                  "Adds a composite index ordered with equality key first and sort column second to serve paginated lists without full scans.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l0-api-to-schema-bridge-practice",
+            prompt:
+              "Translate a team task-tracker workflow (create task, assign task, list open tasks for a project ordered by due date) into REST endpoints, relational tables, and composite indexes, and justify why one blob or cache store sits outside SQL.",
+            thinkAbout: [
+              "How do you structure a partial update like assigning a task (`PATCH`) vs creating one (`POST`)?",
+              "What exact column order belongs in the composite index for `WHERE project_id = ? AND status = 'open' ORDER BY due_at ASC`?",
+              "Which piece of task data (file attachments or hot project summary counts) belongs outside PostgreSQL?",
+            ],
+            modelAnswerOutline: [
+              "**REST endpoints:** `POST /v1/projects/{projectId}/tasks` -> `201 Created`; `PATCH /v1/tasks/{taskId}` (`{ assignee_id }`) -> `200 OK` (`403` if outside project, `404` if missing); `GET /v1/projects/{projectId}/tasks?status=open&cursor=...&limit=25` -> `200 OK`.",
+              "**Relational tables:** `projects(id PK, name)`, `users(id PK, email UNIQUE)`, `tasks(id PK, project_id FK -> projects.id, assignee_id FK -> users.id NULLABLE, title, status, due_at, attachment_url, created_at)`.",
+              "**Composite index:** `tasks(project_id, status, due_at ASC, id ASC)` puts both equality filters (`project_id`, `status`) ahead of the sort column (`due_at`) so listing open project tasks stays `O(log N)` without sorting millions of closed rows. Optionally add `tasks(assignee_id, status)` only if a 'My Tasks' screen is in scope.",
+              "**Store outside SQL:** store task file attachments (screenshots, specs, PDFs) in S3-class object storage referenced by `attachment_url` in `tasks`, keeping relational rows compact and backups fast (or cache hot project task boards in Redis if read traffic spikes).",
             ],
           },
         },

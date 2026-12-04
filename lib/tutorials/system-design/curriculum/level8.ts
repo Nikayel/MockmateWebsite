@@ -2074,6 +2074,10 @@ You do not encrypt terabytes directly with a master key. Instead a **Data Encryp
 }
 \`\`\`
 
+![AEAD envelope encryption combining AES-256-GCM ciphertext, authentication tag, AAD context, and KMS-wrapped DEK](/images/learn/system-design/aead-envelope-crypto.jpg)
+
+For deeper AEAD mechanics including nonce uniqueness, AES-256-GCM authentication tags, and binding row context via AAD, see [Symmetric Encryption & AEAD](/learn/system-design/applied-cryptography/sd-l12-aead-symmetric).
+
 ## Why not just call the KMS on every row
 
 "You do not encrypt terabytes directly with a master key" is the sentence everyone repeats, and it is worth an interview point only if you can say what the alternative costs. Two approximate figures decide it: a cloud KMS charges on the order of 3 cents per 10,000 requests, and a region's KMS request quota is measured in tens of thousands of operations a second shared across every service you run. Treat both as magnitudes rather than quotes, because the digits drift and the ratio does not.
@@ -4618,6 +4622,32 @@ export const systemDesignLevel8: DesignLevel = {
               "**Account recovery, the real weak link:** reset uses a single-use, signed, 15-minute token delivered to a verified channel, is rate-limited, and re-verifies a second factor before allowing password or MFA changes. Support-driven recovery requires identity proofing, not just 'I forgot,' because social engineering of support is a top real-world compromise path.",
               "Common wrong turn: reaching for MD5 or SHA-256 'because it is a hash,' or returning 'no such user' on login. Both are instant disqualifiers: fast hashes make a dump crackable, and distinct errors hand attackers a valid-account oracle.",
             ],
+            rubric: [
+              {
+                name: "Password hashing and pepper",
+                weak: "Uses fast hashes like SHA-256, encrypts passwords reversibly, or omits per-user random salts.",
+                adequate:
+                  "Hashes passwords with bcrypt or argon2id and unique salts without isolating a KMS-backed pepper outside the DB.",
+                strong:
+                  "Uses tuned argon2id with 16-byte per-user salts plus a KMS-held pepper so an offline database dump remains uncrackable.",
+              },
+              {
+                name: "Login enumeration and stuffing",
+                weak: "Returns distinct 'unknown user' errors or omits rate limits and breached-password checks.",
+                adequate:
+                  "Returns generic login errors and rate-limits IPs without timing parity or k-anonymity breached-password screening.",
+                strong:
+                  "Prevents enumeration with uniform errors and timing, pairs per-account/IP rate limits with HIBP k-anonymity screening.",
+              },
+              {
+                name: "MFA and account recovery",
+                weak: "Defaults to SMS OTP alone or leaves password reset and support recovery unguarded.",
+                adequate:
+                  "Adds TOTP or passkey MFA without hardening single-use reset tokens or support-driven recovery checks.",
+                strong:
+                  "Defaults to phishing-resistant passkeys or TOTP, flags SMS SIM-swap risk, and locks recovery behind short single-use tokens and proofing.",
+              },
+            ],
           },
           practice: {
             id: "sd-l8-auth-credentials-practice",
@@ -4714,6 +4744,32 @@ export const systemDesignLevel8: DesignLevel = {
               "**Security parameters:** always send `state` (CSRF), `nonce` (OIDC replay), and PKCE; require exact redirect-URI matching. For enterprise customers, support OIDC (or SAML) SSO plus SCIM provisioning so deprovisioning is automatic.",
               "Common wrong turn: saying 'we use OAuth' without naming a grant, or reaching for the Implicit flow, which OAuth 2.1 removed. Also wrong: using the ID token to call APIs (it is for authentication, not an API access token) or the access token to identify the user.",
             ],
+            rubric: [
+              {
+                name: "OAuth versus OIDC separation",
+                weak: "Conflates authentication and authorization, using an OAuth access token to identify users or an ID token to call APIs.",
+                adequate:
+                  "Distinguishes OIDC for sign-in from OAuth for API access without specifying ID token claim verification.",
+                strong:
+                  "Separates OIDC ID tokens validated via JWKS (iss, aud, exp, nonce) for sign-in from narrowly scoped OAuth access tokens for APIs.",
+              },
+              {
+                name: "Grant selection by client",
+                weak: "Picks the deprecated Implicit or password grant, or fails to specify grants for browser, mobile, and M2M callers.",
+                adequate:
+                  "Uses Authorization Code with PKCE for user apps without naming Client Credentials for backend M2M calls.",
+                strong:
+                  "Matches Authorization Code + PKCE to web/SPA/mobile, Client Credentials (or mTLS) to M2M, and Device grant to CLI/TV.",
+              },
+              {
+                name: "Token validation and security",
+                weak: "Omits PKCE, state/nonce CSRF defenses, exact redirect-URI matching, or resource-server claim checks.",
+                adequate:
+                  "Enforces short-lived access tokens and PKCE without covering BFF cookie storage or strict resource-server validation.",
+                strong:
+                  "Enforces exact redirect URIs, state/nonce, BFF isolation for SPAs, short TTLs, and strict alg/iss/aud/scope checks.",
+              },
+            ],
           },
           practice: {
             id: "sd-l8-oauth-oidc-practice",
@@ -4761,6 +4817,32 @@ export const systemDesignLevel8: DesignLevel = {
               "**Storage, by client:** for the web SPA, keep tokens out of JavaScript entirely. Either use HttpOnly, Secure, SameSite=Lax cookies for the session, or a BFF where the browser holds only a session cookie and the server holds the OAuth tokens. Add anti-CSRF protection for state-changing requests. Never use localStorage; a single XSS would exfiltrate the token. For mobile, store the refresh token in the platform secure storage (iOS Keychain, Android Keystore).",
               "**Instant revocation:** on logout or a security event, delete the refresh-token family from Redis and add the active access token's `jti` to a short-lived denylist checked at the API gateway, with denylist entries expiring at the token's natural `exp` so the list stays bounded. Because access tokens live only 10 minutes, the denylist is small.",
               "**JWT hygiene:** pin the algorithm, reject `alg: none` and algorithm-confusion, verify `aud`/`iss`/`exp`, and rotate signing keys via JWKS. Common wrong turn: 'just use JWTs' with a long TTL and no revocation, so a leaked token cannot be killed. The fix is the short-access-plus-revocable-refresh hybrid.",
+            ],
+            rubric: [
+              {
+                name: "Hybrid token lifecycle",
+                weak: "Issues long-lived stateless JWTs with no refresh flow or server-side revocation path.",
+                adequate:
+                  "Pairs short-lived access JWTs with stateful refresh tokens without rotating refresh tokens or detecting replay.",
+                strong:
+                  "Uses 5-to-15 minute stateless JWTs plus rotating server-side refresh token families that revoke the entire family on reuse.",
+              },
+              {
+                name: "Client storage and XSS safety",
+                weak: "Stores access or refresh tokens in browser localStorage where any XSS script can exfiltrate them.",
+                adequate:
+                  "Uses HttpOnly Secure cookies on web without specifying SameSite/CSRF protection or mobile Keychain/Keystore storage.",
+                strong:
+                  "Keeps web tokens out of JS via HttpOnly Secure SameSite cookies or a BFF with CSRF protection, and uses Keychain/Keystore on mobile.",
+              },
+              {
+                name: "Instant revocation mechanics",
+                weak: "Waits passively for access tokens to expire on logout or breach with no active revocation control.",
+                adequate:
+                  "Deletes the refresh token on logout without explaining how still-valid access JWTs are blocked before expiry.",
+                strong:
+                  "Deletes the refresh family and writes the active access jti to a TTL-bounded gateway denylist alongside strict JWT alg/aud checks.",
+              },
             ],
           },
           practice: {

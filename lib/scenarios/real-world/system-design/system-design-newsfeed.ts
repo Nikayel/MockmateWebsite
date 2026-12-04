@@ -11,11 +11,11 @@ export const systemDesignNewsfeedScenario: SystemDesignScenario = {
   estimatedTime: 45,
   problemStatement: `Design a news feed system similar to Facebook or Instagram that can handle billions of users.
 
-**The 60-minute interview is split into:**
-1. **Clarifying Requirements** (10 min) - Ask questions, define scope
-2. **High-Level Design** (15 min) - Core components and data flow
+**The 45-minute interview is split into:**
+1. **Clarifying Requirements** (5 min) - Ask questions, define scope
+2. **High-Level Design** (10 min) - Core components and data flow
 3. **Deep Dive** (20 min) - Focus on 1-2 areas in detail
-4. **Optimization & Trade-offs** (15 min) - Scale, performance, edge cases
+4. **Optimization & Trade-offs** (10 min) - Scale, performance, edge cases
 
 **Your task:**
 - Design the system architecture

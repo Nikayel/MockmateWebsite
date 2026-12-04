@@ -1,7 +1,5 @@
 /**
- * System Design curriculum tree — twelve levels L0–L11 (see
- * docs/system-design-curriculum/CURRICULUM-MAP.md). AGENT-2 authors levels from the map in
- * curriculum order; levels appear here as they gain their first authored lesson. The registry
+ * System Design curriculum tree — thirteen levels L0–L12. The registry
  * (`lib/tutorials/system-design/registry.ts`) reads from `SYSTEM_DESIGN_LEVELS`.
  */
 import type { DesignLevel } from "@/lib/tutorials/types"
@@ -17,6 +15,7 @@ import { systemDesignLevel8 } from "./level8"
 import { systemDesignLevel9 } from "./level9"
 import { systemDesignLevel10 } from "./level10"
 import { systemDesignLevel11 } from "./level11"
+import { systemDesignLevel12 } from "./level12"
 
 export const SYSTEM_DESIGN_LEVELS: DesignLevel[] = [
   systemDesignLevel0,
@@ -31,4 +30,5 @@ export const SYSTEM_DESIGN_LEVELS: DesignLevel[] = [
   systemDesignLevel9,
   systemDesignLevel10,
   systemDesignLevel11,
+  systemDesignLevel12,
 ]

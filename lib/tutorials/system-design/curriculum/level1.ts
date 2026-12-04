@@ -1645,6 +1645,8 @@ loading a dynamic page. Everything from the previous five lessons appears as one
 The skill is naming every hop, the RTT it adds, the cache that can short-circuit it, and how it can
 fail.
 
+![End-to-end request lifecycle from browser through DNS, TLS 1.3, CDN, load balancer, cache, and database](/images/learn/system-design/request-lifecycle-journey.jpg)
+
 The path, hop by hop. Each stage below adds the next hop and says what it buys you:
 
 \`\`\`csdiagram
@@ -4198,6 +4200,8 @@ your traffic, you run N identical machines and put a load balancer in front to s
 them. Everything else in this lesson is about doing that spreading correctly and about noticing when
 one of those N machines is dead.
 
+![Load balancer routing requests across healthy stateless servers while draining an unhealthy node](/images/learn/system-design/load-balancer-traffic.jpg)
+
 ### The layer
 
 An **L4 (transport) load balancer** works at the TCP/UDP level. It sees IP addresses and ports, not
@@ -6334,6 +6338,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**The tradeoff stated out loud:** DNS failover is eventually-consistent and best-effort, minutes not milliseconds, because you do not control downstream caches. For true instant failover within a region, rely on the L4/L7 LB and health checks, not DNS. DNS gets the user to the right region; the LB handles per-request routing and instant backend failover.",
               "Common wrong turn: assuming a 60s TTL means 60s guaranteed failover. Resolvers cache and clamp; treat DNS failover as a coarse, minutes-scale lever and put the fast failover in the LB.",
             ],
+            rubric: [
+              {
+                name: "Record types and apex handling",
+                weak: "Uses a CNAME at the zone apex or omits concrete DNS record types for the API and regional load balancers.",
+                adequate:
+                  "Specifies A or ALIAS records pointing to regional endpoints, without addressing IPv6 or apex restrictions.",
+                strong:
+                  "Uses ALIAS or ANAME at the apex, regional ALIAS records for the API subdomain, and publishes both A and AAAA records.",
+              },
+              {
+                name: "TTL and failover reality",
+                weak: "Picks an extreme TTL like 1 hour or claims a 60-second TTL guarantees instant zero-error failover.",
+                adequate:
+                  "Chooses a short TTL near 60 seconds, yet glosses over resolver caching and clamping behavior.",
+                strong:
+                  "Sets ~60s TTLs, explains resolver caching makes DNS failover minutes-scale, and relies on LBs for instant intra-region failover.",
+              },
+              {
+                name: "Global steering and health checks",
+                weak: "Returns static IPs or round-robin DNS with no geographic awareness and no automated health probes.",
+                adequate:
+                  "Picks latency-based routing or GeoDNS, without tying each region's record set to a real `/healthz` check.",
+                strong:
+                  "Combines latency-based routing or GeoDNS with active `/healthz` probes that withdraw unhealthy regions automatically.",
+              },
+            ],
           },
           practice: {
             id: "sd-l1-dns-practice",
@@ -6434,6 +6464,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**Automate cert rotation** (ACM/ACME): an expired cert on the edge is a classic total outage.",
               "**Service-to-service auth: mTLS** via a service mesh (Istio/Linkerd) or SPIFFE identities. Each service presents a short-lived cert from an internal CA and both sides verify, so 'is this really the orders service' is answered cryptographically, not by IP allowlist. That is the zero-trust posture: network location grants nothing; identity is the cert.",
               "Common wrong turn: treating the handshake as free (it is 1 RTT plus crypto, worth optimizing), forgetting cert rotation (the top outage cause), or enabling 0-RTT on non-idempotent endpoints.",
+            ],
+            rubric: [
+              {
+                name: "Termination boundary and tradeoff",
+                weak: "Terminates TLS blindly or skips explaining what edge termination gains and exposes inside the VPC.",
+                adequate:
+                  "Terminates TLS at the regional edge proxy for L7 routing, without stating whether internal traffic re-encrypts.",
+                strong:
+                  "Terminates at the regional edge proxy for L7 routing and offload, re-encrypts inward, and notes automated cert rotation.",
+              },
+              {
+                name: "Handshake latency levers",
+                weak: "Treats TLS handshakes as free or enables 0-RTT early data on state-changing POST endpoints.",
+                adequate:
+                  "Names TLS 1.3 and session resumption, but omits POP proximity, pooled origin links, or the 0-RTT replay risk.",
+                strong:
+                  "Uses TLS 1.3, session resumption, nearby edge POPs with warm origin pools, and restricts 0-RTT strictly to idempotent GETs.",
+              },
+              {
+                name: "Service-to-service identity",
+                weak: "Relies on private VPC IP allowlists alone to authenticate internal calls between microservices.",
+                adequate:
+                  "Proposes mutual TLS between services without explaining how certificates are issued or rotated.",
+                strong:
+                  "Adopts mTLS with short-lived SPIFFE or mesh-managed certs so both sides verify cryptographic identity on every call.",
+              },
             ],
           },
           practice: {
@@ -6537,6 +6593,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**Hit vs miss:** a warm path (reused connection plus Redis hit) answers in single-digit ms; a cold path (new connection, Redis miss, DB plus fan-out) is hundreds of ms.",
               "Common wrong turn: assuming the CDN caches the signed-in HTML. It generally cannot; the browser cache and Redis do the caching, and the CDN's job is TLS termination near the user and static-asset acceleration. Also: forgetting per-hop timeouts, so one slow downstream stalls the whole request.",
             ],
+            rubric: [
+              {
+                name: "End-to-end hop sequence",
+                weak: "Skips major connection setup or edge hops such as DNS, TLS handshake, WAF, or L4 and L7 load balancing.",
+                adequate:
+                  "Walks browser through DNS, TCP, TLS, edge, app, and DB, but omits the return path or rough RTT costs.",
+                strong:
+                  "Traces every hop from browser through DNS, TCP, TLS 1.3, edge, app, cache, and DB, noting RTTs and response compression.",
+              },
+              {
+                name: "Per-layer caching boundaries",
+                weak: "Assumes the CDN caches personalized HTML for signed-in users or treats caching as a single generic layer.",
+                adequate:
+                  "Names browser, CDN, and Redis caches, without clarifying which assets each layer can safely hold.",
+                strong:
+                  "Distinguishes browser and CDN caching of static assets from Redis app caching as the real short-circuit for signed-in HTML.",
+              },
+              {
+                name: "Failure modes and timeouts",
+                weak: "Describes only the healthy request path with no failure points, error codes, or hop timeouts.",
+                adequate:
+                  "Mentions one failure such as a database error, without addressing timeouts or upstream gateway errors.",
+                strong:
+                  "Calls out concrete failure points per hop, including DNS or connect timeouts, expired certs, 502/504s, and bounded downstream calls.",
+              },
+            ],
           },
           practice: {
             id: "sd-l1-request-lifecycle-practice",
@@ -6595,6 +6677,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**(c) Mobile client with varied data needs: GraphQL at the edge** (often via a BFF). Mobile screens need different field combinations and mobile networks punish extra round trips, so letting the client fetch exactly what a screen needs in one request removes over/under-fetching. Add persisted queries plus query-depth and cost limits so a bad client cannot ask for the entire graph, and DataLoader batching to avoid N+1.",
               "**The unifying point:** these coexist. GraphQL or REST at the edge resolves down into gRPC calls between services. For push (a live order-status screen) add SSE or WebSocket; for async work (the confirmation email) drop an event on Kafka rather than block the request.",
               "Common wrong turn: choosing GraphQL or gRPC because they sound modern, before establishing the consumer and traffic shape. gRPC on a public browser API or GraphQL with no cost limiting both cause real production pain.",
+            ],
+            rubric: [
+              {
+                name: "Consumer-to-paradigm fit",
+                weak: "Forces one style across all three consumers or picks gRPC for external browsers without justification.",
+                adequate:
+                  "Matches REST to public, gRPC to internal, and GraphQL to mobile, with thin one-line justifications.",
+                strong:
+                  "Defends REST for public ubiquity, gRPC for typed low-overhead internal RPC, and GraphQL BFFs for varied mobile screens.",
+              },
+              {
+                name: "Named costs and guardrails",
+                weak: "Lists only benefits of each paradigm while ignoring over-fetching, binary debugging, or GraphQL query abuse.",
+                adequate:
+                  "Notes one tradeoff such as GraphQL caching limits, without naming concrete operational mitigations.",
+                strong:
+                  "States each paradigm's cost and pairs GraphQL with persisted queries, depth or cost caps, and DataLoader batching.",
+              },
+              {
+                name: "Hybrid coexistence and async",
+                weak: "Treats the three choices as isolated silos with no account of how edge APIs talk to internal services.",
+                adequate:
+                  "Notes that edge APIs call internal gRPC services, while omitting where push or async events fit.",
+                strong:
+                  "Shows REST or GraphQL at the edge resolving to internal gRPC, plus SSE/WebSockets for push and queues for async work.",
+              },
             ],
           },
           practice: {
@@ -6749,6 +6857,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**Delivery semantics:** the network is at-least-once. The idempotency key deduplicates, turning at-least-once into effectively-once processing, the practical stand-in for exactly-once, which is unachievable over an unreliable link. Extend the same keys to webhooks (event id dedupe) and queue consumers.",
               "Common wrong turn: retrying without an idempotency key (double charge), or storing only a 'seen' flag so concurrent duplicates either both charge or the retry gets no usable result.",
             ],
+            rubric: [
+              {
+                name: "Client key lifecycle",
+                weak: "Allows raw POST retries without a key or generates a fresh key on every retry attempt.",
+                adequate:
+                  "Has the client send a UUID Idempotency-Key header, without specifying reuse across retries of one payment.",
+                strong:
+                  "Generates one UUID per logical payment, sends it in Idempotency-Key, and reuses that exact key on every retry.",
+              },
+              {
+                name: "Atomic concurrency and replay",
+                weak: "Uses a non-atomic check-then-insert or stores only a seen boolean so retries get no usable payment result.",
+                adequate:
+                  "Uses a unique key constraint to stop double charges, but leaves concurrent in-flight duplicates ambiguous.",
+                strong:
+                  "Gates execution with an atomic unique insert or SET NX, persists the full response, and replays it to duplicates.",
+              },
+              {
+                name: "Edge cases and delivery semantics",
+                weak: "Ignores payload mismatch on key reuse, omits key expiry, or claims the network gives exactly-once delivery.",
+                adequate:
+                  "Sets a TTL on stored keys or mentions at-least-once delivery, without handling mismatched request bodies.",
+                strong:
+                  "Returns 422 on key reuse with a different payload, bounds storage with a TTL, and frames dedupe as effectively-once.",
+              },
+            ],
           },
           practice: {
             id: "sd-l1-idempotency-retries-practice",
@@ -6802,6 +6936,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**Status codes:** 422 validation, 401 unauthenticated, 403 forbidden, 409 conflict, 429 rate limit (with Retry-After), 5xx server error. Clients retry 5xx and 429 with backoff and never blindly retry other 4xx. Never leak stack traces.",
               "Common wrong turn: offset pagination on a large table (slow deep pages, unstable under inserts) and dumping raw exceptions or returning 200 with an error body, which breaks both retry logic and security.",
             ],
+            rubric: [
+              {
+                name: "Keyset cursor mechanics",
+                weak: "Uses OFFSET pagination or fails to show how cursor queries avoid scanning skipped rows.",
+                adequate:
+                  "Switches to cursor pagination on created_at, without a tie-breaker id, index, or opaque encoding.",
+                strong:
+                  "Uses an opaque base64 cursor over (created_at, id), a matching composite index, and LIMIT + 1 for has_more without COUNT(*).",
+              },
+              {
+                name: "Insert stability and depth",
+                weak: "Never explains why deep offset degrades to O(n) or why new rows shift pages and cause duplicates.",
+                adequate:
+                  "Notes that cursor pagination stays fast at page 10,000, without addressing stability during concurrent inserts.",
+                strong:
+                  "Shows index seek keeps page 10,000 O(1) while pinning a row identity prevents duplicates and skips under inserts.",
+              },
+              {
+                name: "Error contract and retry codes",
+                weak: "Returns HTTP 200 with an error flag, exposes raw stack traces, or omits status codes for the named error types.",
+                adequate:
+                  "Maps 401, 403, 409, 422, 429, and 5xx codes, yet omits a consistent RFC 9457 body or retry guidance.",
+                strong:
+                  "Defines an RFC 9457 JSON body with correlation_id, maps all five error classes accurately, and limits retries to 5xx and 429.",
+              },
+            ],
           },
           practice: {
             id: "sd-l1-pagination-errors-practice",
@@ -6851,6 +7011,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**Streaming LLM tokens -> SSE.** Token streaming is strictly one-way, incremental, and resumable: exactly SSE's sweet spot, proxy-friendly with no duplex channel needed. This is why most LLM chat UIs stream over SSE. The user's prompt is a normal POST; the token stream comes back as SSE.",
               "**Delivery and reconnect:** for the bell and LLM stream, SSE auto-reconnect plus event ids handle resume. For chat, you own reconnect and replay via sequence ids and the pub/sub backbone.",
               "Common wrong turn: using WebSocket for the bell and the LLM stream. Both are one-directional, so SSE delivers the same latency without sticky sessions, per-connection state, and custom reconnect logic.",
+            ],
+            rubric: [
+              {
+                name: "Direction-to-protocol mapping",
+                weak: "Defaults to WebSockets for all three features or uses short-polling for chat and LLM streaming.",
+                adequate:
+                  "Picks WebSocket for chat and SSE for the bell or LLM tokens, without justifying why webhooks and polling lose.",
+                strong:
+                  "Matches WebSocket to duplex chat, SSE to one-way bell and LLM token streams, and explains why polling and webhooks do not fit.",
+              },
+              {
+                name: "Connection state and scaling",
+                weak: "Ignores the per-connection state cost of WebSockets or assumes sticky sessions alone scale multi-node chat.",
+                adequate:
+                  "Notes WebSockets are stateful and SSE traverses HTTP proxies, without explaining cross-node message routing.",
+                strong:
+                  "Scales stateful WebSocket servers with a pub/sub backbone like Redis or NATS while noting SSE's plain-HTTP proxy friendliness.",
+              },
+              {
+                name: "Reconnect and replay guarantees",
+                weak: "Assumes long-lived connections never drop and omits any reconnect or missed-event recovery path.",
+                adequate:
+                  "Mentions client reconnection, without naming Last-Event-ID for SSE or sequence-based replay for chat.",
+                strong:
+                  "Covers SSE auto-reconnect with Last-Event-ID resume, plus WebSocket heartbeats and sequence-id catch-up after disconnects.",
+              },
             ],
           },
           practice: {
@@ -7114,6 +7300,32 @@ export const systemDesignLevel1: DesignLevel = {
               "**Invalidation:** Redis and app cache use a short TTL plus explicit purge on price/stock change: the write path publishes a product-updated event (Kafka) that deletes the affected keys, so a price change propagates in seconds rather than waiting out the TTL. Add stale-while-revalidate on the product object and jittered TTLs to prevent a stampede when a hot product expires.",
               "**CDN invalidation:** images and versioned assets by URL fingerprinting (`hero.9f3a.jpg`, a new image is a new URL); for the public HTML, a short `s-maxage` and, on a price change, a targeted purge API call for that product's URL as a backstop.",
               "Common wrong turn: caching the whole page including the personalized cart/price at the CDN, which leaks one user's data to another, or a long TTL with no purge path so a price change is invisible for an hour.",
+            ],
+            rubric: [
+              {
+                name: "Full stack and private split",
+                weak: "Caches signed-in personalized HTML at the CDN or covers only Redis while ignoring browser and edge caches.",
+                adequate:
+                  "Lists browser, CDN, Redis, and DB buffer layers, without clearly isolating personalized fragments from shared caches.",
+                strong:
+                  "Separates public product shell from personalized fragments across browser, CDN, in-memory, Redis, and DB buffer layers.",
+              },
+              {
+                name: "Write policy and Redis invalidation",
+                weak: "Relies solely on long TTLs so price updates stay stale, or picks write-through without weighing its cost.",
+                adequate:
+                  "Uses cache-aside on Redis with TTLs, without pairing explicit event-driven purge or stampede protection.",
+                strong:
+                  "Commits to cache-aside with short jittered TTLs, event-driven key purge on price updates, and stale-while-revalidate.",
+              },
+              {
+                name: "CDN cache key and asset invalidation",
+                weak: "Leaves cookies inside the CDN cache key or relies on manual global purges to update static images.",
+                adequate:
+                  "Mentions CDN purging or URL versioning, without explaining cache-key hygiene for shared product HTML.",
+                strong:
+                  "Uses fingerprinted URLs with immutable max-age for static assets, cookie-free CDN keys, and targeted URL purges for HTML.",
+              },
             ],
           },
           practice: {

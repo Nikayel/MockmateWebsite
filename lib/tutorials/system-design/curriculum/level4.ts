@@ -52,6 +52,8 @@ must be **stateless**.
 
 ### Externalizing state
 
+![Load balancer routing requests across healthy stateless servers while draining an unhealthy node](/images/learn/system-design/load-balancer-traffic.jpg)
+
 - **Sessions:** move them to Redis or Memcached, or make them stateless entirely with a signed
   **JWT** the client carries. Now any node validates the token or reads the session store, and node
   death loses nothing.
@@ -3769,6 +3771,93 @@ and harder cross-cell operations.
 **Sources:** [AWS shuffle sharding](https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/) · [AWS fault isolation boundaries](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/abstract-and-introduction.html) · [AWS static stability](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
 `.trim()
 
+const highThroughputIoEbpfTeach = `
+## Scale up one box before scaling out
+
+Before adding fifty servers and paying distributed-systems coordination costs, inspect where a busy Linux node actually burns CPU. On high-throughput proxies, brokers, and storage engines (Nginx, Redpanda, ScyllaDB, TigerBeetle), domain logic often uses a sliver of each core while the rest disappears into system-call context switches, copying bytes between kernel and user buffers, cross-core mutex contention, and kernel networking allocations. Modern Linux gives you four concrete levers to push a single host an order of magnitude further before you shard.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "io-uring-vs-epoll-overhead",
+  "prompt": "A storage proxy saturates CPU issuing hundreds of thousands of small socket and NVMe disk operations per second on an epoll loop. What primary bottleneck does io_uring remove?",
+  "options": [
+    {
+      "label": "It replaces TCP sockets with custom UDP framing inside application user-space",
+      "feedback": "io_uring still uses standard Linux file descriptors, sockets, and NVMe storage drivers rather than replacing the transport protocol."
+    },
+    {
+      "label": "Per-operation syscalls by sharing submission and completion rings",
+      "correct": true,
+      "feedback": "Right. epoll only reports readiness and still requires a syscall per read or write (plus blocking thread pools for disk I/O). io_uring batches many network and disk ops through shared memory rings."
+    },
+    {
+      "label": "All kernel memory allocation by running directly on disk",
+      "feedback": "The kernel still owns hardware scheduling and permissions; io_uring amortizes boundary crossings rather than removing the kernel."
+    }
+  ]
+}
+\`\`\`
+
+## epoll vs io_uring and zero-copy DMA
+
+Event loops built on \`epoll\` multiplex tens of thousands of sockets, but \`epoll\` only signals readiness; every \`read()\` and \`write()\` still crosses into kernel mode, and regular file I/O does not work asynchronously with \`epoll\`. Linux \`io_uring\` replaces per-call transitions with two lock-free ring buffers shared between user space and the kernel: a **Submission Queue (SQ)** and a **Completion Queue (CQ)**. User space enqueues a batch of socket and NVMe operations into the SQ and reaps finished entries from the CQ in one system call (or zero with kernel polling).
+
+Pair asynchronous rings with **zero-copy data movement**. Serving a Kafka log segment or video chunk via \`read()\` then \`write()\` copies bytes four times across page cache, user buffers, socket buffers, and NIC memory. Using \`sendfile()\`, \`splice()\`, or registered \`io_uring\` buffers lets DMA hardware stream bytes straight from kernel page cache to the network card, sparing both memory bandwidth and CPU L1/L2 caches.
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Lever", "Bottleneck eliminated", "Execution layer", "Canonical use case"],
+  "rows": [
+    ["epoll", "Thread-per-connection memory and scheduling", "Kernel readiness + per-op syscall", "High-concurrency HTTP/WebSocket servers"],
+    ["io_uring", "Syscall storms and blocking disk I/O", "Shared user/kernel SQ and CQ rings", "NVMe databases, high-IOPS brokers"],
+    ["sendfile / DMA", "Redundant kernel-to-user memory copies", "Kernel page cache direct to NIC", "Kafka brokers, static/CDN media serving"],
+    ["XDP / eBPF", "Per-packet sk_buff allocation under flood", "NIC driver hook inside kernel", "L4 load balancing (Katran), DDoS drops"],
+    ["Thread-per-core", "Cross-core lock and cache-line bouncing", "Pinned shared-nothing workers + RSS", "ScyllaDB, Redpanda, Seastar engines"]
+  ],
+  "highlightCols": ["Lever", "Bottleneck eliminated"],
+  "caption": "Each optimization removes a different single-node ceiling. Apply them in order of measured profile hotspots before adding machines."
+}
+\`\`\`
+
+## XDP and eBPF L4 packet steering
+
+At tens of millions of packets per second during DDoS mitigation or L4 load balancing (Meta's Katran, Cloudflare's edge), merely allocating a kernel \`sk_buff\` per incoming packet exhausts CPUs. **eBPF** runs verifier-checked bytecode inside the Linux kernel safely. Attached at the **XDP (eXpress Data Path)** hook inside the NIC driver, an eBPF program inspects raw Ethernet frames before \`sk_buff\` creation, dropping malicious floods or redirecting L4 flows with Direct Server Return at line rate. Keep the security boundary clear: eBPF executes L3/L4 steering, filtering, and policy checks in the kernel, while TLS handshakes and L7 parsing remain in user space (or tunnel encryption runs via WireGuard or IPsec).
+
+## Thread-per-core architectures
+
+Fast I/O still stalls on a 64-core server if worker threads fight over shared locks and bounce cache lines across NUMA nodes. **Thread-per-core** engines (ScyllaDB, Redpanda, Seastar) pin one asynchronous loop to each physical core, steer NIC receive queues per core via RSS, partition in-memory tables so each core owns its shard exclusively, and exchange cross-core requests over lock-free ring queues. You accept extra care around skewed keys on one core in exchange for predictable tail latency and dramatic vertical headroom. In system design interviews, profiling and exhausting these single-node ceilings first (while keeping a 3-node multi-AZ floor for durability) signals seasoned engineering judgment over reflexively proposing a 40-node cluster for a workload three tuned hosts handle easily.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "xdp-ddos-headroom",
+  "prompt": "An L4 edge load balancer hits 100 percent CPU dropping a 10M packet/sec SYN flood in iptables. Why does moving the drop filter to an XDP eBPF hook recover headroom?",
+  "options": [
+    {
+      "label": "XDP terminates the full TLS handshake inside the NIC firmware before Linux boots",
+      "feedback": "XDP operates on raw L2-L4 packet frames in the NIC driver and does not perform TLS handshakes."
+    },
+    {
+      "label": "XDP drops bad frames at the driver layer before sk_buff allocation",
+      "correct": true,
+      "feedback": "Right. iptables runs deep inside the kernel networking stack after allocating and initializing an sk_buff per packet. XDP rejects frames right off the NIC receive ring for a fraction of the CPU cycles."
+    },
+    {
+      "label": "XDP raises the host TCP backlog queue to ten million",
+      "feedback": "Expanding queues only buffers malicious traffic in RAM; XDP saves CPU by discarding junk frames immediately at ingress."
+    }
+  ],
+  "reveal": "Vertical efficiency often beats premature distribution. Combining io_uring batched I/O, zero-copy DMA, XDP/eBPF L4 steering, and thread-per-core sharding lets one modern Linux server replace dozens of poorly utilized nodes."
+}
+\`\`\`
+
+**Sources:** [Linux io_uring Reference](https://kernel.dk/io_uring.pdf) · [Cloudflare XDP Packet Drops](https://blog.cloudflare.com/l4drop-xdp-ebpf-based-ddos-mitigations/) · [Meta Katran L4 Load Balancer](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)
+`.trim()
+
 export const systemDesignLevel4: DesignLevel = {
   id: 4,
   slug: "scaling-compute",
@@ -3810,6 +3899,32 @@ export const systemDesignLevel4: DesignLevel = {
               "**Step two, scale-out mechanics:** put the fleet in an autoscaling group (or Kubernetes deployment) behind an L7 load balancer. Nodes boot from an immutable image (AMI or container), so provisioning needs no manual setup. This is cattle-not-pets: nameless, disposable nodes, scaled on CPU/RPS and replaced rather than repaired. Health checks gate traffic to warm nodes. Scaling 1 to 500 is raising the ASG max.",
               "**Sizing and tradeoffs:** 500 commodity nodes give linear capacity and lose only 0.2% of capacity per node death, versus one huge box that is a single failure domain with a hard ceiling. The cost of statelessness is one extra sub-millisecond hop to Redis on session reads and the burden of running Redis HA: a good trade.",
               "Common wrong turn: keeping in-memory sessions and reaching for sticky sessions to pin each user to their node. That superficially works but load skews toward long-lived users, and any node death logs out everyone it held. Sticky-to-avoid-externalizing-state is a design smell.",
+            ],
+            rubric: [
+              {
+                name: "Externalizing local state",
+                weak: "Keeps sessions in server RAM with sticky load balancing or leaves uploaded files on local disk.",
+                adequate:
+                  "Moves user sessions to Redis or JWTs without addressing local file uploads or session-store availability.",
+                strong:
+                  "Externalizes sessions to HA Redis or signed JWTs and moves uploads to object storage so any node serves any request.",
+              },
+              {
+                name: "Cattle-not-pets fleet mechanics",
+                weak: "Describes provisioning servers manually without immutable images, health checks, or autoscaling.",
+                adequate:
+                  "Places stateless nodes in an autoscaling group behind a load balancer without health-check gating or IaC.",
+                strong:
+                  "Uses immutable images behind an L7 load balancer with health-gated autoscaling so dead nodes are replaced automatically.",
+              },
+              {
+                name: "Statelessness tradeoffs",
+                weak: "Treats horizontal stateless scaling as free with zero extra network hops or operational overhead.",
+                adequate:
+                  "Notes that Redis adds a network hop without comparing blast radius against a single scaled-up host.",
+                strong:
+                  "Weighs the extra Redis hop and HA operational burden against linear scale-out and a 0.2 percent per-node blast radius.",
+              },
             ],
           },
           practice: {
@@ -3908,6 +4023,32 @@ export const systemDesignLevel4: DesignLevel = {
               "**Cache-warm pinning: layer consistent hashing on top.** Hash the user (or session) ID to a backend so a returning user deterministically lands on the node with their data hot; because it is consistent hashing, adding or removing a node remaps only ~1/N of users rather than cold-flushing the fleet. Practically: affinity within a load-aware policy, with a fallback to a least-loaded node if the hashed target is overloaded or unhealthy (bounded-load consistent hashing).",
               "**The downside called out:** affinity costs even load (heavy or long-lived users concentrate on their pinned nodes) and loses state on node death (those users reconnect cold and rebuild). Acceptable here because the cache is a performance optimization, not a source of truth; if the warm state were authoritative, externalize it rather than rely on stickiness.",
               "Common wrong turn: round robin here (hotspots on slow requests) or rigid stickiness with no load-aware fallback, so one hot user melts their pinned node.",
+            ],
+            rubric: [
+              {
+                name: "Load-aware algorithm choice",
+                weak: "Picks plain round robin despite highly variable request durations, letting slow requests pile up.",
+                adequate:
+                  "Selects least-connections over round robin without discussing fleet-scale power-of-two-choices or herd effects.",
+                strong:
+                  "Rejects round robin for variable latency and chooses least-connections or power-of-two-choices to stay O(1) across large pools.",
+              },
+              {
+                name: "Cache-warm affinity strategy",
+                weak: "Uses hash mod N or uncoordinated sticky cookies that cold-flush the fleet on every deploy.",
+                adequate:
+                  "Uses consistent hashing by user or session ID without an overflow fallback when a pinned node runs hot.",
+                strong:
+                  "Layers consistent hashing with bounded-load fallback so returning users hit warm caches while hot nodes shed overflow safely.",
+              },
+              {
+                name: "Stickiness failure and skew risks",
+                weak: "Assumes pinned cache state is durable and never names skew from heavy users or node crashes.",
+                adequate:
+                  "Notes that a node crash drops its warm cache without distinguishing cache affinity from authoritative session storage.",
+                strong:
+                  "Explicitly accepts cold reconnects and heavy-user skew only because the local cache is non-authoritative and rebuildable.",
+              },
             ],
           },
           practice: {
@@ -4090,6 +4231,78 @@ driven by the largest guilds.
               "**Invisible-within-seconds:** short heartbeat and check intervals plus client-side passive detection: the client ejects an instance that errors or times out on real requests immediately, without waiting for the registry to catch up, then rechecks the registry. Retries with budgets and circuit breaking cover an ejected instance's in-flight requests on a healthy peer. This is why client-side wins the requirement: the caller reacts to its own observed failures instantly.",
               "**Tradeoff:** client-side/mesh pushes complexity into every caller and depends on fast registry propagation: accepted for the cost and latency wins at this scale.",
               "Common wrong turn: a single central LB tier for all east-west traffic (extra hop, scaling choke point, blind to AZ locality so it burns cross-AZ cost), or a single global registry whose propagation lag makes 'invisible within seconds' impossible across regions.",
+            ],
+          },
+        },
+        {
+          id: "sd-l4-high-throughput-io-ebpf",
+          title: "High-Throughput I/O: io_uring, Zero-Copy & XDP/eBPF",
+          summary:
+            "Squeeze 10x more throughput from one Linux host using io_uring rings, zero-copy sendfile, XDP/eBPF L4 packet steering, and thread-per-core scheduling.",
+          estimatedMinutes: 14,
+          difficulty: "hard",
+          skills: ["io-uring", "ebpf-xdp", "thread-per-core"],
+          teach: {
+            markdown: highThroughputIoEbpfTeach,
+            estimatedMinutes: 10,
+          },
+          apply: {
+            id: "sd-l4-high-throughput-io-ebpf-apply",
+            prompt:
+              "Propose a single-node optimization plan for a Linux message-broker and edge-proxy host currently maxing out 32 cores at 120K req/sec due to syscall overhead, buffer copies, and mutex contention before buying more servers.",
+            thinkAbout: [
+              "Which Linux I/O interface reduces syscall transitions for both network and NVMe disk traffic?",
+              "How do zero-copy transfers keep high-bandwidth payloads out of user-space memory?",
+              "How do XDP/eBPF and thread-per-core eliminate packet-stack and lock ceilings?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: a 32-core NVMe Linux host serving a mix of high-throughput network streaming and sequential disk reads/writes, currently bottlenecked on kernel CPU time (syscalls, memory copies, sk_buff handling) and cross-core lock contention rather than NIC or NVMe hardware limits.",
+              "**Async I/O batching (`io_uring`):** replace per-operation `epoll` + `read`/`write` syscalls and thread-pool disk I/O with shared `io_uring` submission and completion rings so network and NVMe ops batch across the kernel boundary in far fewer context switches.",
+              "**Zero-copy data path:** serve sequential log/file segments directly from kernel page cache to NIC buffers via `sendfile()` or `splice()` (and registered buffers), eliminating redundant kernel-to-user-to-kernel copies and preserving CPU caches.",
+              "**Edge steering and shared-nothing cores:** move L4 packet filtering, DDoS drops, and Direct Server Return balancing into an XDP eBPF program at the NIC driver before `sk_buff` allocation (keeping TLS/L7 in user space). Refactor worker threads into a thread-per-core layout pinned to physical cores with RSS queue steering and lock-free cross-core queues so shared mutexes and NUMA cache-line bouncing disappear.",
+              "Common wrong turn: immediately multiplying cluster size 5x when 70 percent of each box's CPU is wasted in syscalls, copies, and lock contention, or claiming eBPF performs TLS decryption inside the kernel.",
+            ],
+            rubric: [
+              {
+                name: "I/O and zero-copy pipeline",
+                weak: "Adds more worker threads over blocking I/O without addressing syscall overhead or buffer copies.",
+                adequate:
+                  "Names io_uring or sendfile individually without connecting batched rings and DMA transfers to CPU savings.",
+                strong:
+                  "Combines io_uring SQ/CQ batching for network plus NVMe with sendfile/splice zero-copy transfers from page cache to NIC.",
+              },
+              {
+                name: "XDP/eBPF boundary accuracy",
+                weak: "Omits kernel packet overhead or falsely claims eBPF runs full TLS/mTLS handshakes inside the kernel.",
+                adequate:
+                  "Suggests eBPF or XDP for faster packet processing without naming sk_buff avoidance or L4 scope.",
+                strong:
+                  "Places L4 filtering and packet steering at the XDP driver hook before sk_buff allocation while keeping TLS/L7 in user space.",
+              },
+              {
+                name: "Thread-per-core contention fix",
+                weak: "Leaves shared global hash maps protected by mutexes across all 32 worker threads.",
+                adequate:
+                  "Mentions pinning threads to cores without sharding in-memory state or RSS receive queues per core.",
+                strong:
+                  "Adopts a shared-nothing thread-per-core design with RSS queue steering and lock-free cross-core messaging to end mutex contention.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l4-high-throughput-io-ebpf-practice",
+            prompt:
+              "Compare scaling a streaming log broker vertically with io_uring, sendfile, and thread-per-core against horizontally scaling across 20 smaller VMs, and specify when adding machines becomes unavoidable.",
+            thinkAbout: [
+              "What operational and tail-latency advantages come from running 3 dense tuned hosts instead of 20?",
+              "Which hard limits (fault domains, NIC bandwidth, storage capacity) still force horizontal scale-out?",
+              "How do you preserve high availability when consolidating onto fewer physical nodes?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: a replicated streaming broker requiring durability across at least 3 availability zones and predictable low-millisecond p99 publish/consume latency.",
+              "**Where single-node efficiency wins:** fewer hosts mean smaller replication metadata, less cross-AZ chatter, lower cloud vCPU bills, and microsecond-level I/O predictability via `io_uring`, `sendfile`, and pinned cores. Three tuned 64-core nodes often out-throughput twenty untuned 8-core VMs.",
+              "**Where horizontal scale-out remains mandatory:** fault isolation (you still need at least 3 hosts across separate AZs for quorum durability regardless of how fast one machine is), physical NIC saturation (e.g. 100 Gbps ceiling), NVMe disk capacity limits, and blast-radius bounds per node failure.",
+              "**Balanced strategy:** keep the minimum multi-AZ redundancy floor (3+ nodes), squeeze vertical efficiency inside each node until approaching real hardware limits or acceptable blast-radius caps, and only then scale horizontally.",
             ],
           },
         },
@@ -4278,6 +4491,32 @@ driven by the largest guilds.
               "**Why not the alternatives:** fixed window (one counter per minute) is cheaper but has the boundary-spike bug: 100 requests in the last second of minute N plus 100 in the first second of minute N+1 = 200 in ~2 seconds, double the intended rate. Leaky bucket smooths output but forbids the bursts the requirement wants and adds queueing latency. Sliding-window log is accurate but stores a timestamp per request: wasteful here.",
               "**Response contract:** on allow, return RateLimit-Limit, RateLimit-Remaining (floor of current tokens), and RateLimit-Reset. On reject, 429 Too Many Requests with Retry-After set to when one token will be available. If the state store is unreachable, fail open (allow) and lean on downstream load shedding, because a limiter outage should not become a full API outage.",
               "Common wrong turn: a plain fixed-window counter 'because it is simple,' shipping the 2x boundary-spike bug, or omitting the 429 / Retry-After contract so clients cannot tell they are throttled and retry-storm the API.",
+            ],
+            rubric: [
+              {
+                name: "Token bucket math and state",
+                weak: "Uses a fixed-window counter or fails to state what per-user state and lazy refill math are stored.",
+                adequate:
+                  "Picks token bucket with capacity and refill rate but relies on a background refill timer instead of lazy timestamps.",
+                strong:
+                  "Stores only tokens and last_refill_ts per user, lazily refilling up to burst capacity B at steady rate R in O(1) memory.",
+              },
+              {
+                name: "Algorithm comparison",
+                weak: "Never contrasts token bucket against fixed-window, leaky-bucket, or sliding-window alternatives.",
+                adequate:
+                  "Names fixed-window boundary spikes without explaining why leaky bucket or sliding-window log fit poorly here.",
+                strong:
+                  "Explains the 2x fixed-window boundary spike, leaky bucket's burst prohibition, and sliding-log memory overhead.",
+              },
+              {
+                name: "Response contract and fail mode",
+                weak: "Returns generic 500s or omits Retry-After headers and behavior when the limiter store fails.",
+                adequate:
+                  "Returns HTTP 429 with Retry-After on rejection but leaves rate-limit headers or store-outage fail mode unspecified.",
+                strong:
+                  "Defines RateLimit-* headers, HTTP 429 with computed Retry-After, and an explicit fail-open fallback backed by load shedding.",
+              },
             ],
           },
           practice: {

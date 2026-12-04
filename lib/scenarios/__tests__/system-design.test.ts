@@ -14,6 +14,8 @@ const expectedScenarioIds = [
   "system-design-video-streaming",
   "system-design-ecommerce",
   "system-design-file-storage",
+  "system-design-pastebin",
+  "system-design-e2ee-chat",
 ]
 
 describe("systemDesignScenarios", () => {

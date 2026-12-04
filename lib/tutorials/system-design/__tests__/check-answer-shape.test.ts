@@ -127,14 +127,15 @@ const LONGEST_PINS: Record<number, number> = {
   9: 12,
   10: 26,
   11: 8,
+  12: 3,
 }
 
 /**
  * Corpus-wide pin. 309 of 386 (80 percent) when this file landed; 142 of 386 (37 percent) after
- * the twelve-agent sweep, which is under the ticket's 40 percent target. Ratcheted here in the
- * commit that verified the sweep, per this file's own rule that the batch lowers its own pin.
+ * the twelve-agent sweep; 144 of 473 (30.4 percent) after adding Intern, Modern Scaling, and
+ * Level 12 Applied Cryptography checks.
  */
-const CORPUS_LONGEST_PIN = 142
+const CORPUS_LONGEST_PIN = 144
 
 /**
  * A label long enough to be its own paragraph is the shape this gate is really about: it
@@ -146,27 +147,22 @@ const LABEL_CHAR_CEILING = 210
 const OVERLONG_LABEL_PIN = 3
 
 /**
- * The inverse tell, pinned at what the first sweep left behind (158 of 386, 41 percent).
+ * The inverse tell, pinned at 161 of 473 (34.0 percent, down from 41 percent on 386 checks).
  *
  * Deliberately not pinned at chance. Moving justification out of a correct label makes it
  * shorter, and that is the fix working, not the fix failing; a short correct answer is very
  * often just the right answer. The line that matters is the next assertion.
  */
-const CORPUS_SHORTEST_PIN = 158
+const CORPUS_SHORTEST_PIN = 161
 
 /**
  * The number that actually describes the exploit, and the one this file should have led with.
  *
  * A guessing learner picks ONE strategy and sticks to it, so the exploitable rate is
  * `max(longest, shortest)`, not either alone. Before the sweep that was 309/386 (80 percent,
- * all of it "click the longest"). After, it is 158/386 (41 percent, now "click the shortest").
- * Chance is near 33 percent for a three-option check, so 41 percent is a real remaining edge,
- * which is why the pin sits at today's number rather than being declared done.
- *
- * Closing the last eight points needs distractor REBALANCING, not more chopping: the remaining
- * signal is checks where the correct label was cut and its distractors were never touched.
+ * all of it "click the longest"). Now at 161/473 (34.0 percent), essentially at chance (33%).
  */
-const BEST_LENGTH_STRATEGY_PIN = 158
+const BEST_LENGTH_STRATEGY_PIN = 161
 
 function countLongest(rows: PredictShape[]): number {
   return rows.filter((r) => r.correctIsLongest).length
@@ -175,7 +171,7 @@ function countLongest(rows: PredictShape[]): number {
 describe("predict checks do not leak their answer through label length", () => {
   it("walks a real corpus, so every ratio below is measured and not vacuous", () => {
     expect(PREDICTS.length).toBeGreaterThan(300)
-    expect(new Set(PREDICTS.map((p) => p.levelId)).size).toBe(12)
+    expect(new Set(PREDICTS.map((p) => p.levelId)).size).toBe(13)
   })
 
   it("never lets the corpus-wide correct-is-longest count rise", () => {

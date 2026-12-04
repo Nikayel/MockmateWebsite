@@ -31,4 +31,5 @@ export const tutorialLevelIdSchema = z.union([
   z.literal(9),
   z.literal(10),
   z.literal(11),
+  z.literal(12),
 ])

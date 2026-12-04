@@ -33,12 +33,13 @@ const EXPECTED_SLUGS = [
   "modern-architecture",
   "case-studies",
   "specialized-systems",
+  "applied-cryptography",
 ]
 
 describe("system-design registry — structure & id integrity", () => {
-  it("registers twelve levels with ids 0–11 in order", () => {
+  it("registers thirteen levels with ids 0–12 in order", () => {
     expect(listSystemDesignLevels().map((level) => level.id)).toEqual([
-      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
     ])
   })
 
@@ -51,9 +52,9 @@ describe("system-design registry — structure & id integrity", () => {
     expect(getSystemDesignLevelBySlug("no-such-slug")).toBeUndefined()
   })
 
-  it("has 224 lessons with globally-unique, sd- namespaced ids", () => {
+  it("has 258 lessons with globally-unique, sd- namespaced ids", () => {
     const lessons = listAllSystemDesignLessons()
-    expect(lessons).toHaveLength(224)
+    expect(lessons).toHaveLength(258)
     const ids = lessons.map((lesson) => lesson.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids.every((id) => /^sd-l\d+-/.test(id))).toBe(true)
@@ -64,7 +65,7 @@ describe("system-design registry — structure & id integrity", () => {
       lesson.apply.id,
       lesson.practice.id,
     ])
-    expect(exerciseIds).toHaveLength(448)
+    expect(exerciseIds).toHaveLength(516)
     expect(new Set(exerciseIds).size).toBe(exerciseIds.length)
     expect(exerciseIds.every((id) => id.startsWith("sd-"))).toBe(true)
   })

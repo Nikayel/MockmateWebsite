@@ -2044,6 +2044,8 @@ Get it wrong and you serve wrong data or you overload the database you were tryi
 
 ### The read path
 
+![Read-through caching with cache hits, misses, and consistent hash ring sharding](/images/learn/system-design/caching-sharding-scale.jpg)
+
 **Cache-aside (lazy loading)** is the default in almost every real system. The application checks the
 cache; on a hit it returns; on a miss it loads from the database, writes the value back into the
 cache, and returns it. Only requested data is ever cached (no wasted memory), and a cache outage
@@ -4658,6 +4660,108 @@ consumer lag and DLQ depth while supporting snapshot backfills.
 \`\`\`
 `.trim()
 
+const activeActiveSovereigntyTeach = `
+## Why cross-ocean consensus breaks hot write paths
+
+Physics sets a hard floor on multi-region writes. A network round trip between Virginia and Frankfurt takes 70 to 90 ms, and crossing the Pacific takes 150 to 200 ms. Running synchronous Raft or Paxos consensus across continents puts an intercontinental quorum on every commit, pushing write latency into hundreds of milliseconds and burning lock hold times. Legal rules add a second constraint: data-residency laws such as GDPR or national financial mandates prohibit copying personal records outside approved jurisdictions.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "geo-pinning-vs-global-raft",
+  "prompt": "A global B2B SaaS serves EU and US workspaces, must commit local writes under 25 ms, and cannot copy EU personal records to US disks. Which replication layout fits?",
+  "options": [
+    {
+      "label": "Run one synchronous Raft group spanning Frankfurt, Virginia, and Tokyo regions",
+      "feedback": "A global Raft quorum pays an intercontinental round trip on every write and replicates EU personal data onto non-EU disks, breaking both latency and residency."
+    },
+    {
+      "label": "Pin each tenant's leader and replicas to a single home jurisdiction",
+      "correct": true,
+      "feedback": "Right. Geo-partitioning keeps both the voting quorum and storage replicas inside the tenant's home jurisdiction, delivering local intra-region commit latency and provable data residency."
+    },
+    {
+      "label": "Write all rows to Virginia and mask EU fields on backups",
+      "feedback": "Storing live EU personal records on US primary disks violates residency rules regardless of backup masking, and still adds transatlantic latency for European users."
+    }
+  ]
+}
+\`\`\`
+
+## Geo-partitioning: regional home shards vs follower reads
+
+Modern global databases (CockroachDB, Google Cloud Spanner, YugabyteDB) and cell-sharded Postgres solve this with **row-level geo-partitioning**. Each tenant table carries an explicit \`region\` key prefix (\`(region, tenant_id, record_id)\`). Placement rules bind the leaseholder and every voting replica of \`eu\` rows exclusively to European availability zones, and \`us\` rows to US zones. Writes commit across local AZs in 5 to 15 ms while personal records never cross borders.
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Sovereign regional home shards with global follower reads",
+  "reveal": "all",
+  "nodes": [
+    { "id": "router", "label": "Global Edge Router (Tenant -> Region)", "kind": "lb" },
+    { "id": "eu_app", "label": "EU App Tier", "kind": "service" },
+    { "id": "eu_db", "label": "EU Home Shards (3 EU AZs)", "kind": "db" },
+    { "id": "eu_cat", "label": "EU Catalog Follower", "kind": "cache" },
+    { "id": "us_app", "label": "US App Tier", "kind": "service" },
+    { "id": "us_db", "label": "US Home Shards (3 US AZs)", "kind": "db" },
+    { "id": "us_cat", "label": "US Catalog Leader", "kind": "cache" }
+  ],
+  "edges": [
+    { "from": "router", "to": "eu_app", "kind": "sync", "label": "EU tenant" },
+    { "from": "router", "to": "us_app", "kind": "sync", "label": "US tenant" },
+    { "from": "eu_app", "to": "eu_db", "kind": "sync", "label": "Local quorum R/W" },
+    { "from": "eu_app", "to": "eu_cat", "kind": "sync", "label": "Bounded stale read" },
+    { "from": "us_app", "to": "us_db", "kind": "sync", "label": "Local quorum R/W" },
+    { "from": "us_app", "to": "us_cat", "kind": "sync", "label": "Local read" },
+    { "from": "us_cat", "to": "eu_cat", "kind": "replication", "label": "Async non-PII" }
+  ],
+  "groups": [
+    { "id": "eu_lane", "label": "EU Sovereign Boundary (Frankfurt / Dublin)", "nodes": ["eu_app", "eu_db", "eu_cat"] },
+    { "id": "us_lane", "label": "US Sovereign Boundary (us-east / us-west)", "nodes": ["us_app", "us_db", "us_cat"] }
+  ],
+  "caption": "Personal tenant data stays strictly inside its sovereign home quorum. Non-PII reference catalogs replicate asynchronously for fast local follower reads."
+}
+\`\`\`
+
+Global non-PII data (currency tables, plan catalogs, feature flags) uses the opposite strategy. Replicate those small tables as non-voting read-only followers in every region and query them with **bounded-staleness follower reads** (for example reading as of 5 seconds ago). Readers get local sub-5 ms latency without contacting a distant leader. Separating every table in your schema into one of three classes (regional sovereign home-shard, global read-mostly follower table, or local ephemeral cache) is the core multi-region modeling discipline.
+
+## Multi-region conflict resolution and cross-region edges
+
+True active-active writes to the same record across regions are necessary only when users on different continents concurrently mutate shared state with no single owner. Never default to wall-clock Last-Write-Wins (LWW) on critical domain records: unsynchronized NTP clocks silently discard concurrent edits. Instead, match the conflict policy to the data: CRDTs for mergeable sets or counters, immutable append-only event logs, or explicit conflict surfacing so application workflows resolve divergent versions deterministically. For strict invariants like account balances or seat inventory, keep a single home leader per entity and pay the cross-ocean hop only when a traveling user touches a foreign shard.
+
+## Failover boundaries under residency law
+
+Disaster recovery must respect legal borders too. Failing an EU shard over to a US standby breaks compliance precisely during an incident. Sovereign designs instead span multiple availability zones or paired in-jurisdiction regions (such as Frankfurt and Dublin) for disaster recovery, and keep the global login directory free of raw PII by storing only salted account-identifier hashes mapped to home-region slugs. When a customer relocates permanently from one jurisdiction to another, treat it as an explicit offline migration workflow (export, re-key under the destination region prefix, verify deletion at the old home shard) rather than letting ad-hoc cross-region replication blur legal boundaries.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "sovereignty-table-placement",
+  "prompt": "A global marketplace stores EU user profiles under strict residency rules alongside a public currency-rate table refreshed every 10 minutes. Which placement strategy fits best?",
+  "options": [
+    {
+      "label": "Replicate both tables synchronously across US and EU voters for single-query joins",
+      "feedback": "Putting US voters in the profile Raft group copies EU personal data across the Atlantic and drags every profile write through cross-ocean consensus."
+    },
+    {
+      "label": "Keep profiles on EU-only shards and serve rates from local followers",
+      "correct": true,
+      "feedback": "Right. Regional home shards satisfy residency and fast local writes for profiles, while async non-voting followers give single-digit millisecond local reads for public currency rates."
+    },
+    {
+      "label": "Keep both tables in one US primary behind a global CDN",
+      "feedback": "Personal profile data cannot legally reside solely in the US, and a CDN cannot protect mutable authenticated writes."
+    }
+  ],
+  "reveal": "Avoid putting cross-ocean consensus on the hot write path. Pin sovereign user data to regional home shards with in-jurisdiction failover, serve non-PII global catalogs via bounded-staleness follower reads, and use explicit conflict resolution only where true multi-region writes are unavoidable."
+}
+\`\`\`
+
+**Sources:** [CockroachDB Multi-Region Overview](https://www.cockroachlabs.com/docs/stable/multiregion-overview) · [Spanner Multi-Region Instances](https://cloud.google.com/spanner/docs/instances) · [YugabyteDB Row-Level Geo-Partitioning](https://docs.yugabyte.com/preview/explore/multi-region-deployments/row-level-geo-partitioning/)
+`.trim()
+
 export const systemDesignLevel3: DesignLevel = {
   id: 3,
   slug: "scaling-data",
@@ -4699,6 +4803,32 @@ export const systemDesignLevel3: DesignLevel = {
               "**Zero-downtime add:** replication is async or semi-sync (price edits do not need synchronous durability). Bring each replica up from a base backup, let it catch up from the WAL, and add it to the LB pool only once lag is under a threshold (< 1s). No schema change; the read/write connection split ships behind a flag.",
               "**Staleness handling:** browse tolerates lag. Two careful spots: (1) a seller who just edited their own product expects to see it (route that read to the primary or use a version token); (2) inventory/'in stock' flags where stale-high is a bad experience (serve from the primary or a low-lag replica). Monitor per-replica lag and auto-eject any replica exceeding the threshold.",
               "Common wrong turn: jumping straight to sharding. Sharding a read-bound, write-light catalog adds cross-shard complexity for no benefit, because sharding scales writes and dataset size, neither of which is the constraint here.",
+            ],
+            rubric: [
+              {
+                name: "Bottleneck diagnosis",
+                weak: "Jumps directly to sharding the catalog or swapping databases without diagnosing CPU-bound reads.",
+                adequate:
+                  "Recommends adding read replicas for the 50k read QPS without contrasting replicas against sharding.",
+                strong:
+                  "Identifies low write QPS versus CPU-bound reads, chooses streaming read replicas, and rejects unnecessary sharding.",
+              },
+              {
+                name: "Zero-downtime rollout and split",
+                weak: "Proposes taking maintenance downtime to attach replicas or never splits read and write connections.",
+                adequate:
+                  "Splits read and write traffic behind a reader endpoint without describing base-backup catch-up or lag gates.",
+                strong:
+                  "Bootstraps replicas from base backups plus WAL catch-up, gates pool entry on low lag, and ships the read/write split behind a flag.",
+              },
+              {
+                name: "Lag handling for critical reads",
+                weak: "Treats every catalog read as identically stale-tolerant with no primary fallback or lag monitoring.",
+                adequate:
+                  "Mentions replication lag as a risk without naming which specific reads must route to the primary.",
+                strong:
+                  "Routes seller self-edits and stock checks to the primary or low-lag replicas and auto-ejects replicas past a lag threshold.",
+              },
             ],
           },
           practice: {
@@ -4868,6 +4998,78 @@ export const systemDesignLevel3: DesignLevel = {
             ],
           },
         },
+        {
+          id: "sd-l3-active-active-sovereignty",
+          title: "Active-Active Geo-Partitioning & Data Sovereignty",
+          summary:
+            "Pin rows to regional home shards for GDPR residency, serve global catalogs via follower reads, and keep cross-ocean consensus off the hot write path.",
+          estimatedMinutes: 15,
+          difficulty: "hard",
+          skills: ["geo-partitioning", "data-residency", "multi-region"],
+          teach: {
+            markdown: activeActiveSovereigntyTeach,
+            estimatedMinutes: 11,
+          },
+          apply: {
+            id: "sd-l3-active-active-sovereignty-apply",
+            prompt:
+              "Propose a multi-region data architecture for a global HR platform with EU, US, and APAC tenants where employee PII must remain inside its legal region, local writes must finish under 30 ms, and public tax-rule tables are read worldwide.",
+            thinkAbout: [
+              "How do you key and place tenant tables so voting replicas never cross legal borders?",
+              "How should global public tax-rule tables be served with single-digit millisecond latency?",
+              "How does failover behave if an entire European data center goes offline?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: multi-region B2B SaaS serving EU, US, and APAC tenants; employee PII is legally bound to its home jurisdiction; local interactive write latency budget is under 30 ms; public tax/compliance reference tables contain zero PII and change infrequently.",
+              "**Regional home shards for PII:** geo-partition tenant tables by `(region, tenant_id, employee_id)` so each region owns its own leaseholders and voting Raft/Postgres replicas inside three local AZs. Local commits complete in 5 to 15 ms with zero cross-ocean consensus.",
+              "**Global non-PII tables via follower reads:** store public tax-rule tables with a single home leader and replicate asynchronously to non-voting read replicas in EU, US, and APAC. Serve them with bounded-staleness follower reads (for example 5 seconds) for fast local lookups.",
+              "**Sovereign routing and disaster recovery:** keep a minimal global routing directory mapping salted email or tenant ID hashes (no raw PII) to home-region endpoints. For EU disaster recovery, fail over within the legal boundary (for example Frankfurt to Dublin) rather than across the Atlantic.",
+              "Common wrong turn: deploying a single global synchronous Raft cluster across EU, US, and APAC, which violates both the 30 ms write SLA and legal residency rules.",
+            ],
+            rubric: [
+              {
+                name: "Sovereign placement and write path",
+                weak: "Uses one global Raft cluster or single primary region, breaching residency rules or the 30 ms write budget.",
+                adequate:
+                  "Separates data into regional databases without specifying shard keys, voting replica placement, or cross-ocean latency avoidance.",
+                strong:
+                  "Pins tenant rows by region prefix so leaseholders and voting replicas stay strictly inside local AZs, achieving sub-30 ms commits.",
+              },
+              {
+                name: "Global reference table serving",
+                weak: "Queries public tax tables across oceans on every request or copies employee PII into the same global table.",
+                adequate:
+                  "Replicates tax tables globally without specifying non-voting followers or bounded-staleness reads.",
+                strong:
+                  "Separates non-PII tax tables onto async regional read followers queried with bounded staleness for low-latency local reads.",
+              },
+              {
+                name: "Compliant routing and failover",
+                weak: "Fails EU tenants over to US regions during outages or puts raw PII into the global login directory.",
+                adequate:
+                  "Mentions regional failover without addressing border compliance or how edge login routes users to home shards.",
+                strong:
+                  "Uses a PII-free hashed routing directory and constrains disaster-recovery failover to paired in-jurisdiction regions.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l3-active-active-sovereignty-practice",
+            prompt:
+              "Evaluate an active-active multi-region hotel booking system where European and US travelers concurrently book the same room in Tokyo, and choose between CRDT conflict merging and home-shard routing.",
+            thinkAbout: [
+              "Why does active-active LWW or CRDT merging fail on a one-room inventory constraint?",
+              "Which entity defines the natural home shard for a hotel room?",
+              "How do you keep browse latency low while still serializing the final booking write?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: room inventory is a hard uniqueness constraint (selling the same room twice is a real business failure); browse traffic is 50x higher than booking traffic.",
+              "**Why CRDTs and LWW fail for room allocation:** two active-active regions accepting simultaneous bookings for room 402 cannot merge cleanly without double-booking. Wall-clock LWW silently drops one guest's confirmed reservation.",
+              "**Home-shard routing on the booking write:** pin each hotel's inventory shard to the region closest to the property (Tokyo / ap-northeast). Any traveler booking that hotel pays the single cross-region hop on the rare checkout mutation so one regional leader serializes the conditional decrement atomically.",
+              "**Keep browsing fast locally:** cache room availability summaries and static hotel descriptions in regional followers/CDNs with short TTLs; tolerate seconds of browse staleness while keeping authoritative reservation writes strictly single-home-shard.",
+            ],
+          },
+        },
       ],
     },
     {
@@ -4953,6 +5155,32 @@ export const systemDesignLevel3: DesignLevel = {
               "**Membership:** nodes register in a coordination service (etcd/ZooKeeper) or gossip membership (as Cassandra does). Clients or a routing proxy watch the membership list and rebuild the ring on change, with a short failure-detection grace window so a brief network blip does not trigger a needless remap.",
               "**Hotspot backstop:** on a genuinely skewed workload where one node still runs hot, enable bounded-load consistent hashing: cap each node at (1 + epsilon) times average and spill overflow to the next node clockwise.",
               "Common wrong turn: hash mod N (or restarting all clients with a new node count), which reshuffles the whole keyspace and turns a routine node replacement into a database-melting miss storm.",
+            ],
+            rubric: [
+              {
+                name: "Ring remap versus mod N",
+                weak: "Uses hash(key) mod N or fails to explain why dropping one node triggers a cluster-wide miss storm.",
+                adequate:
+                  "Chooses consistent hashing to reduce remapped keys without quantifying the ~1/N blast radius versus ~90 percent under mod N.",
+                strong:
+                  "Contrasts mod N remapping ~90 percent of keys against consistent hashing shifting only ~1/10 of keys to survive a single-node loss.",
+              },
+              {
+                name: "Virtual nodes and balance",
+                weak: "Places one point per physical server on the ring, leaving skewed arcs and single-neighbor overload on failure.",
+                adequate:
+                  "Adds virtual nodes to smooth key distribution without noting how they spread a failed node's load across survivors.",
+                strong:
+                  "Assigns ~200 virtual nodes per host to bound load variance and distribute a dead node's arcs across many surviving nodes.",
+              },
+              {
+                name: "Membership and hotspot handling",
+                weak: "Leaves ring membership static and ignores skew from viral keys on a single ring arc.",
+                adequate:
+                  "Uses a coordinator or gossip for membership updates without failure-detection grace windows or bounded-load overflow.",
+                strong:
+                  "Drives ring updates via etcd/gossip with flapping grace periods and adds bounded-load overflow to cap hot-node saturation.",
+              },
             ],
           },
           practice: {
@@ -5109,6 +5337,32 @@ export const systemDesignLevel3: DesignLevel = {
               "**Inventory is split into its own key** `inventory:{id}` with a very short TTL (a few seconds) or a write-through update, accepting a few seconds of staleness on the displayed count. No write-back anywhere: the DB is the source of truth and a committed product edit must never be lost in a cache flush.",
               "**Safety:** TTL jitter prevents synchronized cohort expiry; negative caching of missing product IDs stops 404-scanning traffic from reaching the DB. If Redis fails entirely, reads fall through to a DB that can only take 10%, so add a request-coalescing/stampede guard and a small in-process L1 cache to survive a cache-tier blip.",
               "Common wrong turn: write-through for everything 'to stay consistent,' doubling every write's latency and caching write-once data, or naming Redis with no invalidation and no working-set sizing, so the hit ratio is unknown and the DB still melts at peak.",
+            ],
+            rubric: [
+              {
+                name: "Read and write policy selection",
+                weak: "Suggests write-back for durable product edits or omits how writes update or invalidate cached entries.",
+                adequate:
+                  "Uses cache-aside with Redis and a TTL but updates cache values on write instead of invalidating, or ignores inventory separation.",
+                strong:
+                  "Uses cache-aside with delete-on-write for product fields to avoid update races, splits fast-moving inventory, and rejects write-back.",
+              },
+              {
+                name: "Working-set sizing and eviction",
+                weak: "Never estimates whether the hot product catalog fits in Redis RAM or states an eviction policy.",
+                adequate:
+                  "Mentions LRU eviction and Pareto hot items without connecting RAM sizing to the required 90 percent DB offload.",
+                strong:
+                  "Sizes Redis memory around the hot Pareto working set with headroom and LRU eviction to guarantee the 90 percent hit-rate floor.",
+              },
+              {
+                name: "Failure and staleness guardrails",
+                weak: "Ignores synchronized expiry storms, missing-ID scans, or what happens when Redis becomes unreachable.",
+                adequate:
+                  "Adds TTL jitter or negative caching but leaves a Redis outage hitting the under-provisioned database unprotected.",
+                strong:
+                  "Combines jittered TTLs, negative caching, request coalescing, and a small L1 cache so misses and cache blips do not melt the DB.",
+              },
             ],
           },
           practice: {

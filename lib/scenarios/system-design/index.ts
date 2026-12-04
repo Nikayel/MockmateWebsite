@@ -17,6 +17,8 @@ import { notificationScenario } from "./system-design-notification"
 import { videoStreamingScenario } from "./system-design-video-streaming"
 import { ecommerceScenario } from "./system-design-ecommerce"
 import { fileStorageScenario } from "./system-design-file-storage"
+import { pastebinScenario } from "./system-design-pastebin"
+import { e2eeChatScenario } from "./system-design-e2ee-chat"
 
 export const systemDesignScenarios: SystemDesignScenario[] = [
   urlShortenerScenario,
@@ -30,6 +32,8 @@ export const systemDesignScenarios: SystemDesignScenario[] = [
   videoStreamingScenario,
   ecommerceScenario,
   fileStorageScenario,
+  pastebinScenario,
+  e2eeChatScenario,
 ]
 
 export default systemDesignScenarios

@@ -3670,6 +3670,95 @@ The modern move that makes Kappa practical for reporting too: **Flink writes the
 \`\`\`
 `.trim()
 
+const embeddedOlapSmallDataTeach = `
+## Most "big data" fits on one modern server
+
+Distributed analytics engines such as Spark and Presto were designed when a standard server held 16 GB of RAM and slow spinning disks. Today a single cloud host routinely packs 64 cores, 256 GB of RAM, multi-gigabyte-per-second NVMe scratch storage, and 50 Gbps networking. Telemetry published by major cloud warehouses confirms that over 90 percent of analytical queries scan under 100 GB of data. Booting a 20-node distributed cluster to join 40 GB of Parquet wastes seconds on job scheduling, network shuffles, JVM startup, and idle worker billing when one local vectorized engine finishes faster.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "duckdb-vs-spark-small-data",
+  "prompt": "A team scans 30 GB of Parquet logs on S3 for a daily funnel query. Why does a single 64-core DuckDB process routinely finish faster than a 10-node Spark cluster?",
+  "options": [
+    {
+      "label": "DuckDB caches the entire S3 bucket locally in an unencrypted SQLite file at startup",
+      "feedback": "DuckDB does not download the whole bucket; it issues targeted HTTP range requests against Parquet column chunks and row groups."
+    },
+    {
+      "label": "Vectorized execution avoids cluster scheduling and network shuffles",
+      "correct": true,
+      "feedback": "Right. On tens of gigabytes, Spark spends most of its wall-clock time launching executors, serializing tasks, and shuffling intermediate partitions over TCP, whereas DuckDB saturates all local CPU cores directly."
+    },
+    {
+      "label": "Spark cannot read Parquet column footers over HTTPS",
+      "feedback": "Spark supports Parquet pruning over object storage too; its overhead at this scale comes from distributed coordination and network shuffles."
+    }
+  ]
+}
+\`\`\`
+
+## Vectorized DuckDB, Parquet pushdowns, and Apache Arrow
+
+**DuckDB** is an embedded, in-process columnar OLAP engine built to link directly inside Python, Node, Go, or Rust applications with zero cluster daemon. Three technical choices drive its speed directly over S3 object storage:
+
+- **Column pruning and predicate pushdown:** Parquet files store column chunks and per-row-group min/max metadata in their footers. Filtering \`event_date = '2026-05-01'\` while summing \`revenue\` fetches only matching row groups and those two columns via HTTP range requests, skipping over 90 percent of bytes before they ever leave S3.
+- **Vectorized execution:** operators process CPU-cache-friendly batches of a few thousand column values at once using SIMD instructions, scaling cleanly across 64 cores without row-by-row interpretation overhead.
+- **Apache Arrow zero-copy handoff:** Arrow standardizes an in-memory columnar buffer layout so DuckDB, Polars, PyTorch, and visualization layers pass result sets in RAM without serializing to JSON or copying rows.
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Dimension", "Single-Node OLAP (DuckDB + S3)", "Distributed Cluster (Spark / Trino)"],
+  "rows": [
+    ["Typical working set", "Megabytes to ~500 GB", "Multi-terabyte to petabyte"],
+    ["Startup and coordination", "Milliseconds, in-process", "Seconds of scheduler and executor warmup"],
+    ["Shuffle cost", "Local RAM and NVMe spill", "Cross-node serialization and network I/O"],
+    ["Operational footprint", "Stateless container or library", "Cluster control plane, autoscaling, tuning"],
+    ["Primary ceiling", "One host's RAM, NVMe, and concurrency", "Minimum cluster overhead and network tax"]
+  ],
+  "highlightCols": ["Dimension", "Single-Node OLAP (DuckDB + S3)"],
+  "caption": "Both engines read open Parquet and Iceberg files on S3. Starting single-node buys lower latency and cost with zero storage lock-in."
+}
+\`\`\`
+
+## Latency, cost, and operational simplicity
+
+Dropping distributed coordination eliminates cluster master failover, straggler executors, shuffle OOM tuning, and idle-cluster bills. An ephemeral container or serverless job starts in milliseconds, streams Parquet or Iceberg tables from S3, spills out-of-core to fast local NVMe if a join exceeds RAM, and exits cleanly. For per-tenant SaaS analytics, CI data checks, or daily ETL pipelines under a few hundred gigabytes, embedded OLAP commonly cuts compute cost 5x to 10x while simplifying debugging to one local process. Even browser dashboards can run DuckDB-WASM against small pre-filtered Parquet slices cached at a CDN edge, eliminating round-trip analytical queries to backend servers altogether.
+
+## Where scale-out clusters still win
+
+Single-node OLAP has clear limits. Move to Spark, Trino, BigQuery, or ClickHouse when individual queries routinely join multi-terabyte tables whose intermediate state exceeds one machine's RAM and local NVMe, when hundreds of analysts run heavy concurrent queries needing shared workload queues and cluster-wide caching, or when continuous sub-second streaming ingestion requires distributed partitions. Because DuckDB reads open Parquet and Iceberg tables on S3, graduating to a distributed engine later requires changing compute without migrating storage. In interviews, sizing the actual scanned gigabytes per query before proposing a 30-node Spark cluster shows pragmatic cost awareness rather than resume-driven architecture.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "when-to-graduate-from-duckdb",
+  "prompt": "A B2B analytics product runs isolated nightly aggregations per tenant over 20 GB of S3 Parquet using DuckDB, cutting compute bills 8x over Spark. When does this workload genuinely outgrow single-node DuckDB?",
+  "options": [
+    {
+      "label": "The moment Parquet files grow beyond 1 GB because DuckDB cannot stream data from S3",
+      "feedback": "DuckDB streams Parquet chunks over HTTP range requests and spills out-of-core to NVMe, comfortably handling tens to hundreds of gigabytes on one host."
+    },
+    {
+      "label": "When single queries join multi-terabyte datasets or concurrency spikes",
+      "correct": true,
+      "feedback": "Right. Once intermediate join state outgrows one server's RAM and NVMe scratch disk, or hundreds of concurrent users contend on one host, a distributed engine like Trino or Spark earns its coordination tax."
+    },
+    {
+      "label": "As soon as two teams switch from Python to SQL queries",
+      "feedback": "DuckDB exposes full ANSI SQL natively across Python, CLI, and server bindings; language choice does not require a distributed cluster."
+    }
+  ],
+  "reveal": "Most analytical workloads scan tens of gigabytes, not petabytes. DuckDB, Apache Arrow, and Parquet pushdowns over S3 beat distributed clusters on latency, cost, and simplicity until multi-terabyte single queries or heavy multi-user concurrency truly demand scale-out."
+}
+\`\`\`
+
+**Sources:** [Why DuckDB](https://duckdb.org/why_duckdb) · [Apache Arrow Columnar Format](https://arrow.apache.org/docs/format/Columnar.html) · [Apache Parquet File Format](https://parquet.apache.org/docs/file-format/)
+`.trim()
+
 export const systemDesignLevel9: DesignLevel = {
   id: 9,
   slug: "modern-architecture",
@@ -4620,6 +4709,77 @@ Checkout API on Kubernetes, submitted a week before the peak sale. Peak traffic 
               "**Late GPS data is the crux.** Phones drop into tunnels and send pings with event-times minutes old. I window everything by **event-time**, never processing-time, so a delayed ping is attributed to the minute it actually occurred. **Watermarks** with bounded allowed-lateness let late pings correct their window: for surge, an aggressive watermark and small lateness (speed over completeness), while for settlement I hold windows open longer and only finalize a day after a generous lateness bound so stragglers are counted.",
               "**Exactly-correct settlement:** the same Flink job writes exactly-once (checkpointing + transactional sink) into **Iceberg** trip/earnings tables. The daily settlement report is a batch SQL query over finalized, watermark-closed Iceberg partitions, so it is complete, reproducible, and auditable via time travel. This streaming-into-lakehouse design serves surge, ETAs, and settlement from one codebase.",
               "Tradeoffs: exactly-once plus long watermark lateness for settlement adds latency and checkpoint overhead, justified because driver payouts must be exact. Common wrong turn: processing-time windows (which misattribute late pings and corrupt both surge and payouts) or a separate Lambda batch layer duplicating the logic.",
+            ],
+          },
+        },
+        {
+          id: "sd-l9-embedded-olap-small-data",
+          title: "Embedded OLAP: DuckDB, Arrow & Parquet on S3",
+          summary:
+            "Query columnar Parquet directly on S3 with DuckDB and Apache Arrow: when one 64-core server beats Spark or Presto on latency, cost, and simplicity.",
+          estimatedMinutes: 12,
+          difficulty: "medium",
+          skills: ["duckdb", "apache-arrow", "parquet"],
+          teach: {
+            markdown: embeddedOlapSmallDataTeach,
+            estimatedMinutes: 9,
+          },
+          apply: {
+            id: "sd-l9-embedded-olap-small-data-apply",
+            prompt:
+              "Replace an expensive 12-node Spark cluster that spends $18,000/month running 300 daily customer-isolated reporting jobs (each scanning 5 to 40 GB of S3 Parquet) with a single-node embedded OLAP pipeline, and define the exact threshold that would trigger scaling back out.",
+            thinkAbout: [
+              "How do Parquet partitioning, column pruning, and HTTP range requests keep S3 transfer small?",
+              "How does Apache Arrow eliminate serialization overhead if Python or BI consumers read the output?",
+              "What concrete dataset or concurrency signal proves you actually need Trino or Spark again?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: 300 isolated per-tenant daily jobs, each scanning 5 to 40 GB of Parquet on S3, currently over-paying for idle cluster time, executor startup, and cross-node shuffles.",
+              "**Single-node DuckDB architecture:** replace the shared Spark cluster with ephemeral container jobs (e.g. 16 to 64 vCPU, 64 to 256 GB RAM with local NVMe scratch) running DuckDB in-process over tenant-partitioned Parquet/Iceberg files on S3. Partition by `(tenant_id, event_date)` so DuckDB reads Parquet footers via HTTP range requests, prunes unused columns and row groups, and runs vectorized SIMD aggregations with zero network shuffle.",
+              "**Zero-copy downstream handoff:** return query results in Apache Arrow format directly to Python/Polars export steps or materialize pre-aggregated Parquet gold summaries back to S3, eliminating JSON/CSV serialization cost. Rely on DuckDB's out-of-core NVMe spill for any occasional 100+ GB tenant burst.",
+              "**Graduation threshold back to scale-out:** keep data in open Parquet/Iceberg on S3 so storage never locks you in. Graduate individual workloads to Trino or Spark only when (a) a single cross-tenant query joins multi-terabyte tables exceeding one host's RAM + NVMe budget, or (b) high interactive concurrency (hundreds of simultaneous ad-hoc analysts) requires shared multi-tenant cluster queues and distributed result caching.",
+              "Common wrong turn: keeping a 24/7 distributed Spark cluster for 20 GB jobs out of habit, or migrating into a proprietary single-node file format that forces a painful rewrite if a multi-terabyte workload later appears.",
+            ],
+            rubric: [
+              {
+                name: "S3 Parquet pruning and DuckDB execution",
+                weak: "Downloads full S3 buckets onto disk or runs row-by-row Python loops instead of columnar pushdowns.",
+                adequate:
+                  "Swaps Spark for DuckDB reading S3 Parquet without explaining column pruning, predicate pushdown, or NVMe spill.",
+                strong:
+                  "Uses tenant/date-partitioned Parquet with HTTP range pushdowns, vectorized SIMD execution, and local NVMe out-of-core spill.",
+              },
+              {
+                name: "Arrow handoff and cost savings",
+                weak: "Never explains why single-node execution cuts latency and cloud spend or how results flow downstream.",
+                adequate:
+                  "Notes lower cluster bills from removing idle Spark nodes without mentioning Arrow zero-copy or shuffle elimination.",
+                strong:
+                  "Links cost and latency drops to removing executor startup and network shuffles, and uses Apache Arrow for zero-copy handoff.",
+              },
+              {
+                name: "Scale-out graduation boundary",
+                weak: "Claims DuckDB replaces Spark forever or leaves no clear criteria for returning to distributed compute.",
+                adequate:
+                  "Mentions that huge data eventually needs Spark without naming concurrency, memory/NVMe spill limits, or open storage.",
+                strong:
+                  "Keeps open Parquet/Iceberg on S3 for zero-migration upgrades and pins scale-out to multi-TB single joins or heavy multi-user concurrency.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l9-embedded-olap-small-data-practice",
+            prompt:
+              "Compare running DuckDB in-process inside a SaaS backend for customer-facing dashboard queries against routing those dashboards to ClickHouse or Trino when 500 concurrent users slice a shared 3 TB event table.",
+            thinkAbout: [
+              "What breaks when 500 concurrent web users hit one embedded DuckDB process against 3 TB of S3 files?",
+              "How do distributed shared caches, admission queues, and pre-sorted indexes help under high concurrency?",
+              "Could embedded DuckDB still serve per-tenant extracts or local BI alongside a shared OLAP engine?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: 500 concurrent interactive dashboard users slicing a shared 3 TB event table with a 1-second p95 budget.",
+              "**Why a distributed serving OLAP engine (ClickHouse / Trino) wins here:** 500 simultaneous multi-user queries over 3 TB would saturate a single host's CPU, S3 request bandwidth, and local buffer cache, causing tail latency spikes and OOM contention. ClickHouse (or a scaled Trino cluster) provides horizontal read replicas, shared warm caches, primary sort-key indexes, materialized rollups, and multi-tenant workload admission queues.",
+              "**Where DuckDB still complements the stack:** per-tenant offline exports, analyst notebooks, CI data quality checks, or browser-side DuckDB-WASM slicing a 10 MB pre-aggregated slice returned by the API. Pick single-node embedded OLAP for small-to-medium isolated jobs; pick distributed OLAP when shared multi-TB datasets meet high interactive concurrency.",
             ],
           },
         },

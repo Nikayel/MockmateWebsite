@@ -58,7 +58,7 @@ const withSupplied = exercises.filter((e) => e.exercise.supplied)
 const GENERATION_OPENER_PIN = 285
 
 /** Exercises handing the learner a read-only artifact. Ratchets UP only. */
-const SUPPLIED_FLOOR = 29
+const SUPPLIED_FLOOR = 37
 
 describe("system design exercise genres", () => {
   it("keeps shrinking the share of exercises that open by asking for a design", () => {
@@ -71,19 +71,15 @@ describe("system design exercise genres", () => {
     expect(withSupplied.length).toBeGreaterThanOrEqual(SUPPLIED_FLOOR)
   })
 
-  it("ships supplied and rubric together, never one without the other", () => {
-    // The genre needs both: the artifact is what the learner works ON, the rubric is how they judge
-    // what they wrote about it. Each was pinned separately (a floor on one, an audit on the other)
-    // and nothing asserted they travel together, so an exercise carrying one alone passed every
-    // check. Twenty conversions were authored by ten concurrent agents, which is exactly when a
-    // half-finished pair slips through.
-    const orphans = exercises
-      .filter(({ exercise }) => Boolean(exercise.supplied) !== Boolean(exercise.rubric?.length))
-      .map(
-        ({ lessonId, phase, exercise }) =>
-          `${lessonId} [${phase}]: has ${exercise.supplied ? "supplied without rubric" : "rubric without supplied"}`
-      )
-    expect(orphans).toEqual([])
+  it("pairs every supplied artifact with a self-score rubric", () => {
+    // Every critique/diagnosis exercise needs both: the artifact is what the learner works ON,
+    // and the rubric is how they judge what they wrote about it. Regular `apply` exercises may
+    // also carry standalone self-score rubrics (e.g. Intern & Crypto tracks), so we enforce
+    // `supplied => rubric` while allowing standalone rubrics.
+    const missingRubric = exercises
+      .filter(({ exercise }) => Boolean(exercise.supplied) && !exercise.rubric?.length)
+      .map(({ lessonId, phase }) => `${lessonId} [${phase}]: has supplied without rubric`)
+    expect(missingRubric).toEqual([])
   })
 
   it("authors every supplied artifact soundly", () => {
@@ -99,7 +95,7 @@ describe("system design exercise genres", () => {
     // Genre conversion rewrites exercises in place. Exercise ids are the persistence keys for
     // `user_design_answers`, so a sweep that adds or drops one has done something other than what
     // it was asked to do.
-    expect(exercises.length).toBe(448)
-    expect(new Set(exercises.map((e) => e.exercise.id)).size).toBe(448)
+    expect(exercises.length).toBe(516)
+    expect(new Set(exercises.map((e) => e.exercise.id)).size).toBe(516)
   })
 })

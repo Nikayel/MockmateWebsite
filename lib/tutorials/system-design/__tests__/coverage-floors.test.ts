@@ -44,7 +44,7 @@ import { buildSystemDesignCoverage, isBareLesson } from "../coverage"
 const PINS = {
   bareLessons: 0,
   lessonsWithoutChecks: 0,
-  lessonsWithoutDiagramOrSim: 2,
+  lessonsWithoutDiagramOrSim: 0,
 } as const
 
 /**
@@ -57,15 +57,15 @@ const PINS = {
  *
  * Unlike the pins above, this one moves UP as batches land.
  */
-const MINIMUM_TOTAL_CHECKS = 566
+const MINIMUM_TOTAL_CHECKS = 640
 
 describe("system design coverage ratchet", () => {
   const coverage = buildSystemDesignCoverage()
 
   it("walks the real curriculum, so a pin cannot pass vacuously", () => {
     // Every assertion below is an upper bound, so an empty corpus would satisfy all of them.
-    expect(coverage.totals.lessonCount).toBe(224)
-    expect(coverage.totals.levelCount).toBe(12)
+    expect(coverage.totals.lessonCount).toBe(258)
+    expect(coverage.totals.levelCount).toBe(13)
     expect(coverage.totals.checks).toBeGreaterThan(300)
   })
 

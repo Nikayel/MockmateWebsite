@@ -15,7 +15,7 @@ import { learnItemResponseInputSchema } from "../item-responses"
 import type { TutorialLevelId } from "../types"
 
 /** Every value the `TutorialLevelId` union admits, listed independently of it. */
-const ALL_LEVEL_IDS: TutorialLevelId[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+const ALL_LEVEL_IDS: TutorialLevelId[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 describe("tutorialLevelIdSchema", () => {
   it("accepts every level in the TutorialLevelId range", () => {
@@ -25,7 +25,7 @@ describe("tutorialLevelIdSchema", () => {
   })
 
   it("rejects values outside the range and non-integers", () => {
-    for (const bad of [-1, 12, 1.5, "3", null, undefined]) {
+    for (const bad of [-1, 13, 1.5, "3", null, undefined]) {
       expect(tutorialLevelIdSchema.safeParse(bad).success).toBe(false)
     }
   })
@@ -55,7 +55,7 @@ describe("both levelId trust boundaries share the range", () => {
   })
 
   it("rejects the same out-of-range levels on both", () => {
-    for (const bad of [-1, 12]) {
+    for (const bad of [-1, 13]) {
       expect(tutorialProgressInputSchema.safeParse(progressInput(bad)).success).toBe(false)
       expect(learnItemResponseInputSchema.safeParse(itemResponseInput(bad)).success).toBe(false)
     }

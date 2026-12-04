@@ -7201,19 +7201,951 @@ Market-data fan-out must not slow matching: publish trades and book deltas onto 
 \`\`\`
 `.trim()
 
+const pastebinTeach = `
+## Why Pastebin is the classic intern starter
+
+Pastebin looks like a URL shortener at first glance: a user submits text, gets back a short link, and anyone with that link reads the text later. The single twist that changes the architecture is payload size. A short URL points to a 500-byte string, whereas a paste can hold up to 10 MB of logs or source code.
+
+Start with quick sizing. At 1M new pastes per day, writes average about 12 req/sec. At a 10:1 read-to-write ratio, reads sit around 120 req/sec on average, with sharp spikes whenever a link hits a forum front page. If an average paste is 10 KB, raw content grows by 10 GB/day, or roughly 3.6 TB/year before expiration. Throughput is modest, so the real interview signal is separating blobs from metadata and handling expiry and abuse cleanly.
+
+## Split metadata from blob storage
+
+Storing multi-megabyte bodies directly inside relational table pages evicts hot index entries from memory, stretches autovacuum pauses, and saturates database storage bandwidth. Keep the database small and predictable by storing only lightweight metadata rows: \`paste_key\`, \`object_key\`, \`size_bytes\`, \`created_at\`, \`expires_at\`, \`visibility\`, and \`owner_id\`.
+
+Write the raw UTF-8 paste payload to object storage (Amazon S3 or GCS), keyed by \`paste_key\`. On reads, serve small hot pastes (say under 1 MB) from a cache-aside Redis cluster and put a CDN in front of public object-storage blobs so viral traffic never melts origin servers.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "pastebin-blob-split",
+  "prompt": "A candidate proposes storing 10 MB paste bodies inside a TEXT column alongside paste metadata in Postgres. What breaks first under steady traffic?",
+  "options": [
+    {
+      "label": "Postgres refuses to store text values larger than 64 KB",
+      "feedback": "Postgres TOAST handles values up to 1 GB, so the insert succeeds. The failure is operational cost and cache pollution, not a hard column cap."
+    },
+    {
+      "label": "Large text rows bloat buffer pools, slow vacuums, and burn disk IOPS",
+      "correct": true,
+      "feedback": "Right. Mixing megabyte payloads into transactional rows crowds out hot indexes in RAM, slows backups and vacuums, and turns cheap object reads into expensive database IOPS."
+    },
+    {
+      "label": "Object stores automatically compress raw text faster than SQL can",
+      "feedback": "Compression happens in the application or CDN layer regardless of store. Moving bodies to S3 is about separating cheap blob storage from transactional metadata."
+    },
+    {
+      "label": "Relational tables cannot create primary key indexes when any payload column holds text",
+      "feedback": "Primary key indexes work normally alongside large columns. The bottleneck is memory pressure, backup size, and I/O contention on the database."
+    }
+  ]
+}
+\`\`\`
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Pastebin metadata and blob split",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "client", "label": "Client", "kind": "client" },
+    { "id": "gw", "label": "API Gateway + Rate Limit", "kind": "lb" },
+    { "id": "api", "label": "Paste Service", "kind": "service" },
+    { "id": "redis", "label": "Redis Cache (hot < 1MB)", "kind": "cache" },
+    { "id": "meta", "label": "Metadata DB", "kind": "db" },
+    { "id": "s3", "label": "Object Storage (S3)", "kind": "db" },
+    { "id": "cdn", "label": "CDN Edge", "kind": "cdn" }
+  ],
+  "edges": [
+    { "from": "client", "to": "gw", "kind": "sync", "label": "POST / GET" },
+    { "from": "gw", "to": "api", "kind": "sync" },
+    { "from": "api", "to": "redis", "kind": "sync", "label": "cache-aside" },
+    { "from": "api", "to": "meta", "kind": "sync", "label": "TTL + key lookup" },
+    { "from": "api", "to": "s3", "kind": "sync", "label": "put / get body" },
+    { "from": "s3", "to": "cdn", "kind": "async", "label": "public viral reads" }
+  ],
+  "caption": "Transitional metadata lives in a small indexed database while megabyte payloads live in object storage, fronted by Redis for hot small reads and a CDN for viral public links."
+}
+\`\`\`
+
+## Key generation and TTL expiration
+
+An 8-character base62 key (\`62^8\`, over 218 trillion values) stops attackers from enumerating unlisted pastes while keeping URLs short. Three strategies work in practice: leasing pre-generated random key blocks from a Key Generation Service (zero collision checks on the hot path), generating 48-bit cryptographically random tokens with a conditional \`INSERT\` retry on rare collision, or hashing content (which deduplicates identical pastes, though it can leak whether a secret snippet already exists). Avoid exposing raw sequential counters on unlisted links because anyone can scrape \`id + 1\`.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "pastebin-ttl-expiry",
+  "prompt": "A user creates a paste with a 10-minute expiration TTL. Your design only runs a nightly cleanup job to delete expired rows. What goes wrong?",
+  "options": [
+    {
+      "label": "Cron sweepers cannot delete objects from S3 buckets",
+      "feedback": "Batch workers and S3 lifecycle rules delete objects routinely. The gap is timing between expiration and when the next sweep runs."
+    },
+    {
+      "label": "A daily background job deletes active pastes early because server clocks drift by hours",
+      "feedback": "NTP keeps server clocks within milliseconds, not hours. The real bug goes in the opposite direction: expired data lingers far past its deadline."
+    },
+    {
+      "label": "Expired pastes remain readable until the sweeper catches up to them",
+      "correct": true,
+      "feedback": "Right. A nightly job leaves a 10-minute paste exposed for up to 24 hours. Pair lazy read-time checks that return 410 Gone immediately with an async reaper to reclaim storage."
+    },
+    {
+      "label": "Database indexes break whenever a background worker runs bulk deletes",
+      "feedback": "Batched deletes with throttling are safe for indexes. The user-visible bug is serving content after its promised expiry timestamp."
+    }
+  ]
+}
+\`\`\`
+
+Enforce expiration in two layers. First, perform **lazy expiration** on every read: check \`expires_at < now()\` in the Paste Service and immediately return \`410 Gone\` (or \`404\`) while evicting any cached entry, ensuring expired data is never served even one second late. Second, run **asynchronous storage reclamation** via a background sweeper over an index on \`expires_at\` plus object-storage lifecycle policies so dead blobs do not accumulate forever.
+
+## Abuse defense and viral read spikes
+
+Anonymous write endpoints attract spam bots, malware payloads, and credential dumps within hours of launch. Enforce a strict payload size cap (such as 10 MB) at the API gateway before buffering the whole body, apply per-IP and per-account token-bucket rate limits, and require sign-in or challenge gates during bursty anonymous writes. Because pastes are immutable once created (or versioned on edit), viral reads are cheap: set immutable cache headers on public blobs, keep hot small pastes in Redis, and let the CDN absorb read spikes without scaling the metadata database.
+
+**Sources:** [Amazon S3 object lifecycle](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html) · [Cloudflare CDN caching](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) · [OWASP API rate limiting](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/)
+`.trim()
+
+const pollingVotingAppTeach = `
+## Two separate jobs: dedup and counting
+
+A live poll or upvote widget feels simple enough for a weekend project until 500,000 viewers vote inside ten seconds during a livestream. The classic intern mistake is collapsing two different workloads into one SQL statement: verifying that a user has not voted yet and incrementing the option's total in the same transaction.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "polling-row-lock-bottleneck",
+  "prompt": "Every vote runs UPDATE poll_options SET votes = votes + 1 WHERE option_id = 'B'. Why does the database stall during a 100K vote/sec livestream spike?",
+  "options": [
+    {
+      "label": "SQL UPDATE statements cannot add one to an integer column",
+      "feedback": "Arithmetic updates are standard SQL. The problem is not syntax, it is thousands of transactions contending for the exact same row."
+    },
+    {
+      "label": "Every single voter reads stale data because primary databases use eventual consistency",
+      "feedback": "A single primary SQL database provides strong consistency, not eventual consistency. Contention on the hot row lock is what collapses latency."
+    },
+    {
+      "label": "Concurrent writes serialize on one row lock and starve the pool",
+      "correct": true,
+      "feedback": "Right. Every transaction must acquire an exclusive lock on the same option row, turning parallel traffic into a single-file queue that exhausts database connections."
+    },
+    {
+      "label": "Relational tables reject more than ten updates per second per row",
+      "feedback": "Postgres has no fixed 10/sec cap per row, and one row can handle a few thousand local updates/sec before lock wait times blow up under high concurrency."
+    }
+  ]
+}
+\`\`\`
+
+Separating **vote deduplication** (high cardinality, one row per user) from **tally aggregation** (low cardinality, four rows per poll) removes the hotspot cleanly.
+
+## One vote per user at write time
+
+Record each cast ballot in a ledger table \`votes(poll_id, user_id, option_id, created_at)\` with a **composite unique constraint** on \`(poll_id, user_id)\` (sharded by \`poll_id\` or \`(poll_id, user_id)\` at extreme scale). Because each voter writes a distinct key, inserts spread across index pages instead of hammering one shared row.
+
+If a user double-clicks Submit, the unique constraint rejects the duplicate with a clean conflict error, making the endpoint naturally idempotent. If the product allows changing a vote before the poll closes, run an \`INSERT ... ON CONFLICT (poll_id, user_id) DO UPDATE\` and emit both \`old_option\` and \`new_option\` so downstream counters adjust by \`-1\` and \`+1\`. For anonymous polls, layer signed browser tokens, IP rate limits, and bot challenges, and explicitly state to the interviewer that strict one-person-one-vote requires authenticated accounts.
+
+## Absorbing viral write spikes
+
+Once the unique ballot is accepted, never increment a single shared SQL row synchronously. Pick between two proven counter strategies based on freshness and infrastructure:
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Strategy", "Write Contention", "Tally Freshness", "Best Fit"],
+  "rows": [
+    ["Direct SQL UPDATE", "Severe (1 hot row lock)", "Immediate exact", "Small internal polls (< 500 votes/sec)"],
+    ["Sharded Redis counters", "Low (split K ways)", "Sub-second on read sum", "Viral polls with instant display"],
+    ["Kafka + 1s batch flush", "Minimal (1 SQL update/sec)", "1 to 2 second lag", "Huge spikes needing durable SQL rollups"]
+  ],
+  "highlightCols": ["Write Contention", "Best Fit"],
+  "caption": "Choosing the right counter strategy depends on peak write rate: both sharded counters and buffered stream aggregation remove single-row lock contention."
+}
+\`\`\`
+
+With **sharded counters**, split each option into \`K\` keys in Redis (\`poll:42:optB:0\` through \`K-1\`). Each accepted vote runs atomic \`INCR\` on a random shard, multiplying write parallelism by \`K\`. A background aggregator sums the \`K\` shards every second into a single cached snapshot. With **buffered stream aggregation**, append each newly accepted vote event to Kafka (or Redis Streams); consumers fold increments in memory for 1-2 seconds and issue one batched \`UPDATE poll_options SET votes = votes + delta\` per option, turning 100K individual writes into a single row update per second.
+
+## Pushing live tallies without polling floods
+
+When 500,000 viewers watch results update live, naive client polling every second creates 500K read QPS on top of the write spike. Because tally updates flow strictly one-way from server to viewer, **Server-Sent Events (SSE)** over HTTP/2 is lighter and simpler through proxies than full-duplex WebSockets.
+
+Never broadcast on every individual vote. Instead, have the tally aggregator publish one debounced JSON snapshot per poll once per second onto Redis Pub/Sub. Edge fan-out servers hold open SSE connections and push that single 200-byte frame to all subscribed viewers, keeping origin load constant regardless of how fast votes arrive.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "polling-component-roles",
+  "prompt": "Sort each mechanism by whether it belongs on the vote write-dedup path or the live tally fan-out path.",
+  "buckets": [
+    "Write durability and dedup",
+    "Live tally and fan-out"
+  ],
+  "items": [
+    {
+      "label": "Composite UNIQUE(poll_id, user_id) constraint",
+      "bucket": "Write durability and dedup",
+      "feedback": "Enforces one vote per user at write time without locking a single shared counter row."
+    },
+    {
+      "label": "1-second debounced SSE snapshot broadcast",
+      "bucket": "Live tally and fan-out",
+      "feedback": "Pushes updates to viewers once per second instead of broadcasting every individual ballot."
+    },
+    {
+      "label": "Sharded Redis INCR sub-counters summed periodically",
+      "bucket": "Live tally and fan-out",
+      "feedback": "Absorbs hot option increments across K keys and feeds the cached live totals."
+    },
+    {
+      "label": "Idempotent ON CONFLICT vote-change upsert",
+      "bucket": "Write durability and dedup",
+      "feedback": "Atomically swaps a user's stored choice and captures the previous option for delta adjustment."
+    },
+    {
+      "label": "Redis Pub/Sub channel fanning snapshots to edge nodes",
+      "bucket": "Live tally and fan-out",
+      "feedback": "Delivers each one-second poll summary to every SSE gateway holding viewer connections."
+    }
+  ],
+  "reveal": "A scalable polling architecture splits write correctness from counter fan-out. Unique constraints on (poll_id, user_id) enforce one vote per user across distributed keys, sharded counters or 1-second Kafka batches kill the single-row lock bottleneck, and debounced SSE snapshots keep read traffic flat during viral spikes."
+}
+\`\`\`
+
+**Sources:** [Google Cloud distributed counters](https://cloud.google.com/firestore/docs/solutions/counters) · [PostgreSQL unique constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS) · [Redis Pub/Sub overview](https://redis.io/docs/latest/develop/interact/pubsub/)
+`.trim()
+
+const bookingReservationsTeach = `
+## Why booking is a concurrency puzzle
+
+Concert seats, hotel rooms, and restaurant time slots all share one strict invariant: **never double-book the same inventory**, even when hundreds of users click Reserve in the exact same millisecond. Unlike a social timeline where brief staleness is harmless, selling seat 12A twice forces manual cancellations and refunds.
+
+The first instinct many candidates reach for is wrapping the entire checkout flow (select seat, call Stripe, mark booked) inside one database transaction.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "booking-no-long-tx",
+  "prompt": "Why does holding an open SQL transaction while the buyer enters credit card details and waits for the payment gateway fail in production?",
+  "options": [
+    {
+      "label": "Payment gateways reject calls coming from SQL servers",
+      "feedback": "The app server calls the gateway, not the SQL engine. The failure is keeping the database connection and lock open during slow external waits."
+    },
+    {
+      "label": "Human checkout time pins locks and drains the connection pool",
+      "correct": true,
+      "feedback": "Right. A buyer takes minutes to type card details. Holding a database connection and row lock across human think time exhausts the pool and stalls every other request."
+    },
+    {
+      "label": "SQL transactions roll back automatically after ten milliseconds",
+      "feedback": "Databases do not abort transactions after 10ms. In fact, transactions staying open for minutes is precisely what causes lock pileups and connection starvation."
+    },
+    {
+      "label": "Relational databases prohibit HTTP requests whenever any row lock is held in memory",
+      "feedback": "The database has no idea your application is making an HTTP call; it simply holds the lock and connection idle until every slot in the pool is occupied."
+    }
+  ]
+}
+\`\`\`
+
+## The two-phase 10-minute temporary hold
+
+Solve long checkout latency by splitting reservation into two short transactions connected by an explicit state machine: \`AVAILABLE -> HELD -> CONFIRMED\`.
+
+1. **Acquire hold (few milliseconds):** atomically transition the slot from \`AVAILABLE\` to \`HELD\`, stamping a unique \`hold_token\` and \`hold_expires_at = now() + 10 minutes\`. Commit immediately and release the DB connection.
+2. **Checkout (minutes, zero DB lock held):** the user completes payment while the UI displays a countdown timer.
+3. **Confirm (few milliseconds):** once payment authorizes, transition \`HELD -> CONFIRMED\` only if \`hold_token\` matches and the hold is still active.
+
+If a buyer abandons checkout, a periodic sweeper resets expired rows to \`AVAILABLE\`. Better yet, treat any row with \`status = 'HELD' AND hold_expires_at < now()\` as claimable immediately during hold acquisition so inventory never waits on sweeper lag.
+
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "Two-phase reservation lifecycle",
+  "stages": [
+    { "label": "Browse seats", "note": "cached read map, slight staleness acceptable" },
+    { "label": "Atomic Hold", "note": "short write sets HELD + hold_token + 10m TTL" },
+    { "label": "Payment Checkout", "note": "no DB lock held while buyer enters card" },
+    { "label": "Conditional Confirm", "note": "verifies hold_token and active TTL, marks CONFIRMED" },
+    { "label": "Expiry Reap", "note": "unpaid holds return to AVAILABLE automatically" }
+  ],
+  "highlight": ["Atomic Hold", "Conditional Confirm"],
+  "caption": "Only the two highlighted transitions touch database concurrency guards, keeping every transaction to a few milliseconds while buyers take minutes to pay."
+}
+\`\`\`
+
+## Three ways to stop double-booking
+
+When two buyers race for the same slot during the hold step, pick the concurrency guard that matches your contention profile:
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Mechanism", "Best Contention Profile", "Tradeoff", "Final Safety Net"],
+  "rows": [
+    ["Pessimistic lock (FOR UPDATE)", "High (front-row concert seats)", "Zero wasted retries; blocks concurrent readers of that row", "Database row lock"],
+    ["Optimistic CAS (version column)", "Low to medium (hotel dates)", "Lock-free reads; retry storms on hot seats", "Conditional UPDATE rows_affected = 1"],
+    ["Redis hold (SET NX EX) + DB guard", "Extreme burst traffic", "Fast in-memory TTL holds; Redis alone is unsafe on failover", "DB UNIQUE constraint on confirmed slot"]
+  ],
+  "highlightCols": ["Best Contention Profile", "Final Safety Net"],
+  "caption": "Pessimistic locks shine on hot contested seats, optimistic CAS shines on broad low-contention calendars, and Redis holds always pair with a durable DB uniqueness constraint."
+}
+\`\`\`
+
+For general restaurant tables or unassigned rooms, \`SELECT ... FOR UPDATE SKIP LOCKED\` lets concurrent transactions grab different open rows without waiting on each other. For huge flash-sale spikes, placing a temporary hold in Redis (\`SET seat:12A token NX EX 600\`) shields the primary database from losing traffic, while the database enforces a partial unique index on confirmed bookings so no race can ever finalize twice. Meanwhile, keep interactive seat-map browsing fast by serving read-only availability from a short-TTL cache (1-2 seconds stale is fine for browsing), and enforce strict consistency only when a buyer actually clicks Reserve.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "booking-redis-failover",
+  "prompt": "A ticketing app relies solely on Redis SET seat:12A user_id NX EX 600 for exclusivity and omits a database unique constraint on confirmed bookings. What can happen during a Redis primary failover?",
+  "options": [
+    {
+      "label": "Redis keys expire before their configured TTL elapses",
+      "feedback": "TTL expiration runs normally on a healthy node. The danger during failover is an un-replicated write disappearing when a replica promotes."
+    },
+    {
+      "label": "Client browsers bypass Redis whenever they refresh the ticket checkout page mid-payment",
+      "feedback": "Browsers talk to the API tier, not Redis directly, so refreshing the page does not bypass server-side locking logic."
+    },
+    {
+      "label": "Async replica promotion can drop a fresh hold key and admit a second buyer",
+      "correct": true,
+      "feedback": "Right. Redis replicates asynchronously by default, so a primary crash can promote a replica missing the hold key. Always back Redis holds with a durable DB unique constraint."
+    },
+    {
+      "label": "Redis SET NX blocks all reads across the entire cluster during checkout",
+      "feedback": "SET NX is an O(1) single-key command and does not block cluster reads. The hazard is durability loss on failover, not read blocking."
+    }
+  ]
+}
+\`\`\`
+
+## Payment races and idempotent confirmation
+
+The classic edge case strikes at minute 9:59: Buyer A submits payment right before expiry, the payment provider captures the card at 10:02, and Buyer B has already claimed the expired seat. Prevent split-brain between money and seats with two safeguards. First, attach the \`reservation_id\` as an **idempotency key** to the payment API so retries never double-charge. Second, issue the confirmation update conditionally on \`WHERE id = ? AND hold_token = ? AND status = 'HELD' AND hold_expires_at > now()\`; if zero rows update after payment authorization (or if you authorize-then-capture only after confirming), immediately void or refund the charge and notify Buyer A cleanly.
+
+**Sources:** [PostgreSQL explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html) · [Redis SET NX expiration pattern](https://redis.io/docs/latest/commands/set/) · [Stripe idempotent requests](https://docs.stripe.com/api/idempotent-requests)
+`.trim()
+
+const liveVideoWebrtcTeach = `
+## Why live calls break VOD and TCP
+
+On-demand video platforms like YouTube buffer 5 to 15 seconds of HLS segments over TCP so playback never stutters. Live video conferencing (Zoom, Google Meet) flips that priority: humans start talking over one another once mouth-to-ear latency crosses ~250ms, so the engineering target sits **under 150ms**.
+
+Running real-time media over TCP fails immediately because one lost packet stalls every newer frame behind **head-of-line blocking** until retransmission completes. WebRTC instead runs media over **UDP** wrapped in **SRTP** (Secure Real-time Transport Protocol), paired with RTCP feedback. If one video packet vanishes on bad Wi-Fi, the receiver repairs it via Forward Error Correction (FEC), asks for a fast NACK retry if time allows, or drops the frame and requests a keyframe rather than freezing the conversation.
+
+## Signaling and NAT traversal (ICE, STUN, TURN)
+
+WebRTC defines media transport, not how participants find each other. A **signaling service** (typically WebSockets over TLS) manages rooms, authentication, and exchanging **SDP** (Session Description Protocol) offers/answers listing codecs and media tracks, plus network candidates.
+
+Because most laptops sit behind home NAT routers and corporate firewalls, **ICE** (Interactive Connectivity Establishment) probes three candidate classes to open a UDP path:
+- **Host candidates:** local LAN IP addresses (works when callers share an office network).
+- **STUN (Server-Reflexive) candidates:** a lightweight echo server tells the client its public NAT IP and mapped port so both sides can punch a direct UDP hole.
+- **TURN (Relayed) candidates:** a media relay server with a public IP that forwards encrypted media packets when direct hole-punching fails.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "webrtc-turn-fallback",
+  "prompt": "STUN servers cost almost nothing to run and establish ~80% of peer paths. Why do production conferencing platforms still provision large regional TURN fleets?",
+  "options": [
+    {
+      "label": "STUN servers refuse to answer mobile browsers on Wi-Fi",
+      "feedback": "STUN works on any UDP-capable network including mobile Wi-Fi. It fails only when the NAT mapping changes per destination or UDP is blocked."
+    },
+    {
+      "label": "Symmetric NATs and strict firewalls block direct UDP hole-punching",
+      "correct": true,
+      "feedback": "Right. Symmetric NATs assign a new port per remote destination and corporate firewalls often block non-443 UDP, making a TURN relay (even over TLS/443) the only working fallback."
+    },
+    {
+      "label": "TURN compresses video frames far better than peer UDP links do",
+      "feedback": "TURN is a blind packet relay and never decodes or compresses media. Its job is reachability when direct paths cannot open."
+    },
+    {
+      "label": "WebRTC requires every single audio and video frame to pass through a TURN relay by spec",
+      "feedback": "ICE always prefers direct host or STUN paths first and only selects a TURN candidate when connectivity checks on direct candidates fail."
+    }
+  ]
+}
+\`\`\`
+
+## Mesh vs MCU vs SFU topologies
+
+Once a call grows past three participants, the media topology determines both client uplink limits and server compute bills:
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Topology", "Client Uplink", "Server CPU", "Added Latency", "Sweet Spot"],
+  "rows": [
+    ["P2P Mesh", "O(N) streams per caller", "Zero", "Lowest (direct hop)", "2 to 4 callers"],
+    ["MCU (Mixer)", "1 stream", "Very high (decode + re-encode)", "Higher (+30 to 80ms)", "Legacy SIP / tiny low-power clients"],
+    ["SFU (Router)", "1 stream (or 2-3 simulcast)", "Very low (packet forwarding)", "Minimal (< 10ms)", "Modern 5 to 100+ person rooms"]
+  ],
+  "highlightCols": ["Server CPU", "Sweet Spot"],
+  "caption": "SFUs dominate Zoom, Meet, and Teams because forwarding encrypted RTP packets costs a fraction of MCU transcoding while capping each client's upload."
+}
+\`\`\`
+
+In a **P2P Mesh**, every participant encrypts and uploads a separate copy to \`N - 1\` peers, saturating home uplink around 4 to 6 callers. An **MCU (Multipoint Control Unit)** decodes every stream, composites one tiled grid, and re-encodes it, burning massive server CPU and adding frame latency. An **SFU (Selective Forwarding Unit)** receives one upload per sender and inspects unencrypted RTP headers to forward packets selectively without touching video pixels, keeping server CPU tiny and letting each client arrange its own layout.
+
+## Simulcast, SVC, and regional SFU cascading
+
+In a 30-person SFU room, one participant on congested hotel Wi-Fi must not force everyone else down to blurry video. With **Simulcast**, each publisher encodes 2 to 3 resolution layers (for example 180p, 360p, and 720p) concurrently; with **SVC** (Scalable Video Coding in VP9 or AV1), base and enhancement layers pack into one bitstream. Guided by receiver congestion reports (TWCC), the SFU forwards 720p only for the active speaker, 180p thumbnails for gallery tiles, and drops upper layers instantly for congested receivers while keeping audio prioritized.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "webrtc-sfu-simulcast",
+  "prompt": "In a 25-person SFU room, Alice is on gigabit fiber and Bob is on weak 3G. How does the SFU serve 720p to Alice and 180p to Bob without decoding video on the server?",
+  "options": [
+    {
+      "label": "The SFU transcodes every incoming stream down to 180p",
+      "feedback": "Transcoding is what an MCU does, and doing it on the server destroys the CPU and latency advantages of an SFU."
+    },
+    {
+      "label": "WebRTC switches the slow mobile viewer onto TCP HLS chunks with a ten-second buffer",
+      "feedback": "A 10-second HLS buffer turns an interactive call into a one-way broadcast and breaks two-way conversation."
+    },
+    {
+      "label": "The SFU forwards a lower spatial layer from the sender's simulcast",
+      "correct": true,
+      "feedback": "Right. Publishers upload multiple quality layers (simulcast or SVC), so the SFU switches each subscriber down or up at keyframe boundaries using packet headers alone."
+    },
+    {
+      "label": "Each viewer opens a separate direct peer link to every active speaker",
+      "feedback": "Opening direct peer links falls back to a mesh topology, which saturates the speaker's uplink as participant count grows."
+    }
+  ]
+}
+\`\`\`
+
+For global calls, never route 20 London attendees individually across the Atlantic to a California SFU. Use **regional SFU cascading**: connect callers to their nearest regional SFU (low first-hop RTT for jitter recovery), and bridge only active tracks once over a private inter-region backbone between SFUs.
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Global WebRTC architecture with regional SFU cascading",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "us_clients", "label": "US Callers", "kind": "client" },
+    { "id": "eu_clients", "label": "EU Callers", "kind": "client" },
+    { "id": "sig", "label": "Signaling + Room State", "kind": "service" },
+    { "id": "turn", "label": "Regional STUN / TURN", "kind": "lb" },
+    { "id": "sfu_us", "label": "SFU Cluster (US)", "kind": "service" },
+    { "id": "sfu_eu", "label": "SFU Cluster (EU)", "kind": "service" }
+  ],
+  "edges": [
+    { "from": "us_clients", "to": "sig", "kind": "sync", "label": "SDP / ICE" },
+    { "from": "eu_clients", "to": "sig", "kind": "sync", "label": "SDP / ICE" },
+    { "from": "us_clients", "to": "sfu_us", "kind": "async", "label": "SRTP simulcast" },
+    { "from": "eu_clients", "to": "turn", "kind": "async", "label": "firewall fallback" },
+    { "from": "turn", "to": "sfu_eu", "kind": "async", "label": "relayed SRTP" },
+    { "from": "sfu_us", "to": "sfu_eu", "kind": "replication", "label": "cascaded active tracks" }
+  ],
+  "caption": "Clients connect to their nearest SFU (via TURN only when firewalls block direct UDP), and SFUs cascade active speaker tracks once across the backbone."
+}
+\`\`\`
+
+**Sources:** [RFC 8445, ICE NAT traversal](https://www.rfc-editor.org/rfc/rfc8445.html) · [RFC 8825, WebRTC overview](https://www.rfc-editor.org/rfc/rfc8825.html) · [WebRTC for the Curious](https://webrtcforthecurious.com/) · [LiveKit SFU architecture](https://docs.livekit.io/home/get-started/intro-to-livekit/)
+`.trim()
+
+const localFirstSyncEngineTeach = `
+## Why local-first feels instantaneous
+
+Classic web apps treat the browser as a thin terminal: every click fires an HTTP request, shows a spinner for 120ms, and waits for the server to confirm before updating the screen. A **local-first sync engine** (Linear, Figma, Replicache) inverts that loop. The UI reads from and writes to an embedded local store (**IndexedDB** in browsers, **SQLite** on desktop and mobile) synchronously, delivering sub-16ms frame updates and full offline editing. Networking moves out of UI components into a background sync engine.
+
+## Optimistic mutations and the persistent outbox
+
+When a user drags an issue to "In Progress," the engine writes two records atomically in the local database: an **optimistic mutation** applied to the local projection so the board updates immediately, and an immutable **mutation intent** appended to a persistent FIFO **outbox queue**.
+
+Every queued mutation carries a client-generated UUID and the entity's expected base version. A background sync worker streams pending outbox entries to the server over WebSocket or HTTP. If a mutation is rejected by server-side authorization or validation, the engine drops it from the outbox, restores the authoritative server state, replays any remaining valid queued edits, and alerts the user without losing unrelated offline work.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "sync-outbox-idempotency",
+  "prompt": "Why does a local-first client attach a client-generated UUID to each mutation in its outbox before sending it over the network?",
+  "options": [
+    {
+      "label": "IndexedDB cannot store rows without a random string",
+      "feedback": "IndexedDB supports auto-increment integer keys natively. The UUID serves network retry correctness across client and server."
+    },
+    {
+      "label": "Retries after a dropped socket deduplicate safely on the server",
+      "correct": true,
+      "feedback": "Right. If the network drops after the server commits a mutation but before the ACK reaches the client, retrying with the same mutation ID lets the server skip double-applying it."
+    },
+    {
+      "label": "Client UUIDs replace database indexes across the entire backend",
+      "feedback": "Backend tables still maintain workspace, entity, and sequence indexes. The mutation UUID specifically guards idempotent ingestion."
+    },
+    {
+      "label": "WebSockets reject any JSON mutation frame that lacks a version 4 identifier header",
+      "feedback": "WebSockets carry arbitrary payloads without enforcing UUID headers. Idempotency is an application-layer sync contract."
+    }
+  ]
+}
+\`\`\`
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Local-first client store and monotonic delta sync",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "ui", "label": "UI Components (< 16ms)", "kind": "client" },
+    { "id": "localdb", "label": "Local Store (SQLite / IDB)", "kind": "cache" },
+    { "id": "outbox", "label": "Persistent Outbox Queue", "kind": "queue" },
+    { "id": "sync_api", "label": "Sync API + Validator", "kind": "service" },
+    { "id": "auth_db", "label": "Authoritative DB + Delta Log", "kind": "db" },
+    { "id": "push", "label": "WebSocket Poke Fan-Out", "kind": "lb" }
+  ],
+  "edges": [
+    { "from": "ui", "to": "localdb", "kind": "sync", "label": "sync read + optimistic write" },
+    { "from": "localdb", "to": "outbox", "kind": "sync", "label": "tx enqueue" },
+    { "from": "outbox", "to": "sync_api", "kind": "async", "label": "push mutations (UUID)" },
+    { "from": "sync_api", "to": "auth_db", "kind": "sync", "label": "commit + assign sync_id" },
+    { "from": "auth_db", "to": "push", "kind": "async", "label": "new sync_id poke" },
+    { "from": "push", "to": "localdb", "kind": "feedback", "label": "pull deltas since cursor" }
+  ],
+  "caption": "UI reads and writes stay purely local; the background loop pushes idempotent outbox mutations and pulls server deltas ordered by monotonic sync_id."
+}
+\`\`\`
+
+## Delta sync protocol and rebasing offline edits
+
+Downloading the full workspace on every reconnect wastes bandwidth and battery. Instead, the server stamps every committed change in a workspace with a **monotonic sequence number** (\`sync_id\`) inside an append-only delta log (assigned inside the database transaction so no gaps skip committed records). Each client saves its \`last_sync_id\` locally and fetches \`GET /sync?since=last_sync_id\` whenever a lightweight WebSocket poke announces newer commits.
+
+Conflict resolution uses **client-side rebasing** modeled like Git: keep two logical layers (confirmed server state at \`last_sync_id\` plus the unacknowledged local outbox). When incoming deltas arrive, advance the confirmed state first, remove any mutations the server already acknowledged by UUID, and deterministically re-apply remaining unconfirmed mutations on top. Simple scalar fields (issue status, priority) resolve with field-level last-write-wins using server commit order or Hybrid Logical Clocks so concurrent edits to *different* fields never clobber each other, while collaborative text descriptions embed a CRDT (such as Yjs).
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "sync-rebase-mechanism",
+  "prompt": "A laptop comes back online after a flight with 5 queued mutations in its outbox while the server advanced by 200 deltas. What should the sync engine do?",
+  "options": [
+    {
+      "label": "Discard the five offline edits and overwrite the local DB",
+      "feedback": "Dropping offline edits destroys user work and breaks the core promise of local-first software."
+    },
+    {
+      "label": "Lock the whole workspace on the server until the reconnecting laptop finishes pushing",
+      "feedback": "Global workspace locks stall every online teammate and are unnecessary when changes rebase cleanly."
+    },
+    {
+      "label": "Apply the 200 missed deltas first, then replay queued local edits",
+      "correct": true,
+      "feedback": "Right. Rebasing the unacked outbox onto the latest confirmed state converges the local view immediately while preserving every offline mutation for upload."
+    },
+    {
+      "label": "Push the five edits first and ignore every delta created offline",
+      "feedback": "Skipping missed deltas leaves the client permanently diverged from teammates and overwrites fresh fields blindly."
+    }
+  ]
+}
+\`\`\`
+
+## Partial sync and cold-start bootstrapping
+
+An enterprise workspace with 500K historical issues cannot be downloaded on first login without blowing browser IndexedDB limits and multi-second load budgets. Production engines implement **partial sync** (scoped shapes): cold start downloads a compact prebuilt **bootstrap snapshot** covering only the active working set (teams, users, open sprint issues) plus the tiny delta tail since that snapshot's \`sync_id\`.
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Sync Scope", "Cold-Start Cost", "Offline Depth", "Storage Footprint"],
+  "rows": [
+    ["Classic REST fetch", "Fastest (1 page)", "None without cache", "Minimal"],
+    ["Full-workspace sync", "High on large orgs", "Entire history", "Grows linearly with org age"],
+    ["Partial scoped sync", "Fast (active snapshot + tail)", "Active projects + on-demand scopes", "Bounded by LRU scope budget"]
+  ],
+  "highlightCols": ["Cold-Start Cost", "Storage Footprint"],
+  "caption": "Partial sync keeps initial bootstrap fast and bounded while preserving instant local reads for the issues a user actively works on."
+}
+\`\`\`
+
+Archived tickets and cold projects load lazily by subscribing to an extra scope on demand and evicting unused scopes under an LRU budget. If a device stays offline longer than the server's delta-log retention window (for example 30 days), the server returns a \`RESYNC_REQUIRED\` response telling the client to pull a fresh snapshot while keeping its unpushed outbox intact.
+
+**Sources:** [Ink & Switch, Local-First Software](https://www.inkandswitch.com/local-first/) · [Linear sync engine scaling](https://linear.app/now/scaling-the-linear-sync-engine) · [Replicache sync protocol](https://doc.replicache.dev/concepts/how-it-works) · [MDN IndexedDB API](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
+`.trim()
+
+const e2eeMessengerTeach = `
+## Untrusted relay and asynchronous X3DH setup
+
+In an end-to-end encrypted messenger (Signal, WhatsApp), the messaging server is treated as an **untrusted relay**: it routes packets and stores offline queues (WhatsApp ran a customized binary XMPP transport, while modern relays use WebSockets or persistent TLS sockets), yet even a root compromise of the server must reveal zero plaintext.
+
+The hard systems twist is **asynchronous key agreement**: Alice wants to send Bob a secret message while Bob's phone is powered off. **X3DH (Extended Triple Diffie-Hellman)** solves this with a **pre-key bundle server**. Whenever Bob registers or comes online, his phone publishes three public keys: a long-term Identity Key (\`IK_B\`), a periodically rotated Signed Pre-Key (\`SPK_B\`), and a batch of single-use One-Time Pre-Keys (\`OPK_B\`). To start a chat, Alice fetches Bob's bundle, runs four local Diffie-Hellman exchanges combining her identity and ephemeral keys with Bob's keys, derives the initial root key, and sends her encrypted first message right away. The server pops and deletes that \`OPK_B\` atomically so no second conversation reuses it.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "e2ee-x3dh-opk",
+  "prompt": "Bob's phone stays offline for a week and his pool of One-Time Pre-Keys on the key server runs empty. Alice starts a new chat with him. What happens?",
+  "options": [
+    {
+      "label": "The message blocks until Bob reconnects and uploads keys",
+      "feedback": "Blocking offline messaging would break asynchronous chat. X3DH explicitly degrades gracefully when one-time keys run out."
+    },
+    {
+      "label": "Alice completes X3DH using Bob's signed pre-key without an OPK",
+      "correct": true,
+      "feedback": "Right. Alice runs a 3-DH handshake using IK_B and SPK_B alone. The message still sends encrypted, trading only per-session initial forward secrecy until Bob replies and ratchets."
+    },
+    {
+      "label": "The relay decrypts the message and re-encrypts it for Bob later",
+      "feedback": "The relay never possesses session keys or plaintext; doing so would destroy end-to-end encryption."
+    },
+    {
+      "label": "Both devices fall back to unencrypted TLS transport until Bob rotates his identity key",
+      "feedback": "E2EE clients never silently downgrade to server-readable TLS; the signed pre-key keeps the handshake fully end-to-end encrypted."
+    }
+  ]
+}
+\`\`\`
+
+## Double Ratchet: forward secrecy and self-healing
+
+Encrypting every message under one static shared key means a single stolen phone exposes years of history and every future chat. The **Double Ratchet** protocol chains two ratchets together so keys constantly evolve and old keys are erased immediately after use:
+
+![End-to-end encrypted messaging with Double Ratchet keys through an untrusted relay](/images/learn/system-design/e2ee-double-ratchet.jpg)
+
+1. **Symmetric KDF ratchet (forward secrecy):** each outgoing message hashes the current chain key through an HKDF step to produce a fresh one-time **Message Key (\`MK\`)** and the next chain key, then deletes the old chain key. Even if an attacker steals device memory tomorrow, past messages remain undecryptable.
+2. **Diffie-Hellman ratchet (post-compromise security):** every time the conversation changes turns, the sender attaches a fresh ephemeral DH public key in the header. Mixing the new DH shared secret into the root key heals the session after one unobserved round-trip, locking out an attacker who captured an earlier state snapshot.
+
+To survive out-of-order mobile delivery, message headers carry a counter \`N\` so the receiver can derive and briefly cache skipped message keys (bounded by a strict max-skip cap to prevent CPU/memory DoS).
+
+## Encrypted media blobs and metadata protection
+
+Sending 50 MB videos through the chat queue saturates relay memory. Media instead uses **envelope encryption**: the sender generates a random 256-bit key, encrypts the file locally with AEAD (or AES-CBC + HMAC), uploads the opaque ciphertext blob to S3/CDN, and sends \`{blob_url, media_key, ciphertext_sha256}\` inside the Double Ratchet text message.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "e2ee-media-hash",
+  "prompt": "Why does an E2EE chat message carry the SHA-256 digest of the encrypted media blob alongside its URL and random symmetric key?",
+  "options": [
+    {
+      "label": "Object storage requires a SHA-256 hash to serve files",
+      "feedback": "CDNs and S3 serve any object by key path without requiring the client to check a cryptographic digest."
+    },
+    {
+      "label": "The recipient uses the SHA-256 digest as the AES key instead of storing a random secret",
+      "feedback": "Deriving the key from ciphertext would let the storage server compute the key itself. The media key is a separate random 256-bit secret."
+    },
+    {
+      "label": "The recipient catches ciphertext swapped by a hostile CDN or store",
+      "correct": true,
+      "feedback": "Right. Because the hash travels inside the authenticated E2EE message, the receiver verifies exact blob integrity before decrypting, blocking swapped or truncated files."
+    },
+    {
+      "label": "The hash lets the CDN deduplicate identical encrypted user videos",
+      "feedback": "Every upload uses a fresh random key, so two uploads of the same photo produce completely different ciphertexts and hashes by design."
+    }
+  ]
+}
+\`\`\`
+
+Even when content is hidden, **metadata** (who messaged whom and when) leaks the social graph. **Sealed Sender** places a server-signed sender certificate inside the encrypted envelope and presents a short-lived delivery token for Bob's mailbox, so the relay checks delivery permission and routes the ciphertext without knowing Alice sent it.
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Server Visibility", "TLS-Only Chat", "E2EE (X3DH + Ratchet)", "E2EE + Sealed Sender"],
+  "rows": [
+    ["Message text", "Readable by server", "Opaque ciphertext", "Opaque ciphertext"],
+    ["Media attachments", "Readable by server", "Opaque encrypted blob", "Opaque encrypted blob"],
+    ["Sender identity", "Visible on every send", "Visible in routing header", "Encrypted inside envelope"],
+    ["Recipient + timing", "Visible", "Visible", "Visible (needed for delivery)"]
+  ],
+  "highlightCols": ["E2EE + Sealed Sender"],
+  "caption": "Sealed Sender shrinks the metadata footprint by hiding sender identity from the relay while retaining delivery tokens to prevent spam."
+}
+\`\`\`
+
+## Multi-device fan-out and key verification
+
+Linked desktops and tablets hold their own identity key pairs. Under client-side fan-out (Signal's Sesame), Alice maintains an independent Double Ratchet session with each of Bob's devices and her own linked devices, encrypting one small envelope per device. For large groups, pairwise fan-out becomes expensive, so messengers use **Sender Keys** (encrypt once under a sender's symmetric group chain key, distribute that key pairwise, and rotate whenever a member leaves) or **MLS** (TreeKEM) for \`O(log N)\` group key updates.
+
+Finally, because an untrusted key server could try substituting Bob's identity key to mount a man-in-the-middle attack, clients let users verify **Safety Numbers** (a fingerprint of both identity keys scanned via QR code out-of-band) and back key directories with auditable **Key Transparency** logs.
+
+**Sources:** [Signal X3DH specification](https://signal.org/docs/specifications/x3dh/) · [Signal Double Ratchet specification](https://signal.org/docs/specifications/doubleratchet/) · [Signal Sealed Sender blog](https://signal.org/blog/sealed-sender/) · [WhatsApp Security Whitepaper](https://www.whatsapp.com/security/WhatsApp-Security-Whitepaper.pdf)
+`.trim()
+
+const zkPasswordManagerTeach = `
+## The zero-knowledge security boundary
+
+A zero-knowledge password manager (1Password, Bitwarden) syncs a user's vaults across laptops and phones while upholding one strict guarantee: **even if attackers steal the entire cloud database and compromise the API servers, they still cannot decrypt a single stored credential**.
+
+Every encryption and decryption step executes strictly inside the client application. The cloud backend stores only opaque ciphertexts, public keys, KDF parameters, and an authentication verifier. Designing a vault that holds up under scrutiny means getting three pieces right: an offline-resistant key hierarchy, per-item AEAD with context binding, and a login protocol that never transmits the master password.
+
+## Key hierarchy and two-secret key derivation
+
+Never encrypt vault entries directly with the user's master password. Doing so forces re-encrypting every record whenever the password changes and makes shared team vaults impossible. Instead, layer keys cleanly:
+
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "Zero-knowledge vault key hierarchy",
+  "stages": [
+    { "label": "Master Password + Secret Key", "note": "human secret plus 128-bit device-only Secret Key (2SKD)" },
+    { "label": "Argon2id KDF", "note": "memory-hard derivation yields Master Unlock Key (MUK)" },
+    { "label": "Account Key (256-bit)", "note": "random key wrapped by MUK; rotate password by re-wrapping once" },
+    { "label": "Vault Keys (per vault)", "note": "random 256-bit keys wrapped with member public keys for sharing" },
+    { "label": "Per-Item AEAD", "note": "AES-256-GCM or XChaCha20-Poly1305 encrypts each login item" }
+  ],
+  "highlight": ["Argon2id KDF", "Per-Item AEAD"],
+  "caption": "Indirection separates human password rotation and team sharing from item encryption, while 2SKD + Argon2id defends the outermost wrapping layer."
+}
+\`\`\`
+
+First, stretch the master password client-side with a memory-hard KDF (**Argon2id**, or high-iteration PBKDF2-HMAC-SHA256) plus a unique per-user salt to derive the **Master Unlock Key (MUK)**. Because human passwords often have low entropy, 1Password introduces **2SKD (Two-Secret Key Derivation)**: combine the password with a locally generated 128-bit **Secret Key** that never leaves the user's devices. Next, generate a random 256-bit **Account Key** wrapped by the MUK so changing the master password only re-wraps one 32-byte key. Finally, each personal or shared **Vault** gets its own random 256-bit **Vault Key**, wrapped under each authorized member's public key (RSA-OAEP or X25519) so teams can share credentials without sharing master passwords.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "zk-vault-2skd-defense",
+  "prompt": "What specific attack does a client-only 128-bit Secret Key (2SKD) stop that memory-hard Argon2id alone cannot fully eliminate?",
+  "options": [
+    {
+      "label": "Keyloggers capturing characters on an infected laptop",
+      "feedback": "A compromised endpoint can inspect unlocked memory directly regardless of how the unlock key was derived."
+    },
+    {
+      "label": "Offline GPU cracking of stolen vault ciphertexts with weak passwords",
+      "correct": true,
+      "feedback": "Right. Argon2id slows guesses down, but an attacker with a breached database can still brute-force common human passwords unless the missing 128-bit Secret Key blocks offline guessing outright."
+    },
+    {
+      "label": "Expired TLS certificates on the company authentication API",
+      "feedback": "TLS certificates authenticate the transport layer; 2SKD protects encrypted vault data at rest even after a full database dump."
+    },
+    {
+      "label": "Malicious browser extensions reading already unlocked passwords straight from page DOM",
+      "feedback": "Once autofilled into a web page DOM, any extension with host permissions can read the field; 2SKD defends server-side ciphertext breaches."
+    }
+  ]
+}
+\`\`\`
+
+## Per-item AEAD with AAD binding
+
+Encrypting the entire vault as one monolithic blob makes syncing painful: editing one login re-uploads megabytes and causes whole-vault merge conflicts across devices. Encrypt **each item individually** using **AEAD** (AES-256-GCM or XChaCha20-Poly1305) with a fresh random nonce per edit.
+
+The subtle vulnerability interviewers probe is **ciphertext transplantation**. Suppose a malicious server cannot decrypt your bank login, so it copies that encrypted blob into a shared marketing vault or overwrites an item with an older version. Stop this by passing structural context (\`vault_id\`, \`item_id\`, \`version\`) as **Associated Authenticated Data (AAD)** into the AEAD cipher. AAD is not encrypted, yet it is cryptographically bound into the authentication tag.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "zk-vault-aad-swap",
+  "prompt": "A vault encrypts each login with AES-256-GCM and a fresh nonce, but omits vault_id and item_id from the AEAD associated data. What attack becomes possible?",
+  "options": [
+    {
+      "label": "The server recovers the plaintext bank password instantly",
+      "feedback": "Without the Vault Key, AES-GCM confidentiality still holds. The missing protection is structural binding between ciphertext and record identity."
+    },
+    {
+      "label": "Argon2id slows down client decryption by an order of magnitude on older mobile phones",
+      "feedback": "AAD adds negligible GHASH work during AES-GCM encryption and does not touch Argon2id key derivation at all."
+    },
+    {
+      "label": "A hostile server can move valid ciphertext between items undetected",
+      "correct": true,
+      "feedback": "Right. Without AAD binding vault_id and item_id into the tag, a compromised server can swap or replay ciphertexts across records under the same key without failing decryption."
+    },
+    {
+      "label": "AES-GCM stops generating authentication tags for encrypted records",
+      "feedback": "AES-GCM still emits a valid tag over the ciphertext alone; it simply fails to authenticate which record that ciphertext belongs to."
+    }
+  ]
+}
+\`\`\`
+
+## Zero-knowledge login and recovery
+
+Sending the raw master password to \`POST /login\` breaks zero-knowledge even over TLS because a compromised server can log it in RAM. Better designs either derive a separate domain-separated authentication hash client-side or, stronger, run an augmented PAKE protocol such as **SRP-6a** (1Password) or **OPAQUE** (RFC 9807). Both let the client prove password knowledge and establish a mutually authenticated session key without ever sending the password or a replayable password-equivalent hash.
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Login Protocol", "Server Sees Raw Password", "Replayable Auth Hash", "Mutual Server Auth"],
+  "rows": [
+    ["Plain password over TLS", "Yes (in app RAM)", "N/A", "TLS cert only"],
+    ["Client-derived auth hash", "No", "Yes if TLS terminates early", "TLS cert only"],
+    ["SRP-6a / OPAQUE (aPAKE)", "No", "No (challenge-response proof)", "Yes (both sides prove key)"]
+  ],
+  "highlightCols": ["SRP-6a / OPAQUE (aPAKE)"],
+  "caption": "Augmented PAKE protocols prevent a compromised server or TLS terminator from capturing either the master password or a reusable login verifier."
+}
+\`\`\`
+
+Because the server truly cannot reset a forgotten master password, recovery is an explicit product feature: issue an offline **Emergency Kit** PDF holding the Secret Key and a printed recovery code at signup, and in enterprise tiers wrap a secondary copy of each employee's vault key under an **organization recovery key** controlled by quorum admins.
+
+**Sources:** [1Password Security Design whitepaper](https://1password.com/files/1Password-White-Paper.pdf) · [Bitwarden Security Whitepaper](https://bitwarden.com/help/bitwarden-security-white-paper/) · [RFC 9106, Argon2 memory-hard KDF](https://www.rfc-editor.org/rfc/rfc9106.html) · [NIST SP 800-38D, AES-GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final)
+`.trim()
+
+const verifiableAuditLogTeach = `
+## Why an append-only database is not tamper-evident
+
+Certificate Authorities (Certificate Transparency, RFC 6962), software supply chains (Sigstore Rekor), and financial compliance ledgers share a harsh threat model: **what if the log operator itself is compromised** and silently edits or deletes a past record? Revoking SQL \`DELETE\` privileges does not stop a rogue DBA or stolen root key.
+
+A linear hash chain (\`H_i = Hash(H_{i-1} || entry_i)\`) detects tampering, yet verifying a single entry forces an auditor to download and hash all \`O(N)\` preceding records. A **verifiable transparency log** replaces the chain with an **append-only Merkle tree**, shrinking both membership verification and append-only audits to **\`O(log N)\`** hashes.
+
+## Append-only Merkle trees and O(log N) proofs
+
+Every accepted log entry is hashed as a leaf, and adjacent hashes combine pairwise upward to a single **root hash**. Crucially, production trees apply **domain separation** (RFC 6962 prefixes leaf hashes with \`0x00\` and internal parent hashes with \`0x01\`) to prevent second-preimage attacks where an attacker submits two concatenated child hashes disguised as a leaf. Periodically, the log signs the root hash, tree size, and timestamp into a **Signed Tree Head (STH)**.
+
+![Append-only Merkle transparency tree with log(N) inclusion proof to a signed root](/images/learn/system-design/merkle-transparency-tree.jpg)
+
+Two logarithmic proofs power public auditing:
+- **Inclusion proof (audit path):** to prove entry \`k\` is in a tree of size \`N\`, the server sends only the ~\`log2(N)\` sibling hashes along the path to the root (at most 30 hashes for one billion entries). The verifier recomputes the root locally and checks it against the STH.
+- **Consistency proof:** to prove a newer STH (size \`M\`) strictly extends an older STH (size \`N < M\`) with zero altered or dropped leaves, the server returns \`O(log M)\` subtree hashes that reconstruct both the old root and the new root simultaneously.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "audit-log-consistency-vs-inclusion",
+  "prompt": "A compromised log operator secretly modifies historical leaf #42, rebuilds the Merkle tree, and signs a fresh STH with its real private key. What catches the rewrite in O(log N) work?",
+  "options": [
+    {
+      "label": "An inclusion proof for leaf 42 against the new root",
+      "feedback": "The rewritten tree is internally self-consistent, so an inclusion proof for the altered leaf against the new STH passes."
+    },
+    {
+      "label": "A consistency proof linking the old pinned root to the new root",
+      "correct": true,
+      "feedback": "Right. Because leaf #42 changed, no valid consistency proof can connect the monitor's previously pinned STH to the rewritten root, exposing the tamper mathematically."
+    },
+    {
+      "label": "Re-checking the log operator's digital signature on the new head",
+      "feedback": "The compromised operator used its genuine signing key, so the signature over the forged STH verifies cleanly."
+    },
+    {
+      "label": "Downloading only the newest leaf hash and comparing its timestamp to the previous head",
+      "feedback": "Checking the latest leaf says nothing about whether older historical entries at index 42 were silently altered."
+    }
+  ]
+}
+\`\`\`
+
+## Split-view attacks and witness cosigning
+
+Merkle proofs catch retroactive edits against a single root, yet they cannot stop a **split-view (equivocation) attack** by themselves. A malicious operator can maintain two completely valid, append-only trees simultaneously: Tree A served to public monitors, and Tree B containing a fraudulent certificate served only to one victim. Both trees pass every inclusion and consistency check on their own.
+
+Stop split-view attacks with **gossip and witness cosigning**. Independent external **witnesses** receive each new STH, verify a consistency proof against the last STH they observed, and attach their own cryptographic cosignature to form a **checkpoint**. Clients reject any STH lacking a threshold quorum of independent witness signatures (such as 3 of 5 organizations). Trying to serve two divergent trees either fails to gather quorum or leaves two signed conflicting checkpoints as undeniable cryptographic evidence of equivocation.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "classify",
+  "id": "audit-log-attack-defenses",
+  "prompt": "Classify each mechanism by whether it is a core Merkle cryptographic proof or an operational split-view and scale control.",
+  "buckets": [
+    "Merkle cryptographic proof",
+    "Split-view and scale engineering"
+  ],
+  "items": [
+    {
+      "label": "O(log N) sibling hash inclusion path",
+      "bucket": "Merkle cryptographic proof",
+      "feedback": "Proves a specific entry is committed under a given signed root hash."
+    },
+    {
+      "label": "Quorum witness cosigning of checkpoints",
+      "bucket": "Split-view and scale engineering",
+      "feedback": "Prevents a malicious operator from serving conflicting valid trees to different clients."
+    },
+    {
+      "label": "Consistency proof between tree sizes N and M",
+      "bucket": "Merkle cryptographic proof",
+      "feedback": "Mathematically proves the newer tree is an append-only extension of the older root."
+    },
+    {
+      "label": "256-leaf static tree tiles served behind a CDN",
+      "bucket": "Split-view and scale engineering",
+      "feedback": "Turns proof queries into immutable HTTP GETs so millions of monitors do not overload the origin."
+    },
+    {
+      "label": "0x00 leaf and 0x01 interior hash prefixes",
+      "bucket": "Merkle cryptographic proof",
+      "feedback": "Blocks second-preimage attacks that confuse internal hash nodes with real leaves."
+    }
+  ],
+  "reveal": "Tamper-evident logs pair cryptography with distributed systems engineering: domain-separated Merkle trees give O(log N) inclusion and consistency proofs, quorum witnesses prevent split-view equivocation, and batched sequencing into static CDN tiles scales auditing to billions of entries."
+}
+\`\`\`
+
+## Batch sequencing throughput and static tiles
+
+Computing and signing a new root synchronously on every single write limits throughput to a few hundred ops/sec. Systems like **Google Trillian** and **Sunlight / C2SP tlog-tiles** decouple ingestion from tree sequencing. Submissions land in a durable queue (optionally returning a signed promise with a Maximum Merge Delay, or waiting for a tight ~1-second batch). A **single-leader sequencer** (fenced via leader lease) pulls batches of thousands of entries, assigns contiguous leaf indices, hashes the updated frontier in memory, and emits one STH per batch.
+
+Persisting completed tree levels as immutable **fixed-size tiles** (commonly 256 leaves per tile, \`2^8\`) turns every inclusion and consistency query into cacheable static HTTP \`GET\` requests behind a CDN, allowing global monitors to audit billions of entries with minimal database load.
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "High-throughput verifiable transparency log",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "submit", "label": "Submitters", "kind": "client" },
+    { "id": "ingest", "label": "Ingest API", "kind": "service" },
+    { "id": "q", "label": "Durable Queue", "kind": "queue" },
+    { "id": "seq", "label": "Leader Sequencer (Batch)", "kind": "service" },
+    { "id": "tiles", "label": "Static Tiles (S3 + CDN)", "kind": "cdn" },
+    { "id": "witness", "label": "Witness Quorum (Cosign)", "kind": "external" },
+    { "id": "monitors", "label": "Auditors & Clients", "kind": "client" }
+  ],
+  "edges": [
+    { "from": "submit", "to": "ingest", "kind": "sync" },
+    { "from": "ingest", "to": "q", "kind": "async", "label": "enqueue leaf" },
+    { "from": "q", "to": "seq", "kind": "async", "label": "batch pull" },
+    { "from": "seq", "to": "tiles", "kind": "sync", "label": "write immutable tiles" },
+    { "from": "seq", "to": "witness", "kind": "sync", "label": "consistency proof + STH" },
+    { "from": "witness", "to": "monitors", "kind": "async", "label": "cosigned checkpoint" },
+    { "from": "tiles", "to": "monitors", "kind": "sync", "label": "CDN tile reads" }
+  ],
+  "caption": "Decoupled batch sequencing achieves thousands of leaves per second, while immutable tiles behind a CDN and witness cosigning scale verification safely."
+}
+\`\`\`
+
+**Sources:** [RFC 6962, Certificate Transparency](https://www.rfc-editor.org/rfc/rfc6962.html) · [Google Trillian verifiable data structures](https://github.com/google/trillian/blob/master/docs/papers/VerifiableDataStructures.pdf) · [C2SP tlog-tiles static log spec](https://c2sp.org/tlog-tiles) · [Sigstore Rekor architecture](https://docs.sigstore.dev/logging/overview/)
+`.trim()
+
 export const systemDesignLevel10: DesignLevel = {
   id: 10,
   slug: "case-studies",
   title: "Level 10: Applied Case Studies",
   tagline:
-    "The full-length 'design X' interviews: foundational building blocks, social and feed, geo and media, storage and infra systems, and commerce, money, and analytics.",
-  estimatedHours: 16,
+    "The full-length 'design X' interviews: foundational building blocks, social and feed, geo and media, storage and infra, commerce and analytics, and cryptographic systems.",
+  estimatedHours: 18,
   modules: [
     {
       id: "sd-l10-m1",
       title: "Foundational Building Blocks",
       description:
-        "Run the four warm-up 'design X' interviews that show up in almost every loop (URL shortener, distributed rate limiter, Snowflake ID generator, and typeahead), moving cleanly from back-of-envelope estimation to a concrete data model, a read path, and the one deep dive each problem is really testing.",
+        "Run the seven foundational 'design X' interviews (URL shortener, distributed rate limiter, Snowflake ID generator, typeahead, Pastebin, live polling, and booking reservations), moving cleanly from back-of-envelope estimation to data modeling, concurrency, and read/write scaling.",
       lessons: [
         {
           id: "sd-l10-url-shortener",
@@ -7243,6 +8175,32 @@ export const systemDesignLevel10: DesignLevel = {
               "**Read path:** Redis in front of the KV store. Because mappings are immutable and reads dominate 100:1, cache hit rate is very high; the hot working set fits comfortably in memory. On a miss, read the shard, backfill the cache, and redirect. This lets a small fleet serve 116K reads/sec.",
               "**Redirect choice:** use 302 if click analytics or expiry enforcement is the product (every click reaches us), or 301 if we only care about redirect throughput and want browsers and CDNs to cache the hop. Extras: idempotency (same longUrl returns the same key via a URL-hash lookup), custom aliases as reserved keys with a uniqueness check, TTL/expiry via `expires_at` plus a lazy check on read and a background sweeper.",
               "Tradeoffs: base62-of-counter buys collision-freedom and sortability at the cost of guessable, enumerable keys; if enumeration is a concern, add random bits or use a hash. Common wrong turn: a relational DB with an AUTO_INCREMENT primary key, which creates an index write hotspot and shards poorly at this write rate.",
+            ],
+            rubric: [
+              {
+                name: "Key generation and sizing",
+                weak: "Relies on an AUTO_INCREMENT primary key or skips back-of-envelope QPS and storage math.",
+                adequate:
+                  "Proposes base62 keys or hashing with rough scale numbers, without addressing index hotspots or collisions.",
+                strong:
+                  "Computes write, read, and storage load, picks leased counter ranges or Snowflake over base62, and explains why AUTO_INCREMENT creates a hotspot.",
+              },
+              {
+                name: "Read path and caching",
+                weak: "Sends every redirect directly to a relational database without a cache or sharding key.",
+                adequate:
+                  "Places Redis in front of a key-value store, without tying cache effectiveness to immutability or shard keys.",
+                strong:
+                  "Shards a KV store by short_key behind cache-aside Redis, explaining why immutable mappings keep hit rates near 99 percent.",
+              },
+              {
+                name: "Redirect semantics and expiry",
+                weak: "Picks 301 or 302 without stating how browser caching affects click analytics or link expiry.",
+                adequate:
+                  "Distinguishes 301 from 302 on caching behavior, while leaving custom aliases or TTL expiry unaddressed.",
+                strong:
+                  "Chooses 302 for analytics versus 301 for raw throughput, and covers lazy expiry checks plus background cleanup and custom alias checks.",
+              },
             ],
           },
           practice: {
@@ -7292,6 +8250,32 @@ export const systemDesignLevel10: DesignLevel = {
               "**Atomicity:** the counter operation must be a single atomic step. Use a Lua script (or `INCR` + conditional) executed in Redis: read the current count for `key = ratelimit:{apiKey}:{window}`, decide allow/deny, and increment in one round trip so two nodes cannot both read 99 and both allow. Set the TTL to the window length on creation so keys expire automatically. Computing the window and any token refill on the Redis side uses a single clock and sidesteps app-node clock skew.",
               "**Outage behavior:** if Redis is unreachable, this API fails open (allow) for a public, non-destructive endpoint to protect user experience, with an alert and a short local fallback limiter; for an abuse-sensitive endpoint (login, payments) it fails closed. I state the choice explicitly.",
               "**Response contract:** on limit, return 429 with `Retry-After` and `RateLimit-*` headers; support per-tier quotas by keying the limit on the API key's plan. Common wrong turn: per-node local counters (client gets Nx the limit) or a non-atomic GET-then-INCR that races under concurrency and overshoots.",
+            ],
+            rubric: [
+              {
+                name: "Algorithm selection",
+                weak: "Names a single counter per minute without noticing the 2x boundary burst or burst policy.",
+                adequate:
+                  "Contrasts token bucket and fixed window, without naming memory cost or when sliding window counter wins.",
+                strong:
+                  "Matches algorithm to burst policy: sliding window counter for an accurate O(1) cap versus token bucket for controlled bursts.",
+              },
+              {
+                name: "Distributed atomicity",
+                weak: "Keeps counters in process memory per server or uses separate GET and INCR calls across stateless nodes.",
+                adequate:
+                  "Centralizes counters in Redis across nodes, without closing the read-modify-write race or clock skew.",
+                strong:
+                  "Uses one atomic Redis Lua script or INCR with TTL, computes window time on Redis to avoid clock skew, and explains the N-times local-counter failure.",
+              },
+              {
+                name: "Outage policy and contract",
+                weak: "Omits what happens when Redis is unreachable and does not specify the 429 response headers.",
+                adequate:
+                  "Returns HTTP 429 on rejection and picks one global Redis failure mode for every endpoint.",
+                strong:
+                  "Differentiates fail-open public reads from fail-closed login or payment routes, and returns 429 with Retry-After and RateLimit headers.",
+              },
             ],
           },
           practice: {
@@ -7538,6 +8522,220 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
             ],
           },
         },
+        {
+          id: "sd-l10-pastebin",
+          title: "Design Pastebin (Text Sharing Service)",
+          summary:
+            "Split paste metadata from object storage payloads, mint collision-free base62 keys, enforce TTL expiry, and throttle abuse.",
+          estimatedMinutes: 15,
+          difficulty: "easy",
+          skills: ["pastebin", "object-storage", "caching"],
+          teach: {
+            markdown: pastebinTeach,
+            estimatedMinutes: 7,
+          },
+          apply: {
+            id: "sd-l10-pastebin-apply",
+            prompt:
+              "Architect a Pastebin-style text sharing service supporting pastes up to 10 MB, 1M new pastes per day, custom expiration TTLs, and read spikes on viral links.",
+            thinkAbout: [
+              "Why should multi-megabyte paste bodies live in object storage rather than relational rows?",
+              "How do you generate short keys that resist collisions and URL enumeration?",
+              "Why does expiration require both lazy read checks and background storage cleanup?",
+            ],
+            modelAnswerOutline: [
+              "Sizing: 1M pastes/day is ~12 writes/sec; at 10:1 reads that is ~120 reads/sec average with viral spikes; at 10 KB average size, raw storage grows ~10 GB/day (~3.6 TB/year before expiry).",
+              "**Storage split:** store small indexed metadata (`paste_key`, `object_key`, `size_bytes`, `created_at`, `expires_at`, `visibility`) in Postgres or DynamoDB, and write the raw UTF-8 body to S3/GCS so megabyte blobs never bloat database buffer pools or backups.",
+              "**Key generation:** mint 8-character base62 keys (over 218T combinations) via a leased Key Generation Service pool or cryptographically random tokens with conditional insert retries, avoiding sequential IDs that let scrapers enumerate unlisted pastes.",
+              "**Read path and TTL:** serve small hot pastes (< 1 MB) from cache-aside Redis and put a CDN in front of public blobs for viral links. Enforce TTL in two steps: check `expires_at < now()` lazily on every read (returning 410 Gone immediately) plus run a background sweeper and S3 lifecycle rules to reclaim dead storage.",
+              "**Abuse controls:** enforce the 10 MB size cap at the gateway before buffering, rate-limit writes per IP and account with a token bucket, and require sign-in or challenge gates on anonymous spikes.",
+            ],
+            rubric: [
+              {
+                name: "Storage split and sizing",
+                weak: "Stores multi-megabyte paste text directly in SQL rows or skips write, read, and storage estimates.",
+                adequate:
+                  "Separates metadata from object storage with rough scale estimates, without explaining why SQL blob columns hurt performance.",
+                strong:
+                  "Sizes daily QPS and TB/year, keeps lightweight metadata in SQL/KV and raw bodies in S3, and caches hot reads via Redis and CDN.",
+              },
+              {
+                name: "Key generation and privacy",
+                weak: "Uses raw auto-increment integer IDs in public URLs or ignores key collisions.",
+                adequate:
+                  "Picks base62 or random short keys, without comparing collision handling or unlisted paste enumeration risk.",
+                strong:
+                  "Chooses 8-char base62 keys via leased KGS blocks or cryptographic random retries and explains why sequential counters leak unlisted links.",
+              },
+              {
+                name: "Expiry and abuse controls",
+                weak: "Relies only on a nightly delete cron for TTLs and leaves anonymous write endpoints unrestricted.",
+                adequate:
+                  "Adds basic rate limiting or read-time expiry checks, without pairing lazy checks with storage reclamation.",
+                strong:
+                  "Combines read-time lazy 410 checks with async sweeper and S3 lifecycle cleanup, plus gateway size caps and per-IP rate limits.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-pastebin-practice",
+            prompt:
+              "Propose the changes needed to turn Pastebin into a private-by-default code snippet host for an enterprise engineering org requiring burn-after-reading links, secret-leak scanning, and immediate deletion on takedown.",
+            thinkAbout: [
+              "How do you guarantee a burn-after-reading snippet is returned to at most one concurrent reader?",
+              "Where should credential scanning run so leaked API keys never become visible?",
+              "Why do CDN and Redis caches complicate immediate takedown deletion?",
+            ],
+            modelAnswerOutline: [
+              "**Atomic burn-after-reading:** store a `remaining_reads = 1` flag in the metadata store and consume it atomically (`UPDATE ... SET remaining_reads = 0 WHERE paste_key = ? AND remaining_reads = 1 RETURNING object_key`, or Redis `GETDEL`) before streaming the body, so two simultaneous readers cannot both read the snippet.",
+              "**Synchronous secret scanning:** run fast regex and entropy scanners (API keys, private key headers, tokens) inline during `POST /pastes` before publishing public or org-wide links, blocking or quarantining matches instead of letting secrets leak before an async scanner finishes.",
+              "**Immediate takedown and cache discipline:** private-by-default snippets must carry `Cache-Control: private, no-store` so CDNs never cache them; for any Redis-cached snippet, delete the metadata row, issue synchronous Redis `DEL`, and enqueue async S3 deletion so reads return 404 immediately.",
+              "**Access control:** authenticate every read against org SSO/RBAC and issue short-lived pre-signed S3 URLs (or stream through the API after authz) rather than exposing bare public bucket paths.",
+            ],
+          },
+        },
+        {
+          id: "sd-l10-polling-voting-app",
+          title: "Design a Live Polling and Voting App",
+          summary:
+            "Enforce one vote per user without locking one counter row on viral spikes, using sharded or buffered counts and SSE live tallies.",
+          estimatedMinutes: 15,
+          difficulty: "easy",
+          skills: ["polling", "counters", "sse"],
+          teach: {
+            markdown: pollingVotingAppTeach,
+            estimatedMinutes: 7,
+          },
+          apply: {
+            id: "sd-l10-polling-voting-app-apply",
+            prompt:
+              "Architect a real-time polling and voting service for a broadcast with 2M concurrent viewers, enforcing one vote per user while pushing live results within 2 seconds.",
+            thinkAbout: [
+              "How do you enforce one vote per user without locking one shared counter row?",
+              "How do sharded counters or stream-buffered batches survive 100K votes per second?",
+              "Why is 1-second debounced SSE better than polling or broadcasting every individual vote?",
+            ],
+            modelAnswerOutline: [
+              "Core separation: split write-time deduplication (one row per user per poll) from tally aggregation (one total per option) so viral writes never serialize on a single row lock.",
+              "**Deduplication:** store individual ballots in `votes(poll_id, user_id, option_id, created_at)` with a composite `UNIQUE(poll_id, user_id)` constraint, partitioned by `poll_id` or user hash. Duplicate clicks fail cleanly and idempotently; authenticated user IDs give strict enforcement while anonymous flows layer signed tokens and rate limits.",
+              "**Absorbing write spikes:** after accepting a unique ballot, increment one of `K` sharded Redis sub-counters (`poll:{id}:opt:{k}`) at random, or publish the accepted vote to Kafka where workers fold deltas in memory and flush one batched SQL `UPDATE` per option every second.",
+              "**Live tally fan-out:** compute a combined poll snapshot once per second and publish it over Redis Pub/Sub to stateless edge fan-out servers streaming **Server-Sent Events (SSE)** over HTTP/2 to 2M viewers, eliminating both client polling storms and per-vote broadcast amplification.",
+              "**Recovery and consistency:** treat the durable `votes` ledger as source of truth so a Redis restart can rebuild counts, and show slightly lagged (1-2s) live totals while running an exact reconciliation when the poll closes.",
+            ],
+            rubric: [
+              {
+                name: "Deduplication invariant",
+                weak: "Checks whether a user voted only in client state or omits a database uniqueness rule.",
+                adequate:
+                  "Enforces one vote per user in a database table, without addressing duplicate retries or anonymous abuse limits.",
+                strong:
+                  "Uses a composite UNIQUE(poll_id, user_id) ledger separate from tally rows, handles idempotent retries, and notes auth versus anonymous tradeoffs.",
+              },
+              {
+                name: "Write-spike counter design",
+                weak: "Increments a single SQL poll_options counter row synchronously inside every vote request.",
+                adequate:
+                  "Moves counters into Redis or a queue, without detailing sharding across keys or batching window flushes.",
+                strong:
+                  "Removes single-row lock contention using K-way sharded Redis counters or Kafka 1-second micro-batched SQL flushes backed by the durable votes table.",
+              },
+              {
+                name: "Live tally fan-out",
+                weak: "Has every viewer poll the database every second or broadcasts every single ballot event to all viewers.",
+                adequate:
+                  "Uses WebSockets or SSE to push updates, without debouncing broadcasts or scaling fan-out nodes.",
+                strong:
+                  "Pushes one debounced snapshot per second over Redis Pub/Sub to edge SSE gateways so read load stays flat regardless of vote rate.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-polling-voting-app-practice",
+            prompt:
+              "Specify the architecture changes needed when voters can switch their choice before the poll closes and final results must be cryptographically auditable for a shareholder vote.",
+            thinkAbout: [
+              "How do you prevent double-counting when a user changes their vote from option A to option B?",
+              "How do you preserve an immutable audit trail while letting users revise their active selection?",
+              "How do you reconcile the live approximate tally with the final certified result?",
+            ],
+            modelAnswerOutline: [
+              "**Vote changes without drift:** execute an atomic `INSERT INTO votes ... ON CONFLICT (poll_id, user_id) DO UPDATE` (returning the old `option_id` and new `option_id` inside one transaction) and emit a single change event containing `{prev_option, new_option}` so the counter pipeline applies `-1` to the old option and `+1` to the new one only when they differ.",
+              "**Immutable audit log:** append every vote and vote-change record (weighted by shareholder shares, signed with timestamp and actor ID) to an append-only audit table hashed into a Merkle tree or signed receipt log, so changing a vote appends a superseding event rather than erasing history.",
+              "**Certified final count:** freeze writes at the exact poll closing timestamp, then run a deterministic batch aggregation directly over the latest state per shareholder in the authoritative ledger (weighted by share count) and publish the signed tally along with verification receipts, rather than trusting in-memory Redis counters for legal certification.",
+            ],
+          },
+        },
+        {
+          id: "sd-l10-booking-reservations",
+          title: "Design a Booking and Reservation System",
+          summary:
+            "Prevent double-booking under concurrency with 10-minute holds, comparing pessimistic locks, optimistic CAS, and Redis leases plus DB constraints.",
+          estimatedMinutes: 15,
+          difficulty: "medium",
+          skills: ["booking", "concurrency", "locking"],
+          teach: {
+            markdown: bookingReservationsTeach,
+            estimatedMinutes: 7,
+          },
+          apply: {
+            id: "sd-l10-booking-reservations-apply",
+            prompt:
+              "Architect a reservation system for a 20,000-seat concert venue that supports interactive seat maps, 10-minute checkout holds, and zero double-bookings during on-sale spikes.",
+            thinkAbout: [
+              "Why must holding a seat and charging a credit card happen in two separate short transactions?",
+              "When do pessimistic row locks beat optimistic version CAS, and why is Redis alone unsafe?",
+              "How do you resolve a payment that succeeds seconds after the 10-minute hold expires?",
+            ],
+            modelAnswerOutline: [
+              "**Two-phase state machine:** model each seat row as `AVAILABLE -> HELD (hold_token, hold_expires_at = now + 10m) -> CONFIRMED`. Acquire the hold in a millisecond-scale transaction and never hold a database lock while the buyer types card details or awaits external payment webhooks.",
+              "**Concurrency guard:** for hot specific concert seats, acquire a pessimistic lock (`SELECT ... FOR UPDATE`) or conditional atomic update checking `status = 'AVAILABLE' OR (status = 'HELD' AND hold_expires_at < now())` so expired holds become claimable immediately without waiting for a sweeper. Optionally front bursty on-sale traffic with a Redis `SET NX EX 600` hold, while always keeping a durable DB unique constraint on `(event_id, seat_id)` for confirmed tickets because Redis failover can drop keys.",
+              "**Seat-map reads:** serve the interactive seat map from a short-TTL Redis/CDN cache updated asynchronously on hold/confirm events, accepting 1-2 seconds of map staleness while enforcing strict consistency only on the hold write path.",
+              "**Payment-expiry race and idempotency:** attach `reservation_id` as the payment idempotency key so retries never double-charge. Confirm conditionally on `WHERE id = ? AND hold_token = ? AND status = 'HELD' AND hold_expires_at > now()`; if confirmation fails after authorization, auto-void or refund immediately so inventory and money stay consistent.",
+            ],
+            rubric: [
+              {
+                name: "Hold state machine and TTL",
+                weak: "Holds an open SQL transaction across payment checkout or omits a temporary hold timeout.",
+                adequate:
+                  "Introduces a 10-minute HELD state with a background expiry job, without handling sweeper lag or seat-map caching.",
+                strong:
+                  "Splits AVAILABLE -> HELD -> CONFIRMED into short transactions, treats expired holds as immediately claimable, and caches read-heavy seat maps.",
+              },
+              {
+                name: "Concurrency control choice",
+                weak: "Checks availability with a plain SELECT before UPDATE or relies on Redis SET NX alone without a DB constraint.",
+                adequate:
+                  "Uses either row locks or optimistic versioning, without justifying the choice under high concert-seat contention.",
+                strong:
+                  "Selects pessimistic locking (or Redis burst shield backed by a DB unique constraint) and explains why optimistic CAS causes retry storms and Redis failover risks double-booking.",
+              },
+              {
+                name: "Payment-expiry race handling",
+                weak: "Assumes payment always finishes cleanly inside the 10-minute window and ignores duplicate payment retries.",
+                adequate:
+                  "Uses a payment idempotency key, without specifying what happens when payment clears right after hold expiry.",
+                strong:
+                  "Binds payment idempotency to reservation_id, confirms conditionally on hold_token and active TTL, and auto-voids or refunds if the hold already lapsed.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-booking-reservations-practice",
+            prompt:
+              "Outline the data model and locking strategy for a multi-night hotel booking platform where guests reserve date ranges across room types (50 identical Standard Queens) rather than individually numbered seats.",
+            thinkAbout: [
+              "Why does modeling per-(room_type, date) inventory counts beat locking 50 individual room rows?",
+              "How do you prevent deadlocks when two transactions lock overlapping multi-night date ranges?",
+              "How does intentional hotel overbooking (e.g., 105% capacity) fit into the constraint?",
+            ],
+            modelAnswerOutline: [
+              "**Inventory-by-date model:** instead of assigning Room #304 upfront, store a `room_inventory(hotel_id, room_type_id, stay_date, total_inventory, reserved_count)` table with one row per room type per night. A 3-night stay updates 3 rows rather than hunting across 50 physical rooms.",
+              "**Deadlock-free locking:** lock all required `stay_date` rows in **strict ascending date order** (`SELECT ... FROM room_inventory WHERE hotel_id = ? AND room_type_id = ? AND stay_date IN (...) ORDER BY stay_date ASC FOR UPDATE`) so two overlapping bookings (Mon-Wed and Tue-Thu) never acquire locks in opposite orders and deadlock.",
+              "**Atomic capacity check:** verify `reserved_count + requested_rooms <= total_inventory` (or `floor(total_inventory * overbook_factor)` if the hotel allows controlled 5% overbooking) on every night in the range before incrementing `reserved_count` and inserting the reservation hold row; if any single night fails, roll back the entire range atomically.",
+              "**Room assignment later:** assign a physical room number only at check-in, preventing artificial fragmentation where Room 101 is free Mon-Tue and Room 102 is free Wed-Thu.",
+            ],
+          },
+        },
       ],
     },
     {
@@ -7720,6 +8918,32 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
               "Tradeoffs: quiet-hours deferral and digest batching trade immediacy for user respect and cost, applied only to low-priority categories. Failover trades a little latency for resilience when a provider degrades.",
               "Common wrong turn: no idempotency, so a retry double-sends a push; or calling provider SDKs directly from application code instead of behind adapters, making a new channel or a failover impossible.",
             ],
+            rubric: [
+              {
+                name: "Async pipeline and isolation",
+                weak: "Calls APNs, FCM, SMS, and email providers synchronously inside the request handler.",
+                adequate:
+                  "Buffers notifications on a single queue behind workers, without separating urgent codes from marketing blasts.",
+                strong:
+                  "Accepts requests onto Kafka, isolates critical transactional alerts from bulk traffic with per-channel priority lanes, and uses provider adapters with DLQs.",
+              },
+              {
+                name: "Idempotency and deduplication",
+                weak: "Treats queue delivery as exactly-once and has no protection against duplicate pushes on retry.",
+                adequate:
+                  "Mentions deduplication on retries, without naming the idempotency key store or check-before-dispatch step.",
+                strong:
+                  "Checks a TTL-backed dedup store keyed by idempotency_key before provider dispatch and records sends to prevent double notifications under at-least-once delivery.",
+              },
+              {
+                name: "Preferences and resilience",
+                weak: "Ignores opt-outs, quiet hours, and what happens when a third-party vendor degrades.",
+                adequate:
+                  "Checks user channel preferences before sending, without addressing quiet-hours deferral or vendor failover.",
+                strong:
+                  "Filters opt-outs, defers low-priority messages during quiet hours, batches digests, and fails over across backup SMS or email providers with exponential backoff.",
+              },
+            ],
           },
           practice: {
             id: "sd-l10-notification-system-practice",
@@ -7745,7 +8969,7 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
       id: "sd-l10-m3",
       title: "Geo, Media & Collaboration",
       description:
-        "Walk an interviewer through five of the most-asked case studies end to end: ride matching over moving objects, cross-device file sync, upload-to-playback video at global scale, real-time collaborative editing, and read-heavy proximity search. Each teaches a transferable core that recurs far beyond the named product.",
+        "Walk an interviewer through seven real-time, spatial, and collaboration case studies: ride matching, file sync, VOD streaming, collaborative editing, proximity search, WebRTC video conferencing, and local-first sync engines.",
       lessons: [
         {
           id: "sd-l10-ride-sharing",
@@ -7983,6 +9207,148 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
               "**Fast-changing availability goes in a separate low-latency store** (Redis) keyed by restaurant id, updated by the availability service on each state change with short TTLs (tens of seconds) or push updates. The query does a two-stage flow: ES returns spatial/attribute candidates (cacheable), then a **real-time overlay** joins the live availability from Redis to filter out paused/at-capacity restaurants and those not delivering to the user's zone, and to attach live prep-time. So the expensive spatial/text search stays cached and static, while only a cheap per-candidate availability lookup is real-time.",
               "**Delivery-zone filtering** adds a geospatial twist: each restaurant has a dynamic delivery polygon/radius, so 'delivers to me' is a point-in-polygon check against the user's address, evaluated in the overlay stage against current zones (which can shrink under load).",
               "Tradeoffs: splitting velocities keeps 90% of the work cached while a small, cheap slice is fresh, versus the naive alternative of dropping all caching because 'availability changes,' which would collapse under read load. The risk is a brief inconsistency (a restaurant paused 5 seconds ago may still show, then get filtered on tap), acceptable and far better than uncached search. Common wrong turn: putting fast-changing availability into the ES index and reindexing constantly, turning a read-optimized search index into a high-write hotspot, exactly the Uber-modeling mistake applied to the wrong field.",
+            ],
+          },
+        },
+        {
+          id: "sd-l10-live-video-webrtc",
+          title: "Design Live Video Conferencing (Zoom / Meet)",
+          summary:
+            "Keep calls under 150ms with WebRTC signaling, ICE/STUN/TURN traversal, SFU routing, simulcast bitrates, and regional SFU cascading.",
+          estimatedMinutes: 18,
+          difficulty: "hard",
+          skills: ["webrtc", "sfu", "video-conferencing"],
+          teach: {
+            markdown: liveVideoWebrtcTeach,
+            estimatedMinutes: 8,
+          },
+          apply: {
+            id: "sd-l10-live-video-webrtc-apply",
+            prompt:
+              "Architect a Zoom-style live video conferencing service supporting 100-participant meetings globally with sub-150ms glass-to-glass audio latency and mixed network qualities.",
+            thinkAbout: [
+              "How do signaling, ICE, STUN, and TURN cooperate to get UDP media through home routers and corporate firewalls?",
+              "Why does an SFU with simulcast or SVC beat both P2P mesh and a transcoding MCU?",
+              "How does regional SFU cascading keep cross-continent meetings fast and cheap?",
+            ],
+            modelAnswerOutline: [
+              "**Transport and latency budget:** run real-time media over UDP with SRTP/RTCP (never TCP HLS) to avoid head-of-line blocking and stay under 150ms mouth-to-ear latency, using FEC and selective NACK for packet loss while always prioritizing audio packets over video.",
+              "**Signaling and NAT traversal:** use a stateless WebSocket signaling service backed by a room state store to exchange SDP offers/answers and ICE candidates. Provision global STUN servers for public NAT discovery and regional TURN relays (including TURN over TLS/443) for the ~15-20% of users behind symmetric NATs or strict corporate firewalls.",
+              "**SFU + Simulcast/SVC:** route rooms through Selective Forwarding Units rather than P2P mesh (collapses above ~4 callers) or transcoding MCUs (high server CPU and latency). Publishers send 2-3 simulcast layers (or SVC VP9/AV1) so the SFU forwards 720p for active speakers, 180p for gallery thumbnails, and steps down congested receivers dynamically using TWCC bandwidth estimation.",
+              "**Global scale via cascading:** place callers on their nearest regional SFU for low first-hop RTT and cascade only active tracks once over a private backbone between regional SFUs instead of sending 20 duplicate trans-oceanic streams. Track active speakers via RTP audio-level header extensions so the SFU forwards only the top N speaking video feeds in a 100-person room.",
+            ],
+            rubric: [
+              {
+                name: "Signaling and NAT traversal",
+                weak: "Runs video over HTTP/TCP or assumes browsers connect directly without signaling, STUN, or TURN.",
+                adequate:
+                  "Names WebRTC signaling and STUN/TURN, without distinguishing direct UDP discovery from symmetric-NAT relay fallback.",
+                strong:
+                  "Separates WebSocket SDP/ICE signaling from UDP/SRTP media and explains how ICE probes host, STUN, and TLS-capable TURN relays.",
+              },
+              {
+                name: "SFU topology and bitrate adaptation",
+                weak: "Uses P2P mesh for 100 callers or relies on server-side MCU transcoding for every participant.",
+                adequate:
+                  "Picks an SFU to avoid server transcoding, without explaining how mixed bandwidth viewers get different resolutions.",
+                strong:
+                  "Chooses SFU routing with publisher simulcast or SVC layers, active-speaker filtering, and RTCP congestion feedback per receiver.",
+              },
+              {
+                name: "Global scaling and cascading",
+                weak: "Routes all international participants into one centralized media server in a single region.",
+                adequate:
+                  "Deploys regional SFUs closer to users, without explaining how a cross-region meeting shares streams.",
+                strong:
+                  "Connects users to nearest regional SFUs and cascades active tracks once across a private backbone to cut latency and egress.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-live-video-webrtc-practice",
+            prompt:
+              "Propose how to add true end-to-end encryption (E2EE) to an SFU-based 50-person video meeting using WebRTC Insertable Streams without breaking server-side active-speaker switching or simulcast layer selection.",
+            thinkAbout: [
+              "Why does standard DTLS-SRTP terminate at the SFU rather than end-to-end?",
+              "Which RTP headers must remain readable to the SFU while encoded frame payloads stay encrypted?",
+              "How do clients distribute and ratchet the shared meeting key when a participant joins or leaves?",
+            ],
+            modelAnswerOutline: [
+              "**Two layers of encryption:** standard DTLS-SRTP still encrypts hop-by-hop between each client and the SFU, while **SFrame** via WebRTC Encoded Transform (Insertable Streams) adds an inner end-to-end encryption layer over the compressed video/audio frame payloads before packetization.",
+              "**Preserving SFU routing:** keep RTP headers and header extensions (sequence numbers, timestamps, simulcast RID/MID, dependency descriptor for SVC, and audio-level extension if permitted or client-signaled active speaker) outside the inner SFrame ciphertext so the SFU can still drop/select spatial layers and route packets without decrypting pixels.",
+              "**Group key management:** establish per-sender media keys distributed over an authenticated group key protocol (such as MLS or pairwise E2EE data channels) and ratchet keys immediately on every join (backward secrecy) and leave (forward secrecy) so evicted participants cannot decrypt subsequent frames.",
+              "**Tradeoffs:** server-side cloud recording, server-side SIP dial-in, and server-side live transcription must either be disabled in E2EE rooms or run via an explicitly visible trusted participant endpoint (or attested TEE).",
+            ],
+          },
+        },
+        {
+          id: "sd-l10-local-first-sync-engine",
+          title: "Design a Local-First Sync Engine (Linear)",
+          summary:
+            "Deliver zero-latency UX with a local IndexedDB/SQLite store, optimistic mutations, monotonic delta logs, rebase conflict handling, and partial sync.",
+          estimatedMinutes: 18,
+          difficulty: "hard",
+          skills: ["local-first", "sync-engine", "offline"],
+          teach: {
+            markdown: localFirstSyncEngineTeach,
+            estimatedMinutes: 8,
+          },
+          apply: {
+            id: "sd-l10-local-first-sync-engine-apply",
+            prompt:
+              "Architect a Linear-style local-first sync engine for an issue tracker supporting offline edits, instant UI updates, multi-device sync, and workspaces with 500K issues.",
+            thinkAbout: [
+              "How do the local database and persistent outbox give sub-16ms optimistic UX without losing edits on crash?",
+              "How do monotonic server sequence numbers and client rebasing converge concurrent offline edits?",
+              "Why does a 500K-issue workspace require partial sync snapshots and retention-window resync?",
+            ],
+            modelAnswerOutline: [
+              "**Local store and outbox:** embed IndexedDB (web) or SQLite (desktop/mobile) as the primary UI read/write layer. Each user action atomically updates the local projection (sub-16ms UX) and appends a mutation carrying a client-generated UUID and base version to a persistent FIFO outbox drained in the background.",
+              "**Monotonic delta log:** on the server, validate each incoming mutation, deduplicate by client UUID, commit to the authoritative DB, and assign a strictly monotonic per-workspace `sync_id` inside the same transaction. Emit a tiny WebSocket poke containing the latest `sync_id` so peers pull `GET /sync?since=last_sync_id` without re-fetching full state.",
+              "**Conflict resolution and rebasing:** separate confirmed server state from unacknowledged outbox mutations. On pull, apply incoming server deltas to confirmed state, drop acknowledged UUIDs, and deterministically rebase remaining local edits on top. Use field-level LWW (server order or HLC) for scalar attributes so distinct fields merge cleanly, and embed a CRDT (Yjs) for collaborative rich-text descriptions.",
+              "**Partial sync and bootstrap:** avoid downloading 500K archived issues on cold start. Serve a compressed bootstrap snapshot of active teams/sprints plus its delta tail, lazily subscribe to archived scopes on demand under an LRU budget, and return `RESYNC_REQUIRED` when a client returns offline past the delta-log retention window.",
+            ],
+            rubric: [
+              {
+                name: "Local store and optimistic outbox",
+                weak: "Waits on REST responses before updating UI state or stores queued edits only in volatile React memory.",
+                adequate:
+                  "Uses IndexedDB or SQLite for local reads and optimistic updates, without specifying idempotent outbox retries or rollback.",
+                strong:
+                  "Writes optimistic projections and UUID-keyed outbox records atomically in IndexedDB/SQLite, handles server rejection rollbacks, and deduplicates retries.",
+              },
+              {
+                name: "Delta protocol and conflict rebase",
+                weak: "Re-downloads full JSON lists on reconnect or applies whole-object overwrites that clobber offline teammates.",
+                adequate:
+                  "Fetches incremental changes with a timestamp cursor, without addressing transaction ordering gaps or rebasing pending edits.",
+                strong:
+                  "Assigns transactional monotonic sync_id cursors, triggers pulls via WebSocket pokes, and rebases unacked local mutations using field-level LWW plus CRDT text.",
+              },
+              {
+                name: "Partial bootstrap and retention limits",
+                weak: "Syncs all 500K workspace issues onto every browser tab on login with no eviction policy.",
+                adequate:
+                  "Mentions paginating initial data load, without defining scoped sync subscriptions or stale-cursor recovery.",
+                strong:
+                  "Bootstraps from a compact active-scope snapshot plus delta tail, loads cold scopes lazily with LRU eviction, and forces snapshot resync after log retention expiry.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-local-first-sync-engine-practice",
+            prompt:
+              "Specify how to enforce fine-grained permission revocation in a local-first sync engine when a user is removed from a confidential team while their laptop is offline and later reconnects.",
+            thinkAbout: [
+              "Why is filtering only future outgoing deltas insufficient when the removed user already holds local rows?",
+              "How should the server signal which locally cached team records must be purged on reconnect?",
+              "What happens to offline outbox mutations targeting the confidential team that the user queued before reconnecting?",
+            ],
+            modelAnswerOutline: [
+              "**Permission epoch + scope tombstones:** include membership/ACL changes as high-priority events in the user's sync stream. When the laptop reconnects with `since=last_sync_id`, the sync API detects the revoked team scope and emits an explicit `SCOPE_REVOKED(team_id)` directive rather than silently stopping future deltas.",
+              "**Local purge:** upon receiving `SCOPE_REVOKED`, the client sync engine atomically deletes all rows belonging to that team scope from IndexedDB/SQLite and clears derived search indexes so previously cached confidential issues disappear immediately.",
+              "**Rejecting stale offline mutations:** every queued outbox mutation targeting `team_id` fails authorization on the server with a permanent `403 FORBIDDEN` code; the sync client drops those mutations permanently (never retrying forever), rolls back their optimistic previews, and notifies the user that their access changed.",
+              "**Honest threat-model boundary:** acknowledge that until the offline laptop reconnects (or if the user inspects raw disk bytes before wiping), local-first storage cannot erase bytes remotely without network contact; enterprise deployments pair scope revocation with short-lived device keys and OS disk encryption.",
             ],
           },
         },
@@ -8689,6 +10055,227 @@ A rejection from any layer returns 429. The concurrency layer's 429 carries \`X-
               "**Failover:** run a hot standby in a second datacenter consuming the same sequenced log and rebuilding the identical book deterministically, kept in lockstep by replay. On primary failure, the standby, already caught up to the last committed sequence number, takes over from exactly that point. Because ordering is defined by the committed log and matching is deterministic, takeover cannot reorder or drop orders; it resumes at the next uncommitted sequence. Careful fencing (a single active writer via leader election, rejecting a demoted primary's writes) prevents split-brain double-matching.",
               "**Bursts of 50x:** the sequencer and journal must absorb the write spike, so use a high-throughput append-only log (the ring buffer plus batched fsync/replication) that batches under load, and apply admission control / rate limiting and pre-trade risk checks in front so malformed or abusive order floods are shed before the matcher. Per-pair sharding spreads the burst across engines; a single hot pair is still bounded by one core, so capacity-plan the busiest pairs and, if needed, place them on dedicated hardware.",
               "Common wrong turn: async replication of the journal for speed: an async gap means a DC failure loses acknowledged orders or lets the standby diverge, violating the no-loss/no-reorder requirement. Synchronous cross-DC quorum commit of the sequenced log, deterministic standby replay, and leader-fenced failover are what deliver 24/7 availability without sacrificing the exactly-reproducible matching that the single-writer design exists to guarantee.",
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: "sd-l10-m6",
+      title: "Security & Cryptographic Systems",
+      description:
+        "Design production cryptographic systems where even the server is untrusted: an end-to-end encrypted messenger with Double Ratchet keys, a zero-knowledge password vault, and a tamper-evident Merkle transparency log.",
+      lessons: [
+        {
+          id: "sd-l10-e2ee-messenger",
+          title: "Design an E2EE Messenger (Signal / WhatsApp)",
+          summary:
+            "Combine X3DH pre-key bundles, Double Ratchet forward secrecy, encrypted media envelopes, and sealed sender over an untrusted relay.",
+          estimatedMinutes: 18,
+          difficulty: "hard",
+          skills: ["e2ee", "signal-protocol", "cryptography"],
+          teach: {
+            markdown: e2eeMessengerTeach,
+            estimatedMinutes: 8,
+          },
+          apply: {
+            id: "sd-l10-e2ee-messenger-apply",
+            prompt:
+              "Architect a Signal-style end-to-end encrypted messenger supporting offline session start, forward secrecy, encrypted media attachments, and linked desktop devices.",
+            thinkAbout: [
+              "How does an X3DH pre-key bundle server enable encrypted first messages when the recipient is offline?",
+              "How do the symmetric KDF ratchet and DH ratchet provide forward secrecy and post-compromise security?",
+              "How do envelope-encrypted media blobs, Sealed Sender, and Safety Numbers close storage, metadata, and MITM gaps?",
+            ],
+            modelAnswerOutline: [
+              "**Untrusted relay + X3DH pre-key server:** treat the messaging relay as an opaque ciphertext router and offline mailbox. Each device publishes an Identity Key (`IK`), rotated Signed Pre-Key (`SPK`), and pool of single-use One-Time Pre-Keys (`OPK`). A sender fetches the bundle, atomically consumes one `OPK`, runs X3DH locally to derive a root key, and sends an encrypted first message even while the recipient is offline (falling back to 3-DH if OPKs temporarily empty).",
+              "**Double Ratchet:** derive a unique single-use message key via an HKDF symmetric chain on every message and delete old chain keys immediately (forward secrecy). Attach a fresh ephemeral DH key on every reply turn to advance the root key (post-compromise security / self-healing), while caching a bounded window of skipped message keys for out-of-order delivery.",
+              "**Media and metadata:** encrypt large attachments client-side with a fresh random 256-bit key, upload the opaque ciphertext blob to S3/CDN, and transmit `{blob_url, media_key, ciphertext_sha256}` inside the Double Ratchet message so the recipient detects swapped blobs. Add Sealed Sender (encrypted sender certificate + recipient delivery token) to hide sender identity from the relay.",
+              "**Multi-device and verification:** treat each linked device as its own identity key pair using client-side fan-out (Sesame) for small chats and Sender Keys or MLS for large groups. Expose Safety Numbers (QR fingerprint comparison) and Key Transparency logs so a compromised key server cannot silently substitute identity keys.",
+            ],
+            rubric: [
+              {
+                name: "Async handshake and ratcheting",
+                weak: "Relies on TLS to the server or a single static shared key with no offline key-agreement protocol.",
+                adequate:
+                  "Names X3DH pre-keys and key rotation, without separating forward secrecy from post-compromise self-healing or OPK exhaustion.",
+                strong:
+                  "Walks through X3DH (IK, SPK, atomic OPK pop with 3-DH fallback) and Double Ratchet (KDF chain for forward secrecy, DH turns for self-healing, bounded skipped keys).",
+              },
+              {
+                name: "Media and metadata protection",
+                weak: "Pushes raw media bytes through chat queues or omits integrity verification and sender metadata leaks.",
+                adequate:
+                  "Uploads encrypted blobs to object storage with keys sent in chat, without checking ciphertext hashes or addressing relay metadata.",
+                strong:
+                  "Uses envelope-encrypted CDN blobs verified by ciphertext SHA-256 inside the E2EE message and adds Sealed Sender with delivery tokens to hide sender identity.",
+              },
+              {
+                name: "Multi-device and key verification",
+                weak: "Shares one private key across all linked devices or trusts the key server blindly for public key lookups.",
+                adequate:
+                  "Mentions per-device keys or QR verification, without explaining fan-out scaling or what attack Safety Numbers defeat.",
+                strong:
+                  "Gives each device its own key pair with client-side fan-out (or Sender Keys/MLS for groups) and pairs Safety Numbers with Key Transparency against MITM key swaps.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-e2ee-messenger-practice",
+            prompt:
+              "Outline the group-messaging encryption protocol and membership-change workflow for a 500-member E2EE chat where removed members must immediately lose access to future messages.",
+            thinkAbout: [
+              "Why does pairwise Sesame fan-out (500 encryptions per message) degrade battery and bandwidth in large groups?",
+              "How do Signal Sender Keys differ from MLS (TreeKEM) when a member is removed?",
+              "How do you defend against a malicious server that withholds a remove-member event from senders?",
+            ],
+            modelAnswerOutline: [
+              "**Why not pairwise fan-out:** encrypting and uploading 500 separate Double Ratchet copies on every message burns mobile uplink and CPU linearly (`O(N)` per send).",
+              "**Sender Keys (WhatsApp/Signal groups):** each member generates a random symmetric Sender Key chain, distributes it once to the 499 others over pairwise Double Ratchet sessions, and thereafter encrypts each group message once (`O(1)` encrypt). On member removal, every remaining member must discard their old Sender Key and re-distribute a fresh key (`O(N)` per member change) so the removed user cannot derive future chain keys.",
+              "**MLS / TreeKEM (IETF RFC 9420):** organizes the 500 members as leaves of a binary ratchet tree. Removing a member blanks their leaf and updates only the `O(log N)` ancestor nodes along one path to the root, giving both post-compromise security and fast `O(log N)` membership churn at large group sizes.",
+              "**Preventing server split-membership:** attach a group epoch/membership hash to every group message header (and authenticate group state changes via server-verified or client-signed group credentials) so a hostile relay cannot keep delivering messages encrypted to a removed member silently.",
+            ],
+          },
+        },
+        {
+          id: "sd-l10-zk-password-manager",
+          title: "Design a Zero-Knowledge Password Manager",
+          summary:
+            "Build a 1Password-style vault with Argon2id plus Secret Key derivation, AEAD per-item AAD binding, SRP/OPAQUE login, and emergency recovery.",
+          estimatedMinutes: 16,
+          difficulty: "medium",
+          skills: ["zero-knowledge", "kdf", "aead"],
+          teach: {
+            markdown: zkPasswordManagerTeach,
+            estimatedMinutes: 7,
+          },
+          apply: {
+            id: "sd-l10-zk-password-manager-apply",
+            prompt:
+              "Architect a zero-knowledge password manager supporting multi-device sync, shared team vaults, master-password rotation without full re-encryption, and offline breach resistance.",
+            thinkAbout: [
+              "How do the Master Unlock Key, Account Key, and per-vault keys decouple password changes and team sharing?",
+              "Why does per-item AEAD require AAD binding item and vault IDs?",
+              "How do SRP/OPAQUE login and emergency recovery keep the server zero-knowledge end to end?",
+            ],
+            modelAnswerOutline: [
+              "**Key hierarchy and 2SKD:** derive the Master Unlock Key (MUK) strictly client-side from `Argon2id(master_password, salt)` combined with a device-only 128-bit **Secret Key** (2SKD) so even a full database dump resists offline GPU cracking of weak passwords. Wrap a random 256-bit **Account Key** with the MUK (password rotation only re-wraps this single key), and wrap per-vault 256-bit **Vault Keys** under each member's public key (RSA-OAEP or X25519) for shared vaults.",
+              "**Per-item AEAD with AAD:** encrypt each login record independently with AES-256-GCM or XChaCha20-Poly1305 and a fresh random nonce so syncing edits transfers single records cleanly. Pass `{vault_id, item_id, version}` as Associated Authenticated Data (AAD) so a compromised server cannot transplant valid ciphertexts between vaults or roll back an item silently.",
+              "**Zero-knowledge authentication:** authenticate via an augmented PAKE protocol (**SRP-6a** or **OPAQUE**) so the client proves password knowledge and derives a mutually authenticated session key without ever sending the raw master password or a replayable password-equivalent hash to the server.",
+              "**Recovery design:** since the server cannot reset forgotten master passwords, generate an offline printable Emergency Kit PDF holding the Secret Key and recovery code at signup, and support optional enterprise recovery via a quorum-controlled organization public key wrapping employee vault keys.",
+            ],
+            rubric: [
+              {
+                name: "Key hierarchy and derivation",
+                weak: "Encrypts vault items directly with the master password or runs key derivation on the server.",
+                adequate:
+                  "Uses Argon2id or PBKDF2 on the client with a separate vault key, without addressing weak-password offline cracking or team sharing.",
+                strong:
+                  "Layers Argon2id plus a device-only Secret Key (2SKD) -> MUK -> wrapped Account Key -> public-key-wrapped Vault Keys for fast rotation and sharing.",
+              },
+              {
+                name: "Per-item AEAD and AAD binding",
+                weak: "Encrypts the whole vault as one blob or uses unauthenticated encryption without integrity tags.",
+                adequate:
+                  "Encrypts each item with AES-GCM and fresh nonces, without binding structural IDs via AAD.",
+                strong:
+                  "Encrypts per item with AEAD and fresh nonces, binding vault_id, item_id, and version in AAD to block ciphertext swap and rollback attacks.",
+              },
+              {
+                name: "Auth protocol and recovery",
+                weak: "Sends the raw master password to /login over TLS or promises standard email password resets.",
+                adequate:
+                  "Derives a separate client auth hash for login, without addressing replayable verifiers or account recovery.",
+                strong:
+                  "Uses SRP-6a or OPAQUE so the server never sees passwords or replayable hashes, and specifies offline Emergency Kits plus enterprise quorum recovery.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-zk-password-manager-practice",
+            prompt:
+              "Specify the key rotation and revocation protocol when an employee leaves a company that uses shared zero-knowledge vaults, explaining why deleting their account row alone is not enough.",
+            thinkAbout: [
+              "Why can a departed employee still decrypt future items added to a shared vault if the Vault Key does not rotate?",
+              "How do you rotate a shared Vault Key without requiring an admin server to ever see plaintext secrets?",
+              "What credentials inside the vault must still be rotated externally even after the Vault Key changes?",
+            ],
+            modelAnswerOutline: [
+              "**Why account deletion is insufficient:** the departed employee's device already unwrapped the shared 256-bit Vault Key. If they cached it (or if a compromised server later leaks future ciphertexts encrypted under that same key), they can still decrypt newly added secrets.",
+              "**Client-driven Vault Key rotation:** remove the employee's wrapped key entry from the vault ACL, then have an active authorized admin client generate a new 256-bit Vault Key `VK_v2`, wrap `VK_v2` under every remaining member's public key, and re-encrypt vault items under `VK_v2` (with AAD updated to `key_version = 2`) before uploading, keeping the server strictly zero-knowledge.",
+              "**Lazy vs eager re-encryption tradeoff:** new writes immediately use `VK_v2`, while existing items should be re-encrypted eagerly by the admin client (or flagged for mandatory credential rotation) because any secret the employee previously had access to must be assumed already copied.",
+              "**External secret rotation:** emphasize the fundamental zero-knowledge reality: rotating `VK_v2` protects *future* vault items, whereas any production API keys or shared database passwords the employee could already read before departure must be rotated at the upstream providers themselves.",
+            ],
+          },
+        },
+        {
+          id: "sd-l10-verifiable-audit-log",
+          title: "Design a Verifiable Audit Log (Merkle Tree)",
+          summary:
+            "Build a tamper-evident Certificate Transparency log with append-only Merkle trees, signed tree heads, log(N) proofs, and witness gossip.",
+          estimatedMinutes: 18,
+          difficulty: "hard",
+          skills: ["merkle-tree", "transparency-log", "audit-log"],
+          teach: {
+            markdown: verifiableAuditLogTeach,
+            estimatedMinutes: 8,
+          },
+          apply: {
+            id: "sd-l10-verifiable-audit-log-apply",
+            prompt:
+              "Architect a tamper-evident audit and transparency log handling 5,000 events per second with O(log N) inclusion proofs, consistency verification, and split-view protection.",
+            thinkAbout: [
+              "How do domain-separated Merkle hashes, STHs, inclusion proofs, and consistency proofs guarantee append-only integrity?",
+              "Why can a rogue operator still mount a split-view attack without external witnesses?",
+              "How do decoupled batch sequencing and static tree tiles hit 5,000 events/sec and scale verification reads?",
+            ],
+            modelAnswerOutline: [
+              "**Append-only Merkle tree + STH:** hash leaves with a `0x00` prefix and internal parent nodes with a `0x01` prefix (preventing second-preimage confusion), combining pairwise upward to a root hash signed with `tree_size` into a Signed Tree Head (STH). Serve `O(log N)` inclusion proofs (sibling path) for membership and `O(log M)` consistency proofs to prove every newer STH strictly extends earlier roots.",
+              "**Split-view defense via witness cosigning:** because a compromised operator can maintain two internally valid trees for different audiences, submit each new STH and its consistency proof to an independent **witness quorum** (e.g., 3 of 5 organizations). Witnesses verify append-only consistency against their last checkpoint before cosigning; clients reject STHs lacking quorum cosignatures, turning equivocation into cryptographic proof of fraud.",
+              "**5,000 events/sec batch sequencing:** decouple ingestion from root signing. An ingest API persists submissions to a durable queue (optionally returning a signed receipt or waiting on a short ~500ms-1s batch). A fenced single-leader sequencer assigns contiguous leaf indices to batches of thousands of leaves, computes the updated Merkle frontier in memory, and publishes one STH per batch.",
+              "**Read scaling via static tiles:** store completed tree subtrees as immutable fixed-size tiles (256 leaves per tile, C2SP tlog-tiles style) in object storage behind a CDN so global auditors and clients fetch inclusion and consistency hashes as static cacheable HTTP GETs without touching the sequencer.",
+            ],
+            rubric: [
+              {
+                name: "Merkle proofs and domain safety",
+                weak: "Relies on SQL permissions or an O(N) hash chain without logarithmic Merkle proofs.",
+                adequate:
+                  "Uses a Merkle tree and signed root for inclusion proofs, without covering consistency proofs or leaf/node hash prefixes.",
+                strong:
+                  "Combines 0x00/0x01 domain-separated Merkle hashing, STHs, O(log N) inclusion proofs, and O(log M) append-only consistency proofs.",
+              },
+              {
+                name: "Split-view defense",
+                weak: "Assumes a signed Merkle root alone stops a compromised log operator from lying to targeted victims.",
+                adequate:
+                  "Mentions external monitors or gossiping roots, without requiring quorum witness verification before client acceptance.",
+                strong:
+                  "Explains split-view equivocation and blocks it with independent quorum witnesses verifying consistency proofs before cosigning checkpoints.",
+              },
+              {
+                name: "Batch sequencing and read scaling",
+                weak: "Signs and persists a new Merkle root synchronously on every single incoming event.",
+                adequate:
+                  "Batches tree updates asynchronously behind a queue, without describing leader fencing or how proof reads scale.",
+                strong:
+                  "Decouples ingest via a durable queue and fenced single-leader batch sequencer, and serves immutable 256-leaf tiles through S3 and a CDN.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l10-verifiable-audit-log-practice",
+            prompt:
+              "Specify how to support GDPR right-to-erasure requests in an enterprise compliance system whose audit log is backed by an immutable Merkle transparency tree without breaking historical consistency proofs.",
+            thinkAbout: [
+              "Why does deleting raw PII directly from a Merkle leaf invalidate every historical root and consistency proof?",
+              "How do cryptographic shredding (per-subject key deletion) or salted commitments keep proofs intact after erasure?",
+              "What metadata must stay out of the committed leaf payload so deletion is legally complete?",
+            ],
+            modelAnswerOutline: [
+              "**The core tension:** mutating or deleting a committed leaf changes its hash and invalidates every ancestor hash, breaking all past STHs and consistency proofs across the entire log.",
+              "**Pattern 1, off-log payload with salted commitment:** store only the non-PII event metadata (`event_type`, `timestamp`, `actor_pseudonym`) plus a salted cryptographic commitment `SHA-256(salt || PII_payload)` inside the Merkle leaf, while keeping the raw PII and per-event random salt in a standard mutable database. On a GDPR erasure request, delete the raw PII row and its salt; the commitment hash inside the Merkle leaf stays untouched so every inclusion and consistency proof still verifies, while the hash alone cannot be reversed or dictionary-tested without the deleted high-entropy salt.",
+              "**Pattern 2, cryptographic shredding:** encrypt the PII portion of each leaf under a per-user Data Encryption Key (DEK) stored in a separate KMS/key store; on erasure, destroy that user's DEK so the ciphertext committed in the immutable log becomes permanently unrecoverable noise while every Merkle hash remains intact.",
+              "**Guardrails:** never place raw emails, names, or predictable low-entropy IDs directly in unencrypted, unsalted Merkle leaf headers, because unsalted hashes of emails or SSNs are trivially brute-forced and still qualify as personal data under GDPR.",
             ],
           },
         },

@@ -2869,6 +2869,22 @@ An LLM agent is a loop: the model is given a goal and a set of tools (functions 
 
 ## The orchestration loop and its bounds
 
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "One step of a bounded agent loop",
+  "stages": [
+    { "label": "Model proposes call", "note": "emits tool name and JSON arguments" },
+    { "label": "Schema validation", "note": "reject malformed args before any API call" },
+    { "label": "Budget and policy gate", "note": "check MAX_STEPS, tokens, wall clock, dollar cap" },
+    { "label": "Sandboxed execution", "note": "least-privilege MCP server with idempotency key" },
+    { "label": "Untrusted result append", "note": "delimit tool output as data and audit log" }
+  ],
+  "highlight": ["Budget and policy gate", "Sandboxed execution"],
+  "caption": "Every guardrail sits in your controller and tool servers outside the model. If any budget or authority check fails, the controller aborts to a partial result or human escalation."
+}
+\`\`\`
+
 \`\`\`
 loop (controller enforces limits):
   model proposes: {tool: "search_flights", args: {...}}
@@ -3131,6 +3147,21 @@ When you need an LLM to behave for a specific domain, you have three adaptation 
 - **Fine-tuning changes style, format adherence, and latency.** Train the weights (usually with adapters) on many examples so the model internalizes a behavior you cannot reliably prompt for, or so a smaller/cheaper model matches a bigger one on your task. It bakes knowledge in as of training time, so it goes stale. Use it for consistent structure, a specialized tone, a narrow classification, or to distill a big model into a cheap one, not for facts that change.
 
 The one-line heuristic: prompting for behavior, RAG for knowledge, fine-tuning for style/format/latency. They compose: a strong system often fine-tunes a small model for format and cost, then RAG-grounds it for facts.
+
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Strategy", "Best fit", "Fact freshness", "Primary ops cost", "Classic mistake"],
+  "rows": [
+    ["Prompting", "Tone, framing, fast iteration", "Manual context paste", "Higher per-request input tokens", "Stuffing a whole corpus into context"],
+    ["RAG", "Private, large, or changing facts", "Minutes via re-indexing", "Retrieval index, chunking, reranker", "Skipping reranking or ACL filters"],
+    ["Fine-tuning (LoRA)", "Strict format, style, small-model distillation", "Frozen at training cutoff", "Curated traces, adapter eval, versioning", "Baking weekly-changing facts into weights"],
+    ["LoRA + RAG", "House format over live private data", "Minutes via RAG index", "Shared base GPU plus per-tenant adapters", "Skipping eval gates on adapter swaps"]
+  ],
+  "highlightCols": ["Best fit", "Fact freshness"],
+  "caption": "Pick the adaptation layer by how often the target changes. Stable output formats belong in weights or prompts; volatile or private knowledge belongs in a retrieval index."
+}
+\`\`\`
 
 \`\`\`cswidget
 {

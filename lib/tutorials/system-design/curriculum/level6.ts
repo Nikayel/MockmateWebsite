@@ -23,6 +23,8 @@ its three shapes.
 
 Async buys you three specific decouplings, and naming them is how you sound senior:
 
+![Asynchronous message queue decoupling web servers from worker pools with a dead-letter queue for poison messages](/images/learn/system-design/async-queues-backpressure.jpg)
+
 - **Time decoupling (buffering).** The producer writes to the broker and moves on; the consumer
   processes later, at its own pace. A traffic spike that would overwhelm a synchronous downstream
   instead grows a queue that drains when load falls.
@@ -4405,6 +4407,95 @@ Three decisions fall out, and only one of them is an architecture change.
 \`\`\`
 `.trim()
 
+const durableExecutionWorkflowsTeach = `
+## Replacing hand-rolled state machines with durable replay
+
+Multi-step sagas across microservices usually decay into fragile glue: a Postgres status column, polling cron workers, five Kafka topics, and hand-rolled retry timers. Durable execution engines such as **Temporal** and **Restate** replace that machinery with an append-only **event history** (journal). You write straightforward sequential code with loops, \`try/catch\`, sleeps, and compensations, while the engine logs the result of every step. If a worker process crashes mid-flight or restarts during a deploy, a surviving worker replays the recorded history to rebuild exact local variables and stack frames up to the last completed step.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "durable-replay-side-effects",
+  "prompt": "An engineer writes a Temporal workflow that calls Date.now() and posts directly to Stripe inside the main workflow function. The worker crashes right after the charge succeeds. What goes wrong during recovery?",
+  "options": [
+    {
+      "label": "The engine snapshots process RAM every millisecond so direct calls are automatically paused",
+      "feedback": "Durable execution engines replay deterministic code from an event log rather than checkpointing raw OS memory pages."
+    },
+    {
+      "label": "Replay breaks determinism or fires the external HTTP call a second time",
+      "correct": true,
+      "feedback": "Right. Recovery re-runs workflow code from the top against the journal. Unwrapped clocks change values across replays, and unwrapped HTTP calls execute again instead of reading a recorded activity result."
+    },
+    {
+      "label": "The runtime silently skips every line after the crash point",
+      "feedback": "Without deterministic replay from line one, local variables and branch states would not exist in the fresh worker."
+    }
+  ]
+}
+\`\`\`
+
+## Deterministic workflows vs side-effecting activities
+
+Durable execution enforces a strict boundary between two layers:
+
+- **Workflow code (deterministic orchestration):** decides what runs next, coordinates retries and compensations, and awaits external signals. Because it replays on every recovery, it never calls wall clocks, random number generators, or network APIs directly; it invokes engine wrappers (\`workflow.now()\`, \`workflow.sleep()\`) whose outputs are logged once and replayed verbatim.
+- **Activities (side-effecting work):** execute database writes, payment APIs, emails, or LLM calls. The engine persists each activity's output into the event history so later replays return the recorded value without re-invoking the dependency. Because an activity itself can time out and retry before reporting back, external targets still require idempotency keys.
+
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "Durable execution crash-and-replay lifecycle",
+  "stages": [
+    { "label": "Start workflow", "note": "persist input in event history" },
+    { "label": "Schedule activity", "note": "workflow emits command, yields" },
+    { "label": "Run side effect", "note": "activity worker executes with idempotency key" },
+    { "label": "Log completion", "note": "engine appends result to journal" },
+    { "label": "Worker crashes", "note": "in-memory state lost on host" },
+    { "label": "Replay and resume", "note": "new worker reads logged results, runs next step" }
+  ],
+  "highlight": ["Log completion", "Replay and resume"],
+  "caption": "Event histories turn ordinary control flow into durable state. Activities do the side effects; workflow code deterministically replays recorded outcomes."
+}
+\`\`\`
+
+## Long-running timers and human-in-the-loop approvals
+
+Because durable timers and external signals persist in the engine rather than holding open threads, a workflow can sleep for 30 days between billing cycles or wait a week for a manager's approval webhook while occupying zero worker memory. When the timer expires or the signal lands, any stateless worker replays the history in milliseconds and advances. For perpetual entity workflows (recurring subscriptions or long-lived order trackers), use **Continue-As-New** periodically to roll over compact state into a fresh execution so event histories stay bounded and replay latency never drifts upward. Note the workload boundary too: durable execution excels at complex per-entity orchestration and sagas at tens to thousands of workflows per second, whereas high-volume firehose ingestion (hundreds of thousands of clickstream events per second) still belongs in Kafka and Flink.
+
+## Versioning live histories: the operational trap
+
+Deploying code changes while thousands of multi-day workflows are paused mid-flight is the main operational hazard. If v1 ran Activity A then Activity B, and v2 inserts a new Activity X before B, replaying a v1 history against v2 code raises a **nondeterminism error** because the expected command sequence no longer matches the recorded journal. Production teams guard live upgrades with explicit version branches (\`patched("add-step-x")\`) so older histories stay on the v1 path while new runs take v2, or worker build-ID routing so in-flight workflows drain safely on v1 workers. Running automated replay tests in CI against sampled production event histories catches accidental determinism breaks before a deploy reaches active runs.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "durable-workflow-versioning-trap",
+  "prompt": "Ten thousand onboarding workflows are paused on a 7-day durable timer. An engineer inserts a new welcome-email activity before the timer and deploys without versioning. What happens when paused workflows wake up?",
+  "options": [
+    {
+      "label": "The engine automatically migrates the old histories and runs the new email step first",
+      "feedback": "The engine cannot guess how to rewrite arbitrary control-flow history; replaying a mismatched command list fails safety checks."
+    },
+    {
+      "label": "Replay fails with a nondeterminism error where the command sequence diverges",
+      "correct": true,
+      "feedback": "Right. The new code asks to schedule the email activity at the exact history index where the journal already recorded the timer, halting progress until patched or routed by build ID."
+    },
+    {
+      "label": "Paused workflows are deleted and restarted from step one safely",
+      "feedback": "Silently wiping live runs would re-trigger already completed onboarding steps and lose customer state."
+    }
+  ],
+  "reveal": "Durable execution replaces fragile cron-and-status-table sagas with deterministic replay over event histories. Keep side effects inside idempotent activities, bound long histories with Continue-As-New, and always version code changes for in-flight runs."
+}
+\`\`\`
+
+**Sources:** [Temporal Core Architecture](https://docs.temporal.io/temporal) · [Temporal Workflow Versioning](https://docs.temporal.io/versioning) · [Restate Durable Execution](https://docs.restate.dev/concepts/durable_execution)
+`.trim()
+
 export const systemDesignLevel6: DesignLevel = {
   id: 6,
   slug: "event-driven",
@@ -4446,6 +4537,32 @@ export const systemDesignLevel6: DesignLevel = {
               "**Everything the user does not need in the response becomes async:** on successful auth, write one immutable `OrderPlaced` event to a broker (Kafka topic or SNS fan-out) and return 200. Independent consumers subscribe: fulfillment/inventory-settlement, email/receipt, analytics, loyalty-points. Space decoupling means adding a fraud-review consumer later touches no existing code; time decoupling means a 10x sale spike grows consumer lag instead of timing out checkout.",
               "**The failure model shifts deliberately:** a failed email is retried with exponential backoff and, after N attempts, parked in a DLQ with an alert, not surfaced to the buyer who already succeeded. Consumers must be idempotent because at-least-once delivery redelivers: key side effects on `order_id` so a duplicate `OrderPlaced` does not send two receipts or double-decrement stock. Monitor consumer lag and DLQ depth as first-class SLOs.",
               "Common wrong turn: making payment async to 'speed up checkout.' Then the user sees a confirmation before the charge is real, and declines become a reconciliation nightmare. Keep the money-and-stock decision synchronous; make notifications, analytics, and downstream fulfillment async.",
+            ],
+            rubric: [
+              {
+                name: "Synchronous versus async boundary",
+                weak: "Makes payment authorization asynchronous or keeps email and analytics blocking the checkout response.",
+                adequate:
+                  "Keeps payment synchronous and offloads emails/analytics without stating how inventory reservation avoids oversell.",
+                strong:
+                  "Keeps payment authorization and stock reservation synchronous, then emits one OrderPlaced event for fulfillment, email, and analytics.",
+              },
+              {
+                name: "Decoupling benefits named",
+                weak: "Calls the flow async for speed without naming how decoupling affects spikes or new consumers.",
+                adequate:
+                  "Notes that async protects checkout latency during spikes without naming space decoupling or eventual consistency.",
+                strong:
+                  "Names time, space, and synchronization decoupling while acknowledging the post-checkout eventual-consistency window.",
+              },
+              {
+                name: "Async failure and idempotency",
+                weak: "Assumes broker delivery happens exactly once and omits retries, dead-letter queues, or lag monitoring.",
+                adequate:
+                  "Adds retries and a DLQ for failed consumers without requiring idempotency keys on duplicate deliveries.",
+                strong:
+                  "Pairs exponential-backoff retries, alerted DLQs, lag SLOs, and order_id idempotency so redeliveries never duplicate receipts or stock changes.",
+              },
             ],
           },
           practice: {
@@ -5021,6 +5138,32 @@ unchanged since launch. The pod autoscaler targets total consumer lag under 500k
               "**Backpressure.** When the third party slows and my consumer falls behind, the **durable Kafka log absorbs the backlog** as consumer lag (days of retention on disk), so I never overflow memory or drop events. I monitor consumer lag as the primary health signal and **autoscale consumers on lag**, up to the partition count (my parallelism ceiling). I bound in-flight requests per consumer so a slow API cannot balloon memory.",
               "Common wrong turn: retrying the failing message in place on the ordered partition, which blocks the whole partition on one poison message, or having no DLQ so exhausted messages are dropped or loop forever.",
             ],
+            rubric: [
+              {
+                name: "Error classification and DLQ",
+                weak: "Retries every error identically or drops messages silently after retry attempts are exhausted.",
+                adequate:
+                  "Routes exhausted failures to a DLQ without distinguishing immediate permanent 4xx errors from transient 5xx/429s.",
+                strong:
+                  "Separates transient errors from permanent 4xx failures, sends permanent/exhausted payloads to an alerted DLQ, and plans safe redrive.",
+              },
+              {
+                name: "Non-blocking retry architecture",
+                weak: "Retries failing API calls in place on the consumer thread, stalling the entire Kafka partition.",
+                adequate:
+                  "Uses exponential backoff with jitter but does not move failing records off the main partition to stop head-of-line blocking.",
+                strong:
+                  "Offloads transient failures to tiered retry topics with backoff plus jitter and commits main offsets so healthy events keep moving.",
+              },
+              {
+                name: "Backpressure and lag scaling",
+                weak: "Buffers unbounded events in consumer memory when the third-party API slows down.",
+                adequate:
+                  "Relies on Kafka retention for backlog buffering without bounding in-flight requests or partition-capped autoscaling.",
+                strong:
+                  "Uses Kafka disk retention as the backpressure buffer, bounds in-flight calls per worker, and autoscales consumers on lag up to partition count.",
+              },
+            ],
           },
           practice: {
             id: "sd-l6-retries-dlq-backpressure-practice",
@@ -5193,6 +5336,78 @@ unchanged since launch. The pod autoscaler targets total consumer lag under 500k
               "**Rebuildability.** Because each projection is idempotent and derived, any one can be rebuilt by resetting its consumer-group offset and replaying, without touching the others or the write side. That is how a search-schema change or a new read model ships safely at this scale.",
               "**Consistency per model.** Search can tolerate seconds of lag (nobody notices a new facet a few seconds late). Price/availability is more sensitive: a stale in-stock flag causes oversells, so I keep that projection's lag tightly monitored (consumer-lag SLO) and let the checkout path re-validate stock against the authoritative write model at purchase time rather than trusting the read model. Seller read-your-writes: after a seller edits, their seller-console reads the write model (or a versioned read that waits for the projection version) so they see their change immediately, while shoppers ride the eventually-consistent projections.",
               "Trade: many read stores multiply operational and storage cost and force explicit staleness handling per model, bought in exchange for each read path being independently shaped, scaled, and rebuildable, which is the only way one catalog serves search, pricing, and ML from one write stream at this scale.",
+            ],
+          },
+        },
+        {
+          id: "sd-l6-durable-execution-workflows",
+          title: "Durable Execution & Workflow Engines",
+          summary:
+            "Build crash-proof multi-step workflows with Temporal and Restate using deterministic event replay, activity boundaries, durable timers, and safe versioning.",
+          estimatedMinutes: 15,
+          difficulty: "hard",
+          skills: ["durable-execution", "temporal", "workflows"],
+          teach: {
+            markdown: durableExecutionWorkflowsTeach,
+            estimatedMinutes: 11,
+          },
+          apply: {
+            id: "sd-l6-durable-execution-workflows-apply",
+            prompt:
+              "Architect a durable execution workflow for an enterprise expense-reimbursement pipeline that validates receipts, waits up to 7 days for manager approval with a 48-hour reminder, disburses funds via bank ACH, and survives worker crashes and code deploys.",
+            thinkAbout: [
+              "Which logic belongs in deterministic workflow code versus side-effecting activities?",
+              "How do durable timers and external signals pause for 7 days without holding worker memory?",
+              "How will you deploy a new compliance-check step without breaking in-flight approvals?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: multi-day human-in-the-loop approval flow, irreversible bank ACH payouts requiring strict idempotency, frequent worker deploys, and thousands of concurrent open expense claims.",
+              "**Workflow vs activity split:** the workflow function owns orchestration, decision branching, approval deadlines, and compensation rules using only deterministic engine calls (`workflow.sleep`, `workflow.awaitSignal`). Side effects (OCR/receipt validation, sending Slack/email reminders, calling the ACH bank API, updating the ledger) run inside Activities with explicit timeouts, retry policies, and `expense_id`-derived idempotency keys.",
+              "**Durable timers and signals:** after receipt validation, the workflow awaits an `approvalSignal` with a 48-hour durable timer; if still unapproved, it triggers a reminder activity and waits the remaining 5 days before auto-escalating or timing out. Paused executions live purely as persisted event history consuming zero worker RAM.",
+              "**Crash recovery and safe versioning:** if a worker dies after calling ACH, another worker replays the event history; if the ACH activity already recorded completion, it skips re-execution, and if it timed out mid-flight, the bank's idempotency key prevents double disbursement. To add a new compliance step later without triggering nondeterminism errors on the 7-day paused runs, guard the new call behind `patched()` or pin worker build IDs so in-flight workflows finish on the old version.",
+              "Common wrong turn: calling the bank API or `Date.now()` directly inside workflow code, or editing the step order without versioning while multi-day approvals are live.",
+            ],
+            rubric: [
+              {
+                name: "Workflow and activity boundary",
+                weak: "Calls HTTP payout APIs or system clocks directly inside workflow code, breaking deterministic replay.",
+                adequate:
+                  "Separates orchestration from activities but omits idempotency keys for external bank ACH retries.",
+                strong:
+                  "Keeps orchestration deterministic and isolates receipt OCR, reminders, and ACH payouts inside retryable, idempotency-keyed activities.",
+              },
+              {
+                name: "Durable timers and signals",
+                weak: "Polls a status database with cron jobs or blocks worker threads during the 7-day approval window.",
+                adequate:
+                  "Uses durable timers and external approval signals without modeling the 48-hour reminder and timeout escalation path.",
+                strong:
+                  "Combines persisted timers and approval signals with zero idle memory, handling 48-hour reminders and 7-day expiry cleanly.",
+              },
+              {
+                name: "Live history versioning",
+                weak: "Never addresses deploying workflow changes while multi-day approval runs are paused in flight.",
+                adequate:
+                  "Notes that changing workflow steps can break replays without naming patching gates or build-ID worker routing.",
+                strong:
+                  "Protects in-flight histories from nondeterminism errors using explicit patch/version gates or build-ID worker pinning.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l6-durable-execution-workflows-practice",
+            prompt:
+              "Compare a Temporal/Restate durable execution engine against a Kafka consumer-group pipeline for two workloads: a 30-day subscription renewal lifecycle and a 500K events/sec real-time clickstream aggregator. Justify which engine owns each workload.",
+            thinkAbout: [
+              "Why does per-entity event-history persistence excel at low-to-medium QPS long-lived lifecycles?",
+              "Why does persisting a durable workflow journal per click collapse at 500K events/sec?",
+              "How should perpetual subscription workflows prevent unbounded history growth?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: two contrasting workloads on the same platform, one stateful per-customer multi-month orchestration (subscription renewals, dunning retries, grace-period emails) and one high-throughput stateless/windowed analytics firehose (500K clicks/sec).",
+              "**Subscription renewals belong in Temporal/Restate:** each customer subscription is a long-lived stateful entity with 30-day durable timers, multi-day dunning retries, cancel signals, and compensating actions. Event-history replay gives clean sequential code and exact crash recovery without building custom state tables and cron schedulers. Use `Continue-As-New` every billing cycle so each customer's journal stays bounded.",
+              "**Clickstream aggregation belongs in Kafka + Flink:** at 500K events/sec, persisting and replaying per-event workflow histories in a transactional database would choke on write amplification and cost orders of magnitude more than an append-only partitioned log. Kafka absorbs the firehose sequentially while Flink computes event-time windowed rollups in memory/RocksDB.",
+              "**Decision boundary:** reach for durable execution for complex per-entity orchestration, sagas, retries, and long-lived timers; reach for Kafka + stream processors for high-volume pub/sub fan-out and streaming analytics.",
             ],
           },
         },

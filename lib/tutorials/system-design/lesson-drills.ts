@@ -47,6 +47,8 @@ export const LESSON_DRILLS: ReadonlyArray<{ lessonId: string; drillId: string }>
   { lessonId: "sd-l10-file-sync", drillId: "system-design-file-storage" },
   { lessonId: "sd-l10-ecommerce-flash-sale", drillId: "system-design-ecommerce" },
   { lessonId: "sd-l10-news-feed", drillId: "system-design-newsfeed" },
+  { lessonId: "sd-l10-pastebin", drillId: "system-design-pastebin" },
+  { lessonId: "sd-l10-e2ee-messenger", drillId: "system-design-e2ee-chat" },
 ] as const
 
 /**

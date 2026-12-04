@@ -39,13 +39,13 @@ describe("tutorialProgressInputSchema", () => {
     expect(tutorialProgressInputSchema.safeParse({ ...validInput, levelId: 0 }).success).toBe(true)
   })
 
-  it("accepts level 11 (System Design's last level)", () => {
-    expect(tutorialProgressInputSchema.safeParse({ ...validInput, levelId: 11 }).success).toBe(true)
+  it("accepts level 12 (System Design's last level)", () => {
+    expect(tutorialProgressInputSchema.safeParse({ ...validInput, levelId: 12 }).success).toBe(true)
   })
 
   it("rejects an out-of-range level id", () => {
-    // 0–11 span the shared TutorialLevelId range (SD L0-11, SQL L1-5, Python L1-4); 12 is out of range.
-    expect(tutorialProgressInputSchema.safeParse({ ...validInput, levelId: 12 }).success).toBe(
+    // 0–12 span the shared TutorialLevelId range (SD L0-12, SQL L1-5, Python L1-4); 13 is out of range.
+    expect(tutorialProgressInputSchema.safeParse({ ...validInput, levelId: 13 }).success).toBe(
       false
     )
     expect(tutorialProgressInputSchema.safeParse({ ...validInput, levelId: -1 }).success).toBe(

@@ -39,7 +39,7 @@ export type CourseId = "python" | "data-engineering" | "system-design"
  * serialized shape is unaffected. Widen `tutorialLevelIdSchema` in ./level-id-schema to match:
  * it is the runtime half of this union and the only thing the request boundaries validate against.
  */
-export type TutorialLevelId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11
+export type TutorialLevelId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
 export type PythonLevelId = 1 | 2 | 3 | 4 | 5
 
 /** The three phases of every lesson — the spine of the learning loop. */
@@ -422,6 +422,7 @@ export type SystemDesignLevelSlug =
   | "modern-architecture" // L9
   | "case-studies" // L10
   | "specialized-systems" // L11
+  | "applied-cryptography" // L12
 
 export type DesignLesson = TutorialLesson<DesignExercise>
 export type DesignModule = TutorialModule<DesignExercise>

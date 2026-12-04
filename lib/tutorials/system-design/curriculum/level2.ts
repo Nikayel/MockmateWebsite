@@ -5494,6 +5494,8 @@ multi-row ACID).
 
 ### Drivers to families
 
+![Six database families mapped to everyday data access patterns](/images/learn/system-design/database-families-map.jpg)
+
 - **Relational (Postgres, MySQL):** rich queries, joins, ACID transactions, strong consistency. The
   correct default for most features. A single well-indexed Postgres box comfortably serves tens of
   thousands of QPS.
@@ -5846,6 +5848,102 @@ Search runs \`WHERE channel_id = ? AND to_tsvector(body) @@ plainto_tsquery(?)\`
 rows against the two replicas, so the primary is never touched.
 `.trim()
 
+const disaggregatedServerlessDbTeach = `
+## The log is the database
+
+In a traditional primary database backed by mirrored block volumes, modifying a single row forces entire 8 KB or 16 KB dirty pages, journal blocks, and checkpoint flushes across availability zones. Scaling CPU or adding a read replica also means duplicating terabytes of storage. Cloud-native engines such as Amazon Aurora, Google Cloud AlloyDB, Neon, and Turso break that coupling by separating stateless SQL compute from a distributed, log-structured storage tier.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "disaggregated-wal-io-savings",
+  "prompt": "Why do Aurora and Neon slash network write traffic by roughly 6x compared to classic Postgres running over synchronously replicated block storage?",
+  "options": [
+    {
+      "label": "Storage nodes compress full 8 KB dirty pages using Zstd before replication",
+      "feedback": "Compression helps bandwidth slightly, but shipping complete data pages and checkpoint writes across the network still multiplies write amplification."
+    },
+    {
+      "label": "Compute streams compact redo log records rather than whole pages",
+      "correct": true,
+      "feedback": "Right. Sending only tiny WAL deltas across the network avoids shipping full 8 KB dirty pages, doublewrite buffers, and periodic checkpoint storms. Storage nodes reconstruct pages asynchronously."
+    },
+    {
+      "label": "Compute buffers writes in RAM and skips remote fsyncs",
+      "feedback": "Skipping remote durability would lose committed writes on a compute crash. Commits still wait for a durable quorum write of the log record."
+    }
+  ]
+}
+\`\`\`
+
+## Page servers, object storage, and copy-on-write branching
+
+Once compute ships only write-ahead log records to a durable quorum (Aurora storage nodes or Neon Safekeepers), the storage tier handles durability and page assembly asynchronously. Log-structured page servers ingest the WAL stream, materialize any requested page version on demand, compact older segments, and flush immutable layer files to S3 or GCS for eleven-nines durability at object-storage prices.
+
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Disaggregated serverless SQL architecture",
+  "reveal": "all",
+  "nodes": [
+    { "id": "primary", "label": "Primary SQL Compute (Stateless)", "kind": "service" },
+    { "id": "replica", "label": "Read Replica / Branch Compute", "kind": "service" },
+    { "id": "wal", "label": "WAL Quorum / Safekeepers", "kind": "queue" },
+    { "id": "pageserver", "label": "Log-Structured Page Servers", "kind": "db" },
+    { "id": "s3", "label": "S3 / GCS Layer Files", "kind": "external" }
+  ],
+  "edges": [
+    { "from": "primary", "to": "wal", "kind": "sync", "label": "WAL append" },
+    { "from": "wal", "to": "pageserver", "kind": "async", "label": "WAL stream" },
+    { "from": "primary", "to": "pageserver", "kind": "sync", "label": "GetPage@LSN" },
+    { "from": "replica", "to": "pageserver", "kind": "sync", "label": "GetPage@LSN" },
+    { "from": "pageserver", "to": "s3", "kind": "async", "label": "Cold layers" }
+  ],
+  "caption": "Compute holds no authoritative disk state. Adding a read replica or database branch attaches new stateless compute to the same page servers without copying terabytes."
+}
+\`\`\`
+
+Because page servers index data by Log Sequence Number (LSN), creating a database branch in Neon or Turso requires no bulk data copy. A branch simply records a metadata pointer to a parent LSN and uses copy-on-write: reads walk back to parent layers while new writes allocate only modified delta pages. Ephemeral CI previews, point-in-time recovery, and instant read replicas all attach to shared storage in seconds instead of hours. In Aurora and AlloyDB, read replicas skip physical log replay on disk and instead invalidate stale buffer-pool pages directly from the primary's log stream, keeping replica lag in the tens of milliseconds even under heavy write bursts.
+
+## Scale-to-zero and cold-start tradeoffs
+
+Stateless compute unlocks autoscaling and scale-to-zero. When a database sits idle for a few minutes, the control plane suspends the compute VM and stops billing for CPU and RAM. For multi-tenant SaaS fleets with tens of thousands of mostly idle databases, suspending idle compute eliminates the idle-fleet tax. In Turso (libSQL), embedded local replicas pair with this same log separation so edge read paths serve local microsecond SQLite reads while syncing writes back to the primary log.
+
+The price appears on the first query after suspension. Booting the compute container takes a few hundred milliseconds, and the fresh process starts with an empty RAM buffer pool. Until hot B-tree index pages warm back up, cache misses fetch pages over RPC from page servers. Production platforms soften that cliff with connection poolers that hold client sockets during wake-up, local NVMe read caches (such as Neon's Local File Cache), and configurable suspension timers for latency-sensitive tenants.
+
+## When coupled local SSDs still win
+
+Disaggregation is a trade-off, not a universal win. Every cache miss crosses the network to a page server, adding sub-millisecond to low-millisecond latency compared to local NVMe, and usage-based I/O billing can spike under unindexed analytical scans. For a steady 24/7 OLTP core with flat high traffic and strict sub-millisecond p99 read budgets, a conventional Postgres primary on local NVMe stays simpler and faster. Choose disaggregated serverless storage when bursty load, dense multi-tenant fleets, rapid read-replica scaling, or instant copy-on-write branching drives your architecture.
+
+\`\`\`cswidget
+{
+  "type": "check",
+  "kind": "predict",
+  "id": "serverless-cold-start-tail-latency",
+  "prompt": "A SaaS platform moves 15,000 tenant databases to scale-to-zero serverless Postgres. The first request after an idle hour takes 650 ms instead of 8 ms. What drives that spike?",
+  "options": [
+    {
+      "label": "Object storage must copy every gigabyte of table data back onto local compute disk",
+      "feedback": "No bulk copy happens on wake-up. Pages are fetched lazily on demand from page servers as queries miss the buffer pool."
+    },
+    {
+      "label": "Compute wake-up time combined with cold buffer-pool misses over RPC",
+      "correct": true,
+      "feedback": "Right. Resuming the suspended container takes a few hundred milliseconds, and the empty RAM buffer pool forces initial index and heap reads across the network to the page server until the working set warms."
+    },
+    {
+      "label": "The WAL quorum must replay every historical transaction first",
+      "feedback": "Page servers already maintain materialized page layers continuously; compute does not replay the full database history on startup."
+    }
+  ],
+  "reveal": "Disaggregated databases turn compute into a stateless cache in front of a log-structured page server and object storage. That slashes WAL write amplification and enables instant copy-on-write branching and scale-to-zero, at the cost of network page-miss latency and cold-start warm-up."
+}
+\`\`\`
+
+**Sources:** [Neon Architecture Overview](https://neon.tech/docs/introduction/architecture-overview) · [AWS Aurora Storage Architecture](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html) · [Google Cloud AlloyDB Overview](https://cloud.google.com/alloydb/docs/overview)
+`.trim()
+
 export const systemDesignLevel2: DesignLevel = {
   id: 2,
   slug: "data-storage",
@@ -5888,6 +5986,32 @@ export const systemDesignLevel2: DesignLevel = {
               "**Durability:** on commit the database fsyncs the WAL before acknowledging, so a confirmed transfer survives a crash. Set `synchronous_commit = on` (money justifies the fsync cost) and consider synchronous replication so a failover does not lose an acknowledged transfer.",
               "**Strict ACID is worth it here, unambiguously:** a lost or doubled transfer is a financial loss and a compliance problem; the cost is single-primary write throughput, which thousands of TPS on modern Postgres comfortably absorbs. If multi-region writes were ever needed, shard by account or move to Spanner rather than relaxing the invariant.",
               "Common wrong turn: saying 'use ACID' as a buzzword without naming the concrete invariant (money conserved), or storing balance as the source of truth with no immutable ledger, which makes reconciliation and audit impossible.",
+            ],
+            rubric: [
+              {
+                name: "Transaction boundary and schema",
+                weak: "Splits debit and credit into separate writes or stores balances as floats with no ledger table.",
+                adequate:
+                  "Wraps debit and credit in one ACID transaction using integer cents but treats mutable balance as the sole record.",
+                strong:
+                  "Pairs one atomic debit-credit transaction in integer minor units with an immutable ledger table as the auditable source of truth.",
+              },
+              {
+                name: "Overdraft and retry guards",
+                weak: "Relies on an application-side balance check with no database constraints or retry protection.",
+                adequate:
+                  "Adds a non-negative balance check constraint but leaves duplicate network retries unhandled.",
+                strong:
+                  "Combines conditional balance updates, a CHECK constraint, and a UNIQUE idempotency key so retries and races cannot overdraft or double-post.",
+              },
+              {
+                name: "Durability and ACID tradeoff",
+                weak: "Mentions durability only as a slogan without explaining commit fsync or throughput cost.",
+                adequate:
+                  "Explains WAL fsync at commit time but does not weigh single-primary throughput limits against relaxing ACID.",
+                strong:
+                  "Ties durability to WAL fsync plus synchronous replication and defends paying single-primary latency because money conservation is mandatory.",
+              },
             ],
           },
           practice: {
@@ -6099,6 +6223,32 @@ export const systemDesignLevel2: DesignLevel = {
               "**The cost accepted:** this index must be maintained on every insert and every status update. Fine here because reads of a user's orders dominate.",
               "Common wrong turn: creating three single-column indexes on user_id, status, and created_at and expecting the planner to combine them. A bitmap-AND of separate indexes usually cannot serve the sort, so it filters then sorts in memory, far slower than the one composite index, while quietly tripling write amplification.",
             ],
+            rubric: [
+              {
+                name: "Composite column ordering",
+                weak: "Proposes three separate single-column indexes or puts created_at first ahead of equality columns.",
+                adequate:
+                  "Picks a composite index on (user_id, status, created_at) without explaining why equality columns precede the sort column.",
+                strong:
+                  "Orders (user_id, status, created_at) by the leftmost-prefix rule so equality narrows one range and LIMIT reads sorted tail entries directly.",
+              },
+              {
+                name: "Covering scan economics",
+                weak: "Never addresses heap lookups or the trade-off of carrying extra columns in an index.",
+                adequate:
+                  "Mentions an index-only scan via INCLUDE columns without stating the width and maintenance cost.",
+                strong:
+                  "Uses INCLUDE columns selectively for the hot query to avoid random heap fetches while warning that wider entries bloat cache and writes.",
+              },
+              {
+                name: "Write amplification awareness",
+                weak: "Treats indexes as free read accelerators with zero impact on inserts or updates.",
+                adequate:
+                  "Notes that extra indexes slow down writes without connecting that tax to this table's workload.",
+                strong:
+                  "Explains that every insert and status change updates the B-tree and justifies the single composite index from the read-heavy ratio.",
+              },
+            ],
           },
           practice: {
             id: "sd-l2-indexing-cost-practice",
@@ -6204,6 +6354,32 @@ export const systemDesignLevel2: DesignLevel = {
               "**Rate-limit counters.** Key `ratelimit:{userId}:{minuteBucket}` where minuteBucket is floor(epochSeconds / 60). Each request does INCR then, on first creation, EXPIRE 60; the bucketed key self-expires with no cleanup job. This is **cache-like**: losing a counter on restart means a user briefly gets extra calls, acceptable, so persistence is optional. For a smoother sliding window, use a **sorted set** per user keyed by timestamp, counting entries in the trailing 60s and trimming with ZREMRANGEBYSCORE.",
               "**Hot keys:** a global counter (`ratelimit:global`) concentrates traffic on one shard; shard it into `ratelimit:global:{0..15}`, increment a random shard, sum on read. Per-user keys naturally spread across the keyspace.",
               "Common wrong turn: putting queryable attributes (like lastActive) inside the opaque value and then discovering you cannot query them, or running the session store as a non-persistent cache and logging every user out on a restart.",
+            ],
+            rubric: [
+              {
+                name: "Key schema and TTL design",
+                weak: "Uses flat unnamespaced keys, forgets TTLs, or assumes the KV store can filter inside opaque values.",
+                adequate:
+                  "Namespaces session and rate-limit keys with TTLs but omits a reverse index for revoking all sessions of one user.",
+                strong:
+                  "Defines namespaced keys, sliding session TTLs with a per-user reverse set, and self-expiring minute-bucket counters.",
+              },
+              {
+                name: "Durability versus cache split",
+                weak: "Runs sessions and rate-limit counters on one volatile LRU cache without distinguishing failure impact.",
+                adequate:
+                  "Notes that sessions need persistence more than counters but does not specify eviction policy or replication.",
+                strong:
+                  "Treats sessions as durable state using AOF, replicas, and noeviction, while keeping rate-limit counters ephemeral and cache-like.",
+              },
+              {
+                name: "Hot-key mitigation",
+                weak: "Leaves a single global counter key on one shard with no discussion of traffic skew.",
+                adequate:
+                  "Mentions that a global counter can become a hot key without specifying how to split writes across shards.",
+                strong:
+                  "Spreads high-contention global counters across suffixed key shards for parallel INCRs and aggregates them on read.",
+              },
             ],
           },
           practice: {
@@ -6713,6 +6889,32 @@ export const systemDesignLevel2: DesignLevel = {
               "**Cost and durability:** S3 gives eleven-nines durability with no disk management. A lifecycle policy moves originals to infrequent-access after 30 days and Glacier after a year while keeping thumbnails hot, cutting storage cost several-fold. Rank the two lines rather than assuming tiering is the win: at roughly 90 dollars per TB of origin egress against roughly 23 dollars per TB-month of standard storage, a read-heavy product saves far more from the CDN's edge hit rate than from any lifecycle rule, and tiering is the second lever.",
               "Common wrong turn: storing image or video bytes in a BLOB column or routing every upload/download through the app tier: pollutes the DB cache, balloons backups, and makes the app fleet the transfer bottleneck. Bytes belong in object storage; the DB holds a pointer.",
             ],
+            rubric: [
+              {
+                name: "Metadata versus blob split",
+                weak: "Stores image or video bytes inside database BLOB columns or leaves metadata unmodeled.",
+                adequate:
+                  "Places raw media bytes in object storage and pointers in Postgres without modeling upload states.",
+                strong:
+                  "Keeps immutable bytes in S3 and compact rows with object_key and pending/ready lifecycle status in Postgres.",
+              },
+              {
+                name: "Direct presigned upload path",
+                weak: "Proxies multi-megabyte and gigabyte uploads synchronously through application servers.",
+                adequate:
+                  "Uses presigned URLs for direct uploads to S3 but skips multipart resumable uploads or async post-processing.",
+                strong:
+                  "Issues authorized presigned PUT and multipart URLs directly to S3, then flips readiness and triggers transcoding asynchronously via events.",
+              },
+              {
+                name: "CDN delivery and storage cost",
+                weak: "Serves every view directly from the origin bucket with no caching or storage tiering plan.",
+                adequate:
+                  "Adds a CDN and lifecycle rules without distinguishing signed private media from immutable public caching or egress cost.",
+                strong:
+                  "Pairs content-hashed immutable keys and CDN edge caching to slash origin egress, plus lifecycle tiering for cold originals.",
+              },
+            ],
           },
           practice: {
             id: "sd-l2-blob-object-storage-practice",
@@ -6818,6 +7020,78 @@ export const systemDesignLevel2: DesignLevel = {
                 strong:
                   "Defends the message partitioning and the small relational core on their own drivers, and confines the changes to presence, search and analytics.",
               },
+            ],
+          },
+        },
+        {
+          id: "sd-l2-disaggregated-serverless-db",
+          title: "Disaggregated & Serverless Databases",
+          summary:
+            "Separate stateless SQL compute from log-structured page servers over object storage for instant branching, scale-to-zero, and lower WAL write amplification.",
+          estimatedMinutes: 14,
+          difficulty: "medium",
+          skills: ["serverless-db", "compute-storage-separation", "wal"],
+          teach: {
+            markdown: disaggregatedServerlessDbTeach,
+            estimatedMinutes: 10,
+          },
+          apply: {
+            id: "sd-l2-disaggregated-serverless-db-apply",
+            prompt:
+              "Evaluate a disaggregated serverless Postgres stack for a B2B SaaS platform hosting 25,000 tenant databases where 90 percent sit idle overnight and CI opens 400 preview branches per day. Specify compute scaling, storage layering, branching, and cold-start mitigation.",
+            thinkAbout: [
+              "Why does database-per-tenant become affordable when compute scales to zero?",
+              "How does copy-on-write branching avoid copying multi-gigabyte databases for every pull request?",
+              "Which tenants should disable scale-to-zero or keep warm caches to protect p99 latency?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: 25,000 isolated Postgres databases, heavy diurnal skew (90 percent idle overnight), 400 short-lived CI preview branches per day, and a mix of free/small tenants plus latency-sensitive enterprise tenants.",
+              "**Compute and storage split:** run stateless SQL compute nodes over a shared WAL quorum and log-structured page servers backed by S3/GCS. Writes stream compact WAL redo records instead of full 8 KB dirty pages, cutting cross-AZ write amplification while keeping eleven-nines durability in object storage.",
+              "**Branching for CI:** create each of the 400 daily preview environments as a copy-on-write branch anchored at the staging LSN. Branch creation completes in seconds with near-zero storage overhead because only mutated delta pages allocate new space, and branches tear down cleanly after merge.",
+              "**Scale-to-zero and cold-start mitigation:** enable automatic compute suspension after 5 minutes of inactivity for long-tail tenants so overnight compute cost collapses by nearly an order of magnitude. Put a connection pooler in front to absorb wake-up latency without dropping TCP clients, pair active compute hosts with local NVMe file caches, and allow enterprise tiers to opt out of scale-to-zero (minimum 1 warm compute) when 500 ms cold starts break SLAs.",
+              "Common wrong turn: enabling aggressive scale-to-zero globally without separating latency-sensitive enterprise tenants or ignoring cold buffer-pool misses after wake-up.",
+            ],
+            rubric: [
+              {
+                name: "Compute and storage split",
+                weak: "Describes standard RDS replicas without separating stateless SQL compute from log-structured storage.",
+                adequate:
+                  "Separates compute from shared storage but omits WAL-only writes and object-storage layer durability.",
+                strong:
+                  "Maps stateless compute, WAL quorum, log-structured page servers, and S3 layers, citing lower WAL write amplification.",
+              },
+              {
+                name: "Copy-on-write branching",
+                weak: "Clones full database dumps or snapshots for every CI preview environment.",
+                adequate:
+                  "Uses database branching for CI previews without explaining LSN pointers or delta page storage.",
+                strong:
+                  "Explains LSN-anchored copy-on-write branches that read parent layers and allocate storage only for mutated pages.",
+              },
+              {
+                name: "Cold-start mitigation",
+                weak: "Assumes scale-to-zero is free with zero latency impact on the first query after idle time.",
+                adequate:
+                  "Notes container wake-up latency after idle suspension without addressing empty buffer pools or enterprise SLAs.",
+                strong:
+                  "Addresses both VM wake-up and cold buffer-pool misses using poolers, local file caches, and warm-tier opt-outs for SLA tenants.",
+              },
+            ],
+          },
+          practice: {
+            id: "sd-l2-disaggregated-serverless-db-practice",
+            prompt:
+              "Compare Aurora or Neon style disaggregated storage against local-NVMe Postgres for a 24/7 high-frequency order matching engine targeting sub-millisecond p99 reads, and justify which architecture fits.",
+            thinkAbout: [
+              "Where does the extra network hop hurt when working sets experience random page misses?",
+              "Does scale-to-zero save any money on a steady 24/7 workload?",
+              "When does the operational simplicity of coupled local NVMe outweigh disaggregated features?",
+            ],
+            modelAnswerOutline: [
+              "Assumptions: flat, continuous 24/7 OLTP load, tight sub-millisecond p99 read budget, modest database size that fits on local NVMe SSDs, and no requirement for hundreds of ephemeral branches.",
+              "**Why local-NVMe coupled Postgres wins here:** every buffer-pool miss on a disaggregated engine requires a network RPC to a page server, adding sub-millisecond to multi-millisecond tail latency that violates a sub-millisecond p99 budget. Local NVMe serves misses in tens of microseconds.",
+              "**No economic upside from serverless features:** a 24/7 hot engine never scales to zero, so suspension saves zero dollars while per-I/O billing on heavy read/write churn can exceed fixed instance pricing.",
+              "**Recommended topology:** primary Postgres on local NVMe with synchronous AZ standby for durability, careful indexing to keep the working set RAM-resident, and asynchronous replicas for reporting. Reserve disaggregated storage for bursty, branch-heavy, or dense multi-tenant fleets.",
             ],
           },
         },

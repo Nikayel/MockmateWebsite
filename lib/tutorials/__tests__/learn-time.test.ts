@@ -76,7 +76,7 @@ describe("learnTimeFlushSchema", () => {
 
   it("rejects out-of-range levels, negative time, and absurd claims outright", () => {
     expect(
-      learnTimeFlushSchema.safeParse({ lessonId: "x", levelId: 12, activeMs: 1000 }).success
+      learnTimeFlushSchema.safeParse({ lessonId: "x", levelId: 13, activeMs: 1000 }).success
     ).toBe(false)
     expect(
       learnTimeFlushSchema.safeParse({ lessonId: "x", levelId: 1, activeMs: -1 }).success
