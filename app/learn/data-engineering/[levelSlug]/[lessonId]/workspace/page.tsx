@@ -8,10 +8,14 @@ import {
   listSqlLessonsInLevel,
 } from "@/lib/tutorials/sql/registry"
 import { buildLessonNav, toLeanLevel } from "@/lib/tutorials/level-path"
+import { ENTRY_PHASE_PARAM, parseEntryPhase } from "@/lib/tutorials/entry-phase"
 import { trackPath } from "@/lib/tutorials/lesson-routes"
 import { SqlLessonPlayer } from "@/components/tutorials/SqlLessonPlayer"
 
-type Props = { params: Promise<{ levelSlug: string; lessonId: string }> }
+type Props = {
+  params: Promise<{ levelSlug: string; lessonId: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
 
 /**
  * The SQL Lesson Workspace route (Server Component) — resolves the single lesson from the URL and
@@ -44,8 +48,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function SqlLessonWorkspacePage({ params }: Props) {
-  const { lessonId } = await params
+export default async function SqlLessonWorkspacePage({ params, searchParams }: Props) {
+  const [{ lessonId }, search] = await Promise.all([params, searchParams])
   const location = getSqlLessonLocation(lessonId)
 
   if (!location) {
@@ -81,5 +85,13 @@ export default async function SqlLessonWorkspacePage({ params }: Props) {
   // `key={lesson.id}` forces a fresh player instance per lesson so navigating between lessons never
   // carries over the previous lesson's open phase, resume flag, or runner results (local component
   // state, not in the store).
-  return <SqlLessonPlayer key={lesson.id} lesson={lesson} level={toLeanLevel(level)} nav={nav} />
+  return (
+    <SqlLessonPlayer
+      key={lesson.id}
+      lesson={lesson}
+      level={toLeanLevel(level)}
+      nav={nav}
+      entryPhase={parseEntryPhase(search[ENTRY_PHASE_PARAM])}
+    />
+  )
 }

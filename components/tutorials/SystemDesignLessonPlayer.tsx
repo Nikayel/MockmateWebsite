@@ -24,6 +24,7 @@ import { LessonWorkspaceShell } from "./LessonWorkspaceShell"
 import type { OutlineModuleGroup, UpNextLesson } from "./LessonOutline"
 import { LessonHeader } from "./LessonHeader"
 import { LessonErrorBanner, LessonLoadingState } from "./LessonProgressStates"
+import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phase"
 import { SectionDoneButton } from "./SectionDoneButton"
 import { LessonTelemetryProvider } from "./LessonTelemetryProvider"
 import type { DesignLesson, LessonSection } from "@/lib/tutorials/types"
@@ -71,6 +72,8 @@ export interface SystemDesignLessonPlayerProps {
   /** Concise header badge shown when stepping through a curated track (e.g. `"Intern · 2 / 37"`). */
   trackBadge?: string
   onSectionComplete?: (section: LessonSection) => void
+  /** `?start=apply` from the public reading page: Read is already done. */
+  entryPhase?: EntryPhase | null
 }
 
 export function SystemDesignLessonPlayer({
@@ -82,6 +85,7 @@ export function SystemDesignLessonPlayer({
   trackId = "full",
   trackBadge,
   onSectionComplete,
+  entryPhase,
 }: SystemDesignLessonPlayerProps) {
   const { reload } = useTutorialProgressSync(lesson.id, level.id)
   useLearnTimeTracker(lesson.id, level.id)
@@ -203,8 +207,14 @@ export function SystemDesignLessonPlayer({
     if (isLoading || didResume.current) return
     if (storeLessonId !== lesson.id) return
     didResume.current = true
-    const next = LESSON_SECTION_ORDER.find((s) => sections[s] !== "completed")
-    if (next) setActive(next === "practice" ? "apply" : next)
+    const { section, skipRead } = resolveEntrySection(
+      sections,
+      LESSON_SECTION_ORDER,
+      entryPhase ?? null
+    )
+    if (skipRead) completeTeach()
+    if (section) setActive(section === "practice" ? "apply" : section)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per lesson load
   }, [isLoading, sections, storeLessonId, lesson.id])
 
   const goToSection = (section: LessonSection) => {

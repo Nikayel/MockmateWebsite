@@ -70,9 +70,12 @@ export function publicLessonPath(courseId: CourseId, levelSlug: string, lessonId
 export function lessonWorkspacePath(
   courseId: CourseId,
   levelSlug: string,
-  lessonId: string
+  lessonId: string,
+  opts?: { start?: "apply" }
 ): string {
-  return `${publicLessonPath(courseId, levelSlug, lessonId)}/${WORKSPACE_SEGMENT}`
+  const base = `${publicLessonPath(courseId, levelSlug, lessonId)}/${WORKSPACE_SEGMENT}`
+  // `?start=apply` is read by `lib/tutorials/entry-phase.ts`: the reading page already taught it.
+  return opts?.start ? `${base}?start=${opts.start}` : base
 }
 
 /**

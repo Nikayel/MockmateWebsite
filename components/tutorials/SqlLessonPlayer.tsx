@@ -24,6 +24,7 @@ import { LessonHeader } from "./LessonHeader"
 import type { ExerciseBriefMeta } from "./ExerciseBrief"
 import { ExtraPracticeSection } from "./ExtraPracticeSection"
 import { LessonErrorBanner, LessonLoadingState } from "./LessonProgressStates"
+import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phase"
 import { SectionDoneButton } from "./SectionDoneButton"
 import { LessonTelemetryProvider } from "./LessonTelemetryProvider"
 import type { LessonSection, SqlExercise, SqlLesson } from "@/lib/tutorials/types"
@@ -33,9 +34,17 @@ export interface SqlLessonPlayerProps {
   level: LeanTutorialLevel
   nav: LessonNavModel
   onSectionComplete?: (section: LessonSection) => void
+  /** `?start=apply` from the public reading page: Read is already done. */
+  entryPhase?: EntryPhase | null
 }
 
-export function SqlLessonPlayer({ lesson, level, nav, onSectionComplete }: SqlLessonPlayerProps) {
+export function SqlLessonPlayer({
+  lesson,
+  level,
+  nav,
+  onSectionComplete,
+  entryPhase,
+}: SqlLessonPlayerProps) {
   const { reload } = useTutorialProgressSync(lesson.id, level.id)
   useLearnTimeTracker(lesson.id, level.id)
 
@@ -97,8 +106,14 @@ export function SqlLessonPlayer({ lesson, level, nav, onSectionComplete }: SqlLe
     if (isLoading || didResume.current) return
     if (storeLessonId !== lesson.id) return
     didResume.current = true
-    const next = LESSON_SECTION_ORDER.find((s) => sections[s] !== "completed")
-    if (next) setActive(next)
+    const { section, skipRead } = resolveEntrySection(
+      sections,
+      LESSON_SECTION_ORDER,
+      entryPhase ?? null
+    )
+    if (skipRead) markComplete("teach")
+    if (section) setActive(section)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per lesson load
   }, [isLoading, sections, storeLessonId, lesson.id])
 
   const goToSection = (section: LessonSection) => {

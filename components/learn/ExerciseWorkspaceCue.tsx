@@ -49,7 +49,7 @@ export function ExerciseWorkspaceCue({
   const signedIn = initialized && Boolean(user)
   const isSystemDesign = courseId === "system-design"
 
-  const workspaceHref = lessonWorkspacePath(courseId, levelSlug, lessonId)
+  const workspaceHref = lessonWorkspacePath(courseId, levelSlug, lessonId, { start: "apply" })
   const href = signedIn ? workspaceHref : `/login?redirect=${encodeURIComponent(workspaceHref)}`
 
   return (

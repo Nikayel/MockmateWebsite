@@ -15,12 +15,13 @@ import {
   type SystemDesignTrackId,
 } from "@/lib/tutorials/system-design/tracks"
 import { buildLessonNav, toLeanLevel, type LessonNavModel } from "@/lib/tutorials/level-path"
+import { ENTRY_PHASE_PARAM, parseEntryPhase } from "@/lib/tutorials/entry-phase"
 import { trackPath } from "@/lib/tutorials/lesson-routes"
 import { SystemDesignLessonPlayer } from "@/components/tutorials/SystemDesignLessonPlayer"
 
 type Props = {
   params: Promise<{ levelSlug: string; lessonId: string }>
-  searchParams: Promise<{ track?: string | string[] }>
+  searchParams: Promise<{ track?: string | string[]; start?: string | string[] }>
 }
 
 /**
@@ -134,6 +135,7 @@ export default async function SystemDesignLessonWorkspacePage({ params, searchPa
   return (
     <SystemDesignLessonPlayer
       key={lesson.id}
+      entryPhase={parseEntryPhase(resolvedSearch[ENTRY_PHASE_PARAM])}
       lesson={lesson}
       level={toLeanLevel(level)}
       nav={nav}

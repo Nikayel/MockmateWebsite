@@ -65,7 +65,7 @@ export function LessonUnlockCard({
   const isSystemDesign = courseId === "system-design"
   const unlocks = isSystemDesign ? SYSTEM_DESIGN_UNLOCKS : CODE_UNLOCKS
 
-  const workspaceHref = lessonWorkspacePath(courseId, levelSlug, lessonId)
+  const workspaceHref = lessonWorkspacePath(courseId, levelSlug, lessonId, { start: "apply" })
   const href = signedIn ? workspaceHref : `/login?redirect=${encodeURIComponent(workspaceHref)}`
 
   return (

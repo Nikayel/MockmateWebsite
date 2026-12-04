@@ -8,10 +8,14 @@ import {
   listLessonsInLevel,
 } from "@/lib/tutorials/registry"
 import { buildLessonNav, toLeanLevel } from "@/lib/tutorials/level-path"
+import { ENTRY_PHASE_PARAM, parseEntryPhase } from "@/lib/tutorials/entry-phase"
 import { trackPath } from "@/lib/tutorials/lesson-routes"
 import { LessonPlayer } from "@/components/tutorials/LessonPlayer"
 
-type Props = { params: Promise<{ levelSlug: string; lessonId: string }> }
+type Props = {
+  params: Promise<{ levelSlug: string; lessonId: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
 
 /**
  * The Lesson Workspace route (Server Component) — resolves the single lesson from the URL and
@@ -42,8 +46,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function PythonLessonWorkspacePage({ params }: Props) {
-  const { lessonId } = await params
+export default async function PythonLessonWorkspacePage({ params, searchParams }: Props) {
+  const [{ lessonId }, search] = await Promise.all([params, searchParams])
   const location = getLessonLocation(lessonId)
 
   if (!location) {
@@ -80,5 +84,13 @@ export default async function PythonLessonWorkspacePage({ params }: Props) {
   // forces a fresh player instance per lesson so navigating between lessons never carries over the
   // previous lesson's open phase, resume flag, or runner results (which are local component state,
   // not in the store).
-  return <LessonPlayer key={lesson.id} lesson={lesson} level={toLeanLevel(level)} nav={nav} />
+  return (
+    <LessonPlayer
+      key={lesson.id}
+      lesson={lesson}
+      level={toLeanLevel(level)}
+      nav={nav}
+      entryPhase={parseEntryPhase(search[ENTRY_PHASE_PARAM])}
+    />
+  )
 }

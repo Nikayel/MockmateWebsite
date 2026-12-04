@@ -32,7 +32,8 @@ function renderCue() {
   )
 }
 
-const WORKSPACE = "/learn/data-engineering/streaming-cdc/de-l9-tumbling-hopping-windows/workspace"
+const WORKSPACE =
+  "/learn/data-engineering/streaming-cdc/de-l9-tumbling-hopping-windows/workspace?start=apply"
 
 describe("exercise workspace cue", () => {
   it("sends a signed-out reader through login, not straight into the workspace", () => {

@@ -12,6 +12,7 @@ import {
 import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { useCompletedLessons } from "./useCompletedLessons"
+import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phase"
 import { rememberLevel } from "@/lib/tutorials/level-preference"
 import { TeachPanel } from "./TeachPanel"
 import { ExerciseRunner } from "./ExerciseRunner"
@@ -38,9 +39,17 @@ export interface LessonPlayerProps {
   level: LeanTutorialLevel<PythonLevelId>
   nav: LessonNavModel<PythonLevelId>
   onSectionComplete?: (section: LessonSection) => void
+  /** `?start=apply` from the public reading page: Read is already done. */
+  entryPhase?: EntryPhase | null
 }
 
-export function LessonPlayer({ lesson, level, nav, onSectionComplete }: LessonPlayerProps) {
+export function LessonPlayer({
+  lesson,
+  level,
+  nav,
+  onSectionComplete,
+  entryPhase,
+}: LessonPlayerProps) {
   const { reload } = useTutorialProgressSync(lesson.id, level.id)
   useLearnTimeTracker(lesson.id, level.id)
 
@@ -102,8 +111,14 @@ export function LessonPlayer({ lesson, level, nav, onSectionComplete }: LessonPl
     if (isLoading || didResume.current) return
     if (storeLessonId !== lesson.id) return
     didResume.current = true
-    const next = LESSON_SECTION_ORDER.find((s) => sections[s] !== "completed")
-    if (next) setActive(next)
+    const { section, skipRead } = resolveEntrySection(
+      sections,
+      LESSON_SECTION_ORDER,
+      entryPhase ?? null
+    )
+    if (skipRead) markComplete("teach")
+    if (section) setActive(section)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per lesson load
   }, [isLoading, sections, storeLessonId, lesson.id])
 
   const goToSection = (section: LessonSection) => {
