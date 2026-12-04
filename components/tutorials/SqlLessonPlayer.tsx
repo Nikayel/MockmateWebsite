@@ -130,6 +130,15 @@ export function SqlLessonPlayer({
     onSectionComplete?.(section)
   }
 
+  // A pass IS the bar, so it saves the section on the spot. A separate "Mark as done" click after
+  // a pass only cost a click at the moment of momentum. A passing run always scores 100.
+  const passSection = (section: "apply" | "practice") => {
+    markPassed(section)
+    if (sections[section] === "completed") return
+    completeSection(section, section === "practice" ? 100 : undefined)
+    onSectionComplete?.(section)
+  }
+
   const setCode = (exerciseId: string, value: string) =>
     setCodeByExercise((prev) => ({ ...prev, [exerciseId]: value }))
 
@@ -220,23 +229,24 @@ export function SqlLessonPlayer({
             {renderExercise(lesson.apply, {
               canRevealReference: true,
               brief: { eyebrow: "Apply", title: "Your turn" },
-              onPass: () => markPassed("apply"),
+              onPass: () => passSection("apply"),
               onScore: (score) => recordScore("apply", score),
               section: "apply",
             })}
-            <SectionDoneButton
-              passed={Boolean(passedSections.apply)}
-              completed={sections.apply === "completed"}
-              onMarkDone={() => markComplete("apply")}
-            />
-            {sections.apply === "completed" && (
-              <div>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Falls back to an explicit "Mark as done" only if the auto-save did not land. */}
+              <SectionDoneButton
+                passed={Boolean(passedSections.apply)}
+                completed={sections.apply === "completed"}
+                onMarkDone={() => markComplete("apply")}
+              />
+              {sections.apply === "completed" && (
                 <Button onClick={() => goToSection("practice")} className="gap-2">
-                  Practice it
+                  Continue to Practice
                   <ArrowRight className="h-4 w-4" />
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 
@@ -244,7 +254,7 @@ export function SqlLessonPlayer({
           <div className="flex flex-col gap-4">
             {renderExercise(lesson.practice, {
               brief: { eyebrow: "Practice", title: "Make it stick", resurfaces: true },
-              onPass: () => markPassed("practice"),
+              onPass: () => passSection("practice"),
               onScore: (score) => recordScore("practice", score),
               section: "practice",
             })}
