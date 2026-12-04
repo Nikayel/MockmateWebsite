@@ -23,7 +23,7 @@ its three shapes.
 
 Async buys you three specific decouplings, and naming them is how you sound senior:
 
-![Asynchronous message queue decoupling web servers from worker pools with a dead-letter queue for poison messages](/images/learn/system-design/async-queues-backpressure.jpg)
+![Synchronous blocking pileup versus an asynchronous buffer queue decoupling traffic spikes from worker pools](/images/learn/system-design/async-queues-backpressure.jpg)
 
 - **Time decoupling (buffering).** The producer writes to the broker and moves on; the consumer
   processes later, at its own pace. A traffic spike that would overwhelm a synchronous downstream

@@ -11,7 +11,7 @@ const aeadSymmetricTeach = `
 
 A common production bug is treating encryption as a privacy shield while ignoring tampering. Unauthenticated modes like AES-CBC or raw AES-CTR scramble bytes, but an active attacker can flip bits in transit and trigger predictable changes in plaintext or exploit padding oracles to decrypt traffic byte by byte. Modern systems therefore use **AEAD (Authenticated Encryption with Associated Data)**, which binds confidentiality and integrity into one indivisible operation. Every encrypt call produces both ciphertext and a 128-bit authentication tag; decrypt refuses to release a single byte of plaintext unless that tag verifies.
 
-![AEAD envelope encryption combining AES-256-GCM ciphertext, authentication tag, AAD context, and KMS-wrapped DEK](/images/learn/system-design/aead-envelope-crypto.jpg)
+![Envelope encryption: AES-GCM seals plaintext and nonce with a DEK (producing ciphertext plus an auth tag) while KMS wraps the DEK under a KEK](/images/learn/system-design/aead-envelope-crypto.jpg)
 
 Three AEAD constructions dominate engineering practice: **AES-256-GCM** (hardware-accelerated via AES-NI and ARMv8 crypto extensions, reaching multiple GB/s per core), **ChaCha20-Poly1305** (constant-time in pure software and fast on mobile CPUs lacking AES hardware), and **AES-256-GCM-SIV** (nonce-misuse resistant, leaking only whether two plaintexts encrypted under the same nonce are identical rather than collapsing completely).
 
@@ -65,6 +65,8 @@ Three AEAD constructions dominate engineering practice: **AES-256-GCM** (hardwar
 ## Why nonce reuse destroys AES-GCM
 
 A **nonce** (number used once) is public, not secret, yet reusing a \`(key, nonce)\` pair in AES-GCM or ChaCha20-Poly1305 is fatal. Both ciphers generate a pseudorandom keystream from \`(key, nonce)\` and XOR it with the plaintext. If two messages share a keystream, XORing their ciphertexts cancels the keystream completely and exposes \`P1 XOR P2\`. Worse, in AES-GCM, nonce reuse reveals the secret GHASH authentication key \`H\` via polynomial root finding, letting an attacker forge valid authentication tags for arbitrary messages forever under that key.
+
+Even with a CSPRNG, random 96-bit nonces collide far sooner than intuition suggests because of the **birthday bound**: under a single AES-GCM key, collision probability reaches the NIST SP 800-38D safety threshold (\`2^-32\`) after roughly **\`2^32\` invocations (about 4.3 billion messages)**. High-volume fleets therefore rotate DEKs well before hitting that ceiling, partition deterministic counters per worker, or switch to **XChaCha20-Poly1305** (192-bit nonces) or **AES-GCM-SIV** for stateless writers.
 
 \`\`\`cswidget
 {
@@ -879,8 +881,6 @@ const e2eeSignalDoubleRatchetTeach = `
 
 TLS assumes both peers are online at the same instant to trade ephemeral keys. Messaging apps cannot assume that: Alice often texts Bob while Bob's phone is in airplane mode. The **Signal Protocol** solves asynchronous key agreement with **X3DH (Extended Triple Diffie-Hellman)**. Before going offline, Bob uploads a public **pre-key bundle** to the untrusted relay server containing three things: his long-term **Identity Key (IK)**, a periodically rotated **Signed Pre-Key (SPK)** signed by IK, and a batch of single-use **One-Time Pre-Keys (OPKs)**.
 
-![End-to-end encrypted messaging with Double Ratchet keys through an untrusted relay](/images/learn/system-design/e2ee-double-ratchet.jpg)
-
 When Alice writes to Bob, she fetches Bob's bundle, verifies the signature on SPK, and runs three or four DH exchanges combining her Identity Key and a fresh ephemeral key with Bob's IK, SPK, and one popped OPK (the server deletes that OPK immediately so no second caller reuses it). Alice derives the initial root key, encrypts her first message, and sends it to the relay. Even if the server is malicious, it never sees any private key and cannot decrypt the message; the only power it has is omitting an OPK, which degrades initial forward secrecy slightly until Bob replies.
 
 \`\`\`csdiagram
@@ -910,6 +910,8 @@ Once X3DH establishes a shared **Root Key**, the **Double Ratchet** protects eve
 
 1. **Symmetric KDF chain ratchet (every message):** Each sent message advances a chain key via HMAC/HKDF into \`(next_chain_key, message_key)\`, then immediately deletes the old chain key and message key. If an attacker steals Bob's phone state today, they cannot roll the one-way KDF backward to read older messages (**Forward Secrecy**).
 2. **Diffie-Hellman ratchet (every turn change):** Every message header carries the sender's fresh ephemeral DH public key. Whenever the conversation ping-pongs from Alice to Bob and back, both sides run a new X25519 DH step and mix the fresh shared secret into the Root Key. If an attacker stole Alice's entire ratchet state at message 10 (passive compromise), one unanswered turn exchange injects fresh randomness the attacker does not know, locking them out of message 12 onward. That self-healing property is **Post-Compromise Security (PCS)**, also called Future Secrecy.
+
+![End-to-end encrypted messaging with Double Ratchet keys through an untrusted relay](/images/learn/system-design/e2ee-double-ratchet.jpg)
 
 \`\`\`cswidget
 {

@@ -1645,7 +1645,7 @@ loading a dynamic page. Everything from the previous five lessons appears as one
 The skill is naming every hop, the RTT it adds, the cache that can short-circuit it, and how it can
 fail.
 
-![End-to-end request lifecycle from browser through DNS, TLS 1.3, CDN, load balancer, cache, and database](/images/learn/system-design/request-lifecycle-journey.jpg)
+![End-to-end request lifecycle from browser through DNS, TLS 1.3, CDN, load balancer, app server, cache, and database](/images/learn/system-design/request-lifecycle-journey.jpg)
 
 The path, hop by hop. Each stage below adds the next hop and says what it buys you:
 
@@ -3470,6 +3470,8 @@ HTTP/2 multiplexing relieves.
 }
 \`\`\`
 
+### Full-duplex WebSockets and webhooks
+
 **WebSocket**: after an HTTP upgrade you get a full-duplex TCP connection, so both sides can push at
 low latency. This is the right tool for genuinely bidirectional, low-latency work: chat, presence,
 collaborative editing, multiplayer. The costs are real: the connection is stateful, so scaling across
@@ -3507,6 +3509,8 @@ Pair webhooks with retries, HMAC signing, and idempotency, because they will be 
   ]
 }
 \`\`\`
+
+### Choosing the cheapest mechanism
 
 \`\`\`csdiagram
 {

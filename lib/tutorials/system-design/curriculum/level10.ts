@@ -7222,8 +7222,8 @@ Write the raw UTF-8 paste payload to object storage (Amazon S3 or GCS), keyed by
   "prompt": "A candidate proposes storing 10 MB paste bodies inside a TEXT column alongside paste metadata in Postgres. What breaks first under steady traffic?",
   "options": [
     {
-      "label": "Postgres refuses to store text values larger than 64 KB",
-      "feedback": "Postgres TOAST handles values up to 1 GB, so the insert succeeds. The failure is operational cost and cache pollution, not a hard column cap."
+      "label": "Writing a 10 MB TOAST value takes a table-wide write lock",
+      "feedback": "Postgres MVCC inserts TOAST chunks without taking an exclusive table lock on unrelated rows. The bottleneck is buffer-pool eviction, autovacuum lag, and expensive disk IOPS."
     },
     {
       "label": "Large text rows bloat buffer pools, slow vacuums, and burn disk IOPS",
@@ -7235,8 +7235,8 @@ Write the raw UTF-8 paste payload to object storage (Amazon S3 or GCS), keyed by
       "feedback": "Compression happens in the application or CDN layer regardless of store. Moving bodies to S3 is about separating cheap blob storage from transactional metadata."
     },
     {
-      "label": "Relational tables cannot create primary key indexes when any payload column holds text",
-      "feedback": "Primary key indexes work normally alongside large columns. The bottleneck is memory pressure, backup size, and I/O contention on the database."
+      "label": "B-tree index lookups fall back to full scans once rows exceed an 8 KB heap page",
+      "feedback": "Postgres stores large values out-of-line in TOAST behind an 18-byte pointer, so B-tree lookups stay O(log N). What fails under load is buffer-pool churn, replication and backup bloat, and disk IOPS."
     }
   ]
 }
@@ -7281,8 +7281,8 @@ An 8-character base62 key (\`62^8\`, over 218 trillion values) stops attackers f
   "prompt": "A user creates a paste with a 10-minute expiration TTL. Your design only runs a nightly cleanup job to delete expired rows. What goes wrong?",
   "options": [
     {
-      "label": "Cron sweepers cannot delete objects from S3 buckets",
-      "feedback": "Batch workers and S3 lifecycle rules delete objects routinely. The gap is timing between expiration and when the next sweep runs."
+      "label": "S3 eventual consistency keeps deleted blobs live after sweeps",
+      "feedback": "Modern S3 offers strong read-after-delete consistency, so deletions take effect immediately once issued. The real bug happens before the sweep: skipping read-path TTL filtering leaves a 10-minute paste exposed until the nightly job runs."
     },
     {
       "label": "A daily background job deletes active pastes early because server clocks drift by hours",
@@ -7305,7 +7305,7 @@ Enforce expiration in two layers. First, perform **lazy expiration** on every re
 
 ## Abuse defense and viral read spikes
 
-Anonymous write endpoints attract spam bots, malware payloads, and credential dumps within hours of launch. Enforce a strict payload size cap (such as 10 MB) at the API gateway before buffering the whole body, apply per-IP and per-account token-bucket rate limits, and require sign-in or challenge gates during bursty anonymous writes. Because pastes are immutable once created (or versioned on edit), viral reads are cheap: set immutable cache headers on public blobs, keep hot small pastes in Redis, and let the CDN absorb read spikes without scaling the metadata database.
+Anonymous write endpoints attract spam bots, malware payloads, and credential dumps within hours of launch. Enforce a strict payload size cap (such as 10 MB) at the API gateway before buffering the whole body, apply per-IP and per-account token-bucket rate limits, and require sign-in or challenge gates during bursty anonymous writes. Serve raw paste downloads with \`Content-Type: text/plain; charset=utf-8\` and \`X-Content-Type-Options: nosniff\` so stored HTML or JavaScript snippets cannot trigger stored XSS in a reader's browser. Because pastes are immutable once created (or versioned on edit), viral reads are cheap: set immutable cache headers on public blobs, keep hot small pastes in Redis, and let the CDN absorb read spikes without scaling the metadata database.
 
 **Sources:** [Amazon S3 object lifecycle](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html) · [Cloudflare CDN caching](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) · [OWASP API rate limiting](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/)
 `.trim()
@@ -7323,8 +7323,8 @@ A live poll or upvote widget feels simple enough for a weekend project until 500
   "prompt": "Every vote runs UPDATE poll_options SET votes = votes + 1 WHERE option_id = 'B'. Why does the database stall during a 100K vote/sec livestream spike?",
   "options": [
     {
-      "label": "SQL UPDATE statements cannot add one to an integer column",
-      "feedback": "Arithmetic updates are standard SQL. The problem is not syntax, it is thousands of transactions contending for the exact same row."
+      "label": "Async read replicas throttle writes whenever tallies lag",
+      "feedback": "Asynchronous read replicas may serve slightly stale vote totals during a spike, but they do not throttle the primary. The primary stalls because every UPDATE queues behind one exclusive row lock on option B."
     },
     {
       "label": "Every single voter reads stale data because primary databases use eventual consistency",
@@ -7336,8 +7336,8 @@ A live poll or upvote widget feels simple enough for a weekend project until 500
       "feedback": "Right. Every transaction must acquire an exclusive lock on the same option row, turning parallel traffic into a single-file queue that exhausts database connections."
     },
     {
-      "label": "Relational tables reject more than ten updates per second per row",
-      "feedback": "Postgres has no fixed 10/sec cap per row, and one row can handle a few thousand local updates/sec before lock wait times blow up under high concurrency."
+      "label": "The poll_options table is not sharded by user_id across database nodes",
+      "feedback": "Sharding by user_id distributes per-user ballot inserts in a votes ledger, not a shared counter row. Every vote still targets option_id = 'B', so updates serialize on one row lock until you split the counter itself."
     }
   ]
 }
@@ -7436,8 +7436,8 @@ The first instinct many candidates reach for is wrapping the entire checkout flo
   "prompt": "Why does holding an open SQL transaction while the buyer enters credit card details and waits for the payment gateway fail in production?",
   "options": [
     {
-      "label": "Payment gateways reject calls coming from SQL servers",
-      "feedback": "The app server calls the gateway, not the SQL engine. The failure is keeping the database connection and lock open during slow external waits."
+      "label": "Open transactions deadlock read replicas during browsing",
+      "feedback": "Read replicas serve MVCC snapshots without taking write locks, so browsing does not deadlock against primary transactions. The real failure hits the primary: minutes of checkout think time pin locks and exhaust the connection pool."
     },
     {
       "label": "Human checkout time pins locks and drains the connection pool",
@@ -7445,8 +7445,8 @@ The first instinct many candidates reach for is wrapping the entire checkout flo
       "feedback": "Right. A buyer takes minutes to type card details. Holding a database connection and row lock across human think time exhausts the pool and stalls every other request."
     },
     {
-      "label": "SQL transactions roll back automatically after ten milliseconds",
-      "feedback": "Databases do not abort transactions after 10ms. In fact, transactions staying open for minutes is precisely what causes lock pileups and connection starvation."
+      "label": "Network jitter triggers duplicate Stripe charges inside open transactions",
+      "feedback": "Duplicate charges come from retrying payment calls without an idempotency key, regardless of transaction duration. Holding a SQL transaction open across human checkout fails much earlier by pinning locks and draining the DB connection pool."
     },
     {
       "label": "Relational databases prohibit HTTP requests whenever any row lock is held in memory",
@@ -7500,7 +7500,7 @@ When two buyers race for the same slot during the hold step, pick the concurrenc
 }
 \`\`\`
 
-For general restaurant tables or unassigned rooms, \`SELECT ... FOR UPDATE SKIP LOCKED\` lets concurrent transactions grab different open rows without waiting on each other. For huge flash-sale spikes, placing a temporary hold in Redis (\`SET seat:12A token NX EX 600\`) shields the primary database from losing traffic, while the database enforces a partial unique index on confirmed bookings so no race can ever finalize twice. Meanwhile, keep interactive seat-map browsing fast by serving read-only availability from a short-TTL cache (1-2 seconds stale is fine for browsing), and enforce strict consistency only when a buyer actually clicks Reserve.
+For general restaurant tables or unassigned rooms, \`SELECT ... FOR UPDATE SKIP LOCKED\` lets concurrent transactions grab different open rows without waiting on each other. For huge flash-sale spikes, placing a temporary hold in Redis (\`SET seat:12A token NX EX 600\`) protects the primary database from overload during checkout spikes, while the database enforces a partial unique index on confirmed bookings so no race can ever finalize twice. Meanwhile, keep interactive seat-map browsing fast by serving read-only availability from a short-TTL cache (1-2 seconds stale is fine for browsing), and enforce strict consistency only when a buyer actually clicks Reserve.
 
 \`\`\`cswidget
 {

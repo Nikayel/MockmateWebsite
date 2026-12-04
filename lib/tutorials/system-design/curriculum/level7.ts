@@ -4193,6 +4193,32 @@ export const systemDesignLevel7: DesignLevel = {
               "**Payment is a write:** I do not blind-retry it. Checkout generates an idempotency key per order; PaymentService dedupes on it, so a retry after a timeout is safe and returns the original result instead of double-charging. Even so I cap it at 1 retry.",
               "**Retry budget:** each client tracks a token bucket allowing retries up to 5% of its recent successful requests. When PaymentService is broadly failing, the budget drains and OrderService stops retrying and fails fast, shedding load off the sick dependency instead of hammering it. Common wrong turn: setting generous timeouts and unbounded retries 'to be safe,' which is exactly how a 2 second Payment blip becomes a full outage because held threads exhaust the pool and synchronized retries keep Payment down.",
             ],
+            rubric: [
+              {
+                name: "Timeouts and deadline propagation",
+                weak: "Leaves calls without timeouts or sets generous defaults without bounding end-to-end latency.",
+                adequate:
+                  "Sets per-call connect and request timeouts from downstream p99s, without propagating a shared request deadline.",
+                strong:
+                  "Sizes connect and request timeouts from downstream p99s and propagates the remaining deadline so downstreams drop expired work.",
+              },
+              {
+                name: "Safe retries and jittered backoff",
+                weak: "Retries every failed call immediately or blindly retries non-idempotent payment writes with fixed delays.",
+                adequate:
+                  "Uses exponential backoff and limits retry counts, without adding jitter or guarding payment writes with idempotency keys.",
+                strong:
+                  "Uses full-jitter exponential backoff, gates payment retries on an idempotency key, and retries only while deadline budget remains.",
+              },
+              {
+                name: "Retry storm and amplification guards",
+                weak: "Allows every hop to retry independently with no cap, turning a brief downstream blip into a self-inflicted outage.",
+                adequate:
+                  "Restricts retries to one layer or caps retry attempts, without adding a retry budget to fail fast during broad outages.",
+                strong:
+                  "Confines retries to the orchestrating layer and enforces a token-bucket retry budget near 5% so failing dependencies shed load.",
+              },
+            ],
           },
           practice: {
             id: "sd-l7-timeouts-retries-practice",

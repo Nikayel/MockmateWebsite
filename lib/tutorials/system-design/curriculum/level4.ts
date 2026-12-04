@@ -27,6 +27,8 @@ user. The user appears logged out. Worse, when node A dies, every session it hel
 balancer can only freely spread requests if **any node can serve any request**, which means nodes
 must be **stateless**.
 
+![Load balancer routing requests across healthy stateless servers while draining an unhealthy node](/images/learn/system-design/load-balancer-traffic.jpg)
+
 \`\`\`cswidget
 {
   "type": "check",
@@ -51,8 +53,6 @@ must be **stateless**.
 \`\`\`
 
 ### Externalizing state
-
-![Load balancer routing requests across healthy stateless servers while draining an unhealthy node](/images/learn/system-design/load-balancer-traffic.jpg)
 
 - **Sessions:** move them to Redis or Memcached, or make them stateless entirely with a signed
   **JWT** the client carries. Now any node validates the token or reads the session store, and node
@@ -2279,6 +2279,8 @@ fixed rate, so downstream sees a perfectly steady stream. Use it when the thing 
 absorb bursts at all (a payment processor with a hard ceiling on TPS, transactions per second, the
 same idea as RPS for anything that settles money). The cost is added latency and a queue to manage.
 
+### Fixed and sliding windows
+
 \`\`\`cswidget
 {
   "type": "check",
@@ -2374,6 +2376,8 @@ memory of fixed window.
   ]
 }
 \`\`\`
+
+### Rejection contract and fail-open versus fail-closed
 
 **Interview nuance:** the response contract matters as much as the algorithm. On rejection return
 **HTTP 429 Too Many Requests** with a **Retry-After** header and the standard **RateLimit** headers

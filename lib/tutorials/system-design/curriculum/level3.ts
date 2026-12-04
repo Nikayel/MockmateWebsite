@@ -1469,6 +1469,8 @@ so everyone sees the same list in the same order. The cost is a consensus cluste
 [Level 5](/learn/system-design/distributed-core/sd-l5-raft-paxos)), sitting on the path of every
 routing change.
 
+### Gossip and failure detection (Senior and Staff)
+
 **Gossip.** No registry at all. Every node holds its own view of the cluster (each node, its state,
 and a heartbeat version), and once a second it picks a few random peers and exchanges views, keeping
 the higher version wherever the two disagree. Nothing is broadcast, yet news reaches everyone in
@@ -2044,7 +2046,7 @@ Get it wrong and you serve wrong data or you overload the database you were tryi
 
 ### The read path
 
-![Read-through caching with cache hits, misses, and consistent hash ring sharding](/images/learn/system-design/caching-sharding-scale.jpg)
+![A cache tier absorbing 80% of read hits so only the 20% cache misses reach the sharded storage layer behind it](/images/learn/system-design/caching-sharding-scale.jpg)
 
 **Cache-aside (lazy loading)** is the default in almost every real system. The application checks the
 cache; on a hit it returns; on a miss it loads from the database, writes the value back into the
@@ -2631,6 +2633,8 @@ call, not an architectural one, and knowing that split is itself the interview-r
 }
 \`\`\`
 
+### Sharding, replication, and high availability
+
 **Sharding.** Redis Cluster divides the keyspace into **16,384 hash slots**; each key hashes (CRC16
 mod 16384) to a slot, and slots are assigned to shards, so adding a shard means moving some slots
 rather than rehashing everything. The important property is consistent-hashing-style behavior: a
@@ -2643,6 +2647,8 @@ system of record. **Redis Sentinel** (or Cluster's built-in failover) promotes a
 primary dies, so a node failure is a brief blip. The design principle that makes this safe: the
 **cache is disposable**. The source of truth is the database, so losing a cache node loses only
 performance, never data, as long as the application falls through to the DB on a miss.
+
+### Tiering: L1 near cache and L2 remote cache
 
 **Tiering.** A remote cache is a network hop, too slow for the very hottest keys at high QPS. Put
 numbers on "too slow": a round trip to a Redis node in the same data center runs about 0.5 ms, while
@@ -2668,6 +2674,8 @@ none        200,000 reads/sec     0 (always current)
 Each server re-asks Redis once per TTL, so load falls with the TTL and staleness rises with it, in
 lockstep. One second is the right price for a follower count or a view counter; it is the wrong
 price for an account balance, which should not sit in L1 at all.
+
+### Consistency, operational hazards, and the flush trap
 
 **Consistency and operational hazards.** Keep L2 in sync with the DB via **invalidate-on-write**,
 **versioned keys** (\`user:123:v7\`, so a stale value is simply never read), or a **short TTL

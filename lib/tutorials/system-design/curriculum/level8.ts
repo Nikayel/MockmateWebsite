@@ -2074,7 +2074,7 @@ You do not encrypt terabytes directly with a master key. Instead a **Data Encryp
 }
 \`\`\`
 
-![AEAD envelope encryption combining AES-256-GCM ciphertext, authentication tag, AAD context, and KMS-wrapped DEK](/images/learn/system-design/aead-envelope-crypto.jpg)
+![Envelope encryption: AES-GCM seals plaintext and nonce with a DEK (producing ciphertext plus an auth tag) while KMS wraps the DEK under a KEK](/images/learn/system-design/aead-envelope-crypto.jpg)
 
 For deeper AEAD mechanics including nonce uniqueness, AES-256-GCM authentication tags, and binding row context via AAD, see [Symmetric Encryption & AEAD](/learn/system-design/applied-cryptography/sd-l12-aead-symmetric).
 

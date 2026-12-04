@@ -5494,7 +5494,7 @@ multi-row ACID).
 
 ### Drivers to families
 
-![Six database families mapped to everyday data access patterns](/images/learn/system-design/database-families-map.jpg)
+![Six core database families: relational SQL, key-value, document, wide-column, object store, and vector DB](/images/learn/system-design/database-families-map.jpg)
 
 - **Relational (Postgres, MySQL):** rich queries, joins, ACID transactions, strong consistency. The
   correct default for most features. A single well-indexed Postgres box comfortably serves tens of
@@ -5505,6 +5505,8 @@ multi-row ACID).
   document. Catalogs and content where the aggregate loads whole.
 - **Wide-column (Cassandra, Bigtable, HBase):** massive write throughput, huge datasets, queries
   known in advance and modeled as partitions. Weak at joins and ad hoc filters.
+- **Object storage (S3, GCS):** immutable binary blobs, media assets, backups, and large exports
+  fetched by key or CDN URL rather than queried by row.
 - **Graph (Neo4j):** the value is in relationships and multi-hop traversals.
 - **Time-series (InfluxDB, TimescaleDB, Prometheus):** append-heavy timestamped metrics with rollups
   and retention.
