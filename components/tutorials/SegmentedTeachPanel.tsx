@@ -12,7 +12,7 @@ export function SegmentedTeachPanel({
   teach,
   teachCompleted,
   onContinue,
-  continueLabel = "I've got it — let me try",
+  continueLabel = "I've got it, let me try",
 }: {
   lessonId: string
   teach: TeachSection

@@ -20,7 +20,7 @@ const TIERS = [
     storageKey: "cs_pyexec_plan",
     label: "Plan",
     sublabel: "how you'll solve it",
-    placeholder: "Your approach — data structures, algorithm, time/space complexity.",
+    placeholder: "Your approach: data structures, algorithm, time/space complexity.",
   },
 ]
 

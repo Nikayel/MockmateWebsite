@@ -390,7 +390,7 @@ export function PublicLessonArticle({
             <SampleBlock
               label={
                 isSystemDesign
-                  ? "Hands-on code-along (Python — runnable in workspace)"
+                  ? "Hands-on code-along (Python, runnable in workspace)"
                   : demoLanguage
                     ? `Worked example (${demoLanguage})`
                     : "Worked example"

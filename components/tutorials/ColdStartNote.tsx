@@ -16,8 +16,8 @@ export function ColdStartNote({
   return (
     <span className="text-muted-foreground text-xs">
       {engine === "sql"
-        ? "First run starts the in-browser SQL engine — this only happens once."
-        : "First run downloads the Python runtime — this only happens once."}
+        ? "First run starts the in-browser SQL engine. This only happens once."
+        : "First run downloads the Python runtime. This only happens once."}
     </span>
   )
 }
