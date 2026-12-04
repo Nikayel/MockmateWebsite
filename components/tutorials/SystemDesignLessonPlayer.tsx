@@ -1,9 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
-import { ArrowLeft, ArrowRight, Flame, PenLine, Timer } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Flame, PenLine } from "lucide-react"
 import { LESSON_SECTION_ORDER, useTutorialStore } from "@/lib/stores/tutorial-store"
 import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
 import { levelProgressPercent } from "@/lib/tutorials/level-path"
@@ -22,6 +20,7 @@ import type { OutlineModuleGroup, UpNextLesson } from "./LessonOutline"
 import { LessonHeader } from "./LessonHeader"
 import { LessonErrorBanner, LessonLoadingState } from "./LessonProgressStates"
 import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phase"
+import { LessonCompletePanel } from "./LessonCompletePanel"
 import { SectionDoneButton } from "./SectionDoneButton"
 import { LessonTelemetryProvider } from "./LessonTelemetryProvider"
 import type { DesignLesson, LessonSection } from "@/lib/tutorials/types"
@@ -389,110 +388,20 @@ export function SystemDesignLessonPlayer({
             />
 
             {lessonComplete && (
-              <div className="flex flex-col gap-3 pt-1">
-                <p className="border-success/40 bg-success/10 text-success rounded-lg border p-3 text-sm font-medium">
-                  Lesson complete. Nice work.
-                </p>
-
-                {drill && (
-                  <div className="border-accent/40 bg-accent/[0.06] flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
-                    <div className="min-w-0">
-                      <p className="text-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
-                        <Timer className="text-accent-strong h-4 w-4" aria-hidden="true" />
-                        Ready for the timed AI interview?
-                      </p>
-                      <p className="text-muted-foreground mt-0.5 text-xs text-pretty">
-                        Test this exact system in a {drill.estimatedTime}-minute live round with an
-                        AI interviewer who probes your tradeoffs.
-                      </p>
-                    </div>
-                    <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
-                      <Link href={drill.href}>
-                        Start {drill.title}
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-
-                <div>
-                  {nextStep.kind === "lesson" && (
-                    <Button asChild className="gap-2">
-                      <Link
-                        href={appendTrackParam(
-                          lessonWorkspacePath("system-design", nextStep.slug, nextStep.id),
-                          trackId
-                        )}
-                      >
-                        Next lesson: {nextStep.title}
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  )}
-                  {nextStep.kind === "level-complete" && (
-                    <div className="border-accent/40 bg-accent/[0.07] flex flex-col gap-3 rounded-xl border p-4">
-                      <p className="text-foreground text-sm font-semibold">
-                        You finished {level.title}.
-                      </p>
-                      <p className="text-muted-foreground text-sm">
-                        Next up: {nextStep.levelTitle}.
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <Button asChild className="gap-2">
-                          <Link
-                            href={appendTrackParam(
-                              lessonWorkspacePath("system-design", nextStep.slug, nextStep.id),
-                              trackId
-                            )}
-                          >
-                            Start Level {nextStep.levelId}
-                            <ArrowRight className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button asChild variant="outline" className="gap-2">
-                          <Link href={appendTrackParam(trackPath("system-design"), trackId)}>
-                            <ArrowLeft className="h-4 w-4" />
-                            Back to Roadmap
-                          </Link>
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  {nextStep.kind === "finished" && (
-                    <Button asChild variant="outline" className="gap-2">
-                      <Link href={`${trackPath("system-design")}#drills`}>
-                        You finished the roadmap. Practice a timed mock drill
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  )}
-                </div>
-
-                {relatedLinks.length > 0 && (
-                  <div className="border-border bg-card/50 rounded-xl border p-4">
-                    <p className="text-foreground text-xs font-semibold tracking-wide uppercase">
-                      Connect related concepts
-                    </p>
-                    <ul className="mt-2 flex flex-col gap-1.5 text-sm">
-                      {relatedLinks.slice(0, 4).map((item) => (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            className="text-accent-strong inline-flex items-baseline gap-1.5 hover:underline"
-                          >
-                            <span>{item.anchor}</span>
-                            {item.crossTrack && (
-                              <span className="text-muted-foreground text-xs">
-                                ({item.courseLabel})
-                              </span>
-                            )}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+              <LessonCompletePanel
+                nextStep={nextStep}
+                levelTitle={level.title}
+                lessonHref={(slug, id) =>
+                  appendTrackParam(lessonWorkspacePath("system-design", slug, id), trackId)
+                }
+                roadmapHref={appendTrackParam(trackPath("system-design"), trackId)}
+                finished={{
+                  href: `${trackPath("system-design")}#drills`,
+                  label: "Practice a timed mock drill",
+                }}
+                drill={drill}
+                relatedLinks={relatedLinks}
+              />
             )}
           </div>
         )}

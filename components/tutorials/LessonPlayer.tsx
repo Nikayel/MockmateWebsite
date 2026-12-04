@@ -1,8 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
-import { ArrowLeft, ArrowRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LESSON_SECTION_ORDER, useTutorialStore } from "@/lib/stores/tutorial-store"
 import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
@@ -22,6 +21,7 @@ import { LessonHeader } from "./LessonHeader"
 import type { ExerciseBriefMeta } from "./ExerciseBrief"
 import { ExtraPracticeSection } from "./ExtraPracticeSection"
 import { LessonErrorBanner, LessonLoadingState } from "./LessonProgressStates"
+import { LessonCompletePanel } from "./LessonCompletePanel"
 import { SectionDoneButton } from "./SectionDoneButton"
 import { LessonTelemetryProvider } from "./LessonTelemetryProvider"
 import type {
@@ -279,53 +279,14 @@ export function LessonPlayer({
               />
             )}
             {sections.practice === "completed" && (
-              <div className="flex flex-col gap-3">
-                <p className="border-success/40 bg-success/10 text-success rounded-lg border p-3 text-sm font-medium">
-                  Lesson complete. Nice work. Revisit it in a few days to lock it in.
-                </p>
-                <div>
-                  {nextStep.kind === "lesson" && (
-                    <Button asChild className="gap-2">
-                      <Link href={lessonWorkspacePath("python", nextStep.slug, nextStep.id)}>
-                        Next lesson: {nextStep.title}
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  )}
-                  {nextStep.kind === "level-complete" && (
-                    <div className="border-accent/40 bg-accent/[0.07] flex flex-col gap-3 rounded-xl border p-4">
-                      <p className="text-foreground text-sm font-semibold">
-                        You finished {level.title}.
-                      </p>
-                      <p className="text-muted-foreground text-sm">
-                        Next up: {nextStep.levelTitle}.
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <Button asChild className="gap-2">
-                          <Link href={lessonWorkspacePath("python", nextStep.slug, nextStep.id)}>
-                            Start Level {nextStep.levelId}
-                            <ArrowRight className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button asChild variant="outline" className="gap-2">
-                          <Link href={trackPath("python")}>
-                            <ArrowLeft className="h-4 w-4" />
-                            All levels
-                          </Link>
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  {nextStep.kind === "finished" && (
-                    <Button asChild variant="outline" className="gap-2">
-                      <Link href="/practice">
-                        You finished the path. Start practicing
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  )}
-                </div>
-              </div>
+              <LessonCompletePanel
+                nextStep={nextStep}
+                levelTitle={level.title}
+                lessonHref={(slug, id) => lessonWorkspacePath("python", slug, id)}
+                roadmapHref={trackPath("python")}
+                finished={{ href: "/practice", label: "Start practicing" }}
+                note="Come back in a few days and redo it from memory: that retrieval is what makes it stick."
+              />
             )}
           </div>
         )}
