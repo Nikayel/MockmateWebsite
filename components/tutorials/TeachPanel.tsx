@@ -27,6 +27,8 @@ export interface TeachPanelProps {
   continueLabel?: string
   /** Syntax-highlighting language for the demo block. Defaults to "python". */
   demoLanguage?: string
+  /** Optional custom header label for the runnable code-along block. */
+  demoLabel?: string
   /** Opt in to bite-sized progressive disclosure with per-lesson persistence. */
   lessonId?: string
   /** A completed teach renders fully revealed: revisits must never re-gate. */
@@ -40,6 +42,7 @@ export function TeachPanel({
   onContinue,
   continueLabel = "I've got it — let me try",
   demoLanguage = "python",
+  demoLabel,
   lessonId,
   teachCompleted = false,
 }: TeachPanelProps) {
@@ -230,7 +233,7 @@ export function TeachPanel({
       {demoCode &&
         allRevealed &&
         (isRunnablePythonDemo ? (
-          <PythonDemoRunner code={demoCode} lessonId={lessonId} />
+          <PythonDemoRunner code={demoCode} lessonId={lessonId} label={demoLabel} />
         ) : (
           <ReadOnlyCodeBlock
             code={demoCode}

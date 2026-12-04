@@ -83,11 +83,11 @@ const DIFFICULTY_CLASS: Record<DifficultyLevel, string> = {
   hard: "border-destructive/30 text-destructive",
 }
 
-/** Fence language for the worked example, by course. System Design lessons carry no demo code. */
+/** Fence language for the worked example / code-along, by course. */
 const DEMO_LANGUAGE: Record<PublicLessonPreview["courseId"], string> = {
   python: "Python",
   "data-engineering": "SQL",
-  "system-design": "",
+  "system-design": "Python",
 }
 
 /**
@@ -386,7 +386,13 @@ export function PublicLessonArticle({
           )}
           {preview.teach.demoCode && (
             <SampleBlock
-              label={demoLanguage ? `Worked example (${demoLanguage})` : "Worked example"}
+              label={
+                isSystemDesign
+                  ? "Hands-on code-along (Python — runnable in workspace)"
+                  : demoLanguage
+                    ? `Worked example (${demoLanguage})`
+                    : "Worked example"
+              }
               code={preview.teach.demoCode}
             />
           )}

@@ -283,7 +283,7 @@ export const learnMarkdownComponents = {
   img: ({ src, alt }) => {
     if (!src) return null
     return (
-      <figure className="border-border bg-card/60 my-5 overflow-hidden rounded-xl border shadow-xs">
+      <figure className="border-border/80 bg-card/60 my-5 overflow-hidden rounded-xl border shadow-xs">
         <div className="bg-[#FAF7F2] dark:bg-[#EAE5DC] dark:brightness-[0.94]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -291,7 +291,7 @@ export const learnMarkdownComponents = {
             alt={alt ?? ""}
             loading="lazy"
             decoding="async"
-            className="mx-auto block h-auto max-h-[300px] w-full object-contain sm:max-h-[340px]"
+            className="mx-auto block h-auto max-h-[300px] w-full object-contain mix-blend-multiply sm:max-h-[340px] dark:mix-blend-normal"
           />
         </div>
         {alt && (

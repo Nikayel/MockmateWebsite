@@ -294,6 +294,7 @@ export function SystemDesignLessonPlayer({
             lessonId={lesson.id}
             teach={lesson.teach}
             teachCompleted={sections.teach === "completed"}
+            demoLabel="Hands-on code-along (Python)"
             continueLabel="I've got it — let me design"
             onContinue={() => {
               completeTeach()
