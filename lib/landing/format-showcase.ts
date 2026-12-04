@@ -73,7 +73,7 @@ export const PRODUCT_FORMATS: ProductFormat[] = [
     id: "system-design",
     group: "Free courses",
     title: "System design",
-    count: 224,
+    count: 268,
     unit: "lessons",
     blurb: "Answer design questions in your own words, then compare with a worked answer.",
     href: "/learn/system-design",
