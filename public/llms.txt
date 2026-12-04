@@ -53,6 +53,7 @@ supports the language. Feedback is practice guidance, not a hiring decision or a
 - [Why CodeSparring](https://www.codesparring.dev/why-codesparring): product approach and intended audience.
 - [Talking through coding interviews](https://www.codesparring.dev/guides/how-to-talk-through-coding-interviews): practical communication guidance.
 - [Blog](https://www.codesparring.dev/blog): interview preparation articles.
+- [System design is the new LeetCode for interns and new grads](https://www.codesparring.dev/blog/system-design-is-the-new-leetcode-for-interns): why junior interviews are shifting toward design, what an intern-level design round tests, and a free practice plan.
 - [Legal and privacy](https://www.codesparring.dev/legal): terms and privacy information. Support: support@codesparring.dev.
 - [Sitemap](https://www.codesparring.dev/sitemap.xml): discover indexable public pages.
 - [Robots](https://www.codesparring.dev/robots.txt): crawler rules; this overview does not replace robots.txt or grant access to private user data.

@@ -1,0 +1,65 @@
+---
+title: "System Design Is the New LeetCode for Interns and New Grads"
+description: "AI tools now write the code in some interviews, so the scarce skill is framing a vague problem and defending a design. What intern-level system design means, and a free way to practice it."
+date: "2026-12-04"
+author: "Nikayel Ali Jamal"
+category: "system-design"
+tags: ["system-design", "interns", "new-grad", "interview-prep", "leetcode", "free-course"]
+featured: true
+---
+
+**Short answer:** for interns and new grads, the skill that separates candidates is shifting from "can you produce a known algorithm from memory" to "can you take a vague product problem, shape it, and explain the tradeoffs of your design." That second skill is system design, at a junior scale. LeetCode-style rounds are not gone, but they are no longer the whole game, and most early-career candidates have practiced them far more than they have practiced design.
+
+## Why the signal is moving
+
+The plainest evidence is companies saying it out loud. In June 2025 Canva's engineering team published [Yes, You Can Use AI in Our Interviews](https://canva.dev/blog/engineering/yes-you-can-use-ai-in-our-interviews), explaining that they now expect candidates to use AI coding tools during technical interviews and that a classic algorithm puzzle no longer measured what they cared about. A month later, [404 Media reported](https://www.404media.co/meta-is-going-to-let-job-candidates-use-ai-during-coding-tests/) that Meta was preparing a coding interview format in which candidates have an AI assistant, which Meta described as closer to the environment its engineers actually work in.
+
+Two companies are not the whole industry, and many interviews still look exactly like they did in 2020. But the direction is clear. Once a tool can write a correct binary search in a second, an interviewer learns little from watching you write one. What the tool cannot do for you is decide what to build: which requirements matter, which numbers to estimate, where the data lives, and why you chose a cache over a second database. That reasoning is what a design round tests.
+
+## What system design means at intern level
+
+When people hear "system design" they picture a staff engineer drawing consensus protocols. That is not what an intern or new grad round looks like. A junior design prompt is usually a small product with a clock on it, something like "design a URL shortener" or "design the backend for a group study app," and the bar is structure, not scale. Interviewers are typically looking for five things:
+
+1. **You clarify before you build.** You ask who the users are and what the core actions are instead of drawing boxes in the first minute.
+2. **You turn actions into an API and a schema.** "A user saves a link" becomes an endpoint and a table with real fields.
+3. **You put a number on it.** A rough estimate of users, requests per second, and storage, even if it is off by a factor of two, shows you know which parts will hurt.
+4. **You scale one step at a time.** One server, then a database split, then a cache, then a queue, each added for a reason you can name.
+5. **You talk in tradeoffs.** "I would accept slightly stale reads here because the feed does not need to be exact" is the sentence that wins the round.
+
+None of that needs years of experience. It needs practice producing it, out loud or on paper, from a blank page.
+
+## What this does not mean
+
+LeetCode is not dead. Plenty of companies still run one or two algorithm rounds for interns, and an online assessment full of array problems is still a common first filter. Drop that preparation and you can fail before anyone asks you to design anything. The point is about balance: most early-career candidates have done hundreds of algorithm problems and zero design reps, so a few hours of design practice moves your odds more than your next fifty problems will.
+
+It also does not mean memorizing designs. A memorized "Design Twitter" answer falls apart at the first follow-up question. The skill is the method, which transfers to any prompt.
+
+## A practice plan that fits around coursework
+
+This is roughly the order I would work in, using the free lessons on this site. Every lesson is readable without an account; signing in adds the writing workspace where you answer the prompt before seeing a model answer.
+
+1. **Learn the shape of the round.** [The 30-Minute Intern Interview Playbook](/learn/system-design/interview-method/sd-l0-intern-30min-playbook) lays out where the time goes, and [Clarifying a Vague Prompt](/learn/system-design/interview-method/sd-l0-clarify-scope) covers the first five minutes most candidates skip.
+2. **Practice going from features to data.** [From User Actions to APIs and Database Schemas](/learn/system-design/interview-method/sd-l0-api-to-schema-bridge) is the single most useful junior skill: turning a sentence about the product into endpoints and tables.
+3. **Get comfortable with rough numbers.** [The Fermi Estimation Method](/learn/system-design/interview-method/sd-l0-fermi-estimation) and [QPS and Read-vs-Write Modeling](/learn/system-design/interview-method/sd-l0-qps-read-write) are enough to make your estimates sound deliberate.
+4. **Learn the scaling ladder once.** [From 1 Server to 10M Users](/learn/system-design/interview-method/sd-l0-single-server-to-millions) walks the standard sequence of load balancer, replicas, cache and queue, each with the problem it solves.
+5. **Know what bar you are being held to.** [Level Calibration: Junior vs Senior vs Staff](/learn/system-design/interview-method/sd-l0-level-calibration) shows what an interviewer expects from a new grad, which is much less than the internet suggests.
+
+If you would rather follow a curated path than pick lessons, the System Design course has an **Intern and New Grad** track, about 15 hours, covering the scaling ladder, APIs, schemas, caching, queues and auth, plus the most common intern prompts. Open it from the [System Design course page](/learn/system-design?track=intern).
+
+## Then do it under pressure
+
+Writing a design at your own pace is the first half. The second half is defending it while someone pushes on your weakest assumption. Once a few lessons feel easy, run a timed round in [system design interview practice](/system-design-interview-practice), where an AI interviewer asks the follow-ups a real one would. Treat the lessons as building the method and the timed round as testing it.
+
+## Questions people ask
+
+**Do interns really get system design questions?**
+Some do and some do not; it depends on the company and the role. It is far more common in new grad loops than in internship loops, and lighter "design the data model for this feature" questions show up in plenty of intern interviews without being labeled system design.
+
+**Should I stop doing LeetCode?**
+No. Keep enough algorithm practice to pass an online assessment and a standard coding round. Shift some of the time you would spend on your next batch of problems into design reps.
+
+**How long does it take to be ready for a junior design round?**
+If you already code comfortably, a focused 10 to 15 hours of practice that ends with a few timed rounds is a reasonable target. The [Intern and New Grad track](/learn/system-design?track=intern) is sized for that.
+
+**Is the course free?**
+Yes. Every lesson in [Learn](/learn) is free to read, and the System Design course does not use any of your interview session count.
