@@ -86,7 +86,7 @@ export function WidgetFrame({
             variant="ghost"
             size="sm"
             onClick={onReset}
-            className="text-muted-foreground hover:text-foreground h-6 gap-1 px-2 text-xs"
+            className="text-muted-foreground hover:text-foreground h-8 min-w-8 gap-1.5 px-2.5 text-xs"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Reset

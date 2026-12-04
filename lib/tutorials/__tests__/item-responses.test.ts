@@ -116,4 +116,19 @@ describe("composeItemResponse", () => {
     expect(composeItemResponse("u", baseInput(), AT).skills).toEqual([])
     expect(composeItemResponse("u", baseInput({ skills: ["loops"] }), AT).skills).toEqual(["loops"])
   })
+
+  it("never pollutes System Design rows with Python knowledge components", () => {
+    const row = composeItemResponse(
+      "u",
+      baseInput({
+        lessonId: "sd-l2-indexing-cost",
+        levelId: 2,
+        itemId: "sd-l2-indexing-cost-check-1",
+        skills: ["indexing", "protocols", "tracing", "chunking"],
+      }),
+      AT
+    )
+    expect(row.course_id).toBe("system-design")
+    expect(row.knowledge_components).toEqual([])
+  })
 })

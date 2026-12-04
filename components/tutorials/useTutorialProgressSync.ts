@@ -60,7 +60,7 @@ export function useTutorialProgressSync(lessonId: string | null, levelId: Tutori
   // lesson never re-emits lesson_complete.
   const trackedStatus = useRef<SectionStatus | null>(null)
   useEffect(() => {
-    if (!lessonId || !levelId) return
+    if (!lessonId || levelId === null) return
     const key = `${lessonId}:${reloadNonce}`
     if (loadedKey.current === key) return
     loadedKey.current = key
@@ -93,7 +93,7 @@ export function useTutorialProgressSync(lessonId: string | null, levelId: Tutori
   // hydrating never reports a resumed lesson as freshly started, and scoped to `storeLessonId` so a
   // half-swapped store cannot attribute one lesson's transition to another.
   useEffect(() => {
-    if (!lessonId || !levelId) return
+    if (!lessonId || levelId === null) return
     if (!hasLoaded.current) return
     if (storeLessonId !== lessonId) return
 
@@ -111,7 +111,7 @@ export function useTutorialProgressSync(lessonId: string | null, levelId: Tutori
   // only while a change is scheduled but not yet written.
   const pending = useRef<{ snapshot: string; payload: TutorialProgressInput } | null>(null)
   useEffect(() => {
-    if (!lessonId || !levelId) return
+    if (!lessonId || levelId === null) return
     // Never autosave before the initial load resolved, or a failed/in-flight load would let a reset
     // store overwrite the real server doc (audit #4).
     if (!hasLoaded.current) return

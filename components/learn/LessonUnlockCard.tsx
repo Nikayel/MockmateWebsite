@@ -35,13 +35,21 @@ export interface LessonUnlockCardProps {
   lessonTitle: string
 }
 
-/** What a signed-in learner gets that a reader does not. Stated as capabilities, not as marketing. */
-const UNLOCKS: readonly string[] = [
-  "A code editor seeded with this lesson's starter code",
+/** What a signed-in learner gets that a reader does not, honest per course type. */
+const CODE_UNLOCKS: readonly string[] = [
+  "A browser editor seeded with this lesson's starter code",
   "Hints when you get stuck, revealed one at a time",
-  "Automatic grading against the lesson's checks",
+  "Automatic grading against the lesson's test checks",
   "The reference solution once you have had a real attempt",
-  "Saved progress and spaced review so it actually sticks",
+  "Saved lesson progress and completion tracking across tracks",
+]
+
+const SYSTEM_DESIGN_UNLOCKS: readonly string[] = [
+  "A structured design workspace with 1-click intern and senior scaffolds",
+  "Persistent saved design drafts across both Apply and Push Harder prompts",
+  "Self-scoring rubrics and model-answer comparison revealed after you commit",
+  "Bite-sized micro-beat reading progress saved per lesson",
+  "Direct hand-off into timed AI-interviewed system design drills",
 ]
 
 export function LessonUnlockCard({
@@ -54,6 +62,8 @@ export function LessonUnlockCard({
   // Treat "still initializing" as signed out: see the module comment. This is deliberate, not a
   // missing loading state.
   const signedIn = initialized && Boolean(user)
+  const isSystemDesign = courseId === "system-design"
+  const unlocks = isSystemDesign ? SYSTEM_DESIGN_UNLOCKS : CODE_UNLOCKS
 
   const workspaceHref = lessonWorkspacePath(courseId, levelSlug, lessonId)
   const href = signedIn ? workspaceHref : `/login?redirect=${encodeURIComponent(workspaceHref)}`
@@ -67,15 +77,18 @@ export function LessonUnlockCard({
         id="lesson-unlock-heading"
         className="text-foreground text-lg font-semibold tracking-tight"
       >
-        Run it, get graded, keep your progress
+        {isSystemDesign
+          ? "Write your design, score it, keep your progress"
+          : "Run it, get graded, keep your progress"}
       </h2>
       <p className="text-muted-foreground mt-2 text-sm text-pretty">
-        You have just read the whole lesson. The practice half runs in your browser, and it needs an
-        account so your work has somewhere to live.
+        {isSystemDesign
+          ? "You have just read the whole concept. Open the workspace to write your own architecture answer, self-score against the rubric, and save your progress."
+          : "You have just read the whole lesson. The practice half runs in your browser, and it needs an account so your work has somewhere to live."}
       </p>
 
       <ul className="mt-4 flex flex-col gap-2">
-        {UNLOCKS.map((unlock) => (
+        {unlocks.map((unlock) => (
           <li key={unlock} className="text-foreground/90 flex items-start gap-2.5 text-sm">
             <Check className="text-accent-strong mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="text-pretty">{unlock}</span>
@@ -93,7 +106,11 @@ export function LessonUnlockCard({
           }
           className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 group inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          {signedIn ? "Open the workspace" : "Sign in to practice this lesson"}
+          {signedIn
+            ? isSystemDesign
+              ? "Open the design workspace"
+              : "Open the workspace"
+            : "Sign in to practice this lesson"}
           <ArrowRight
             className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
             aria-hidden="true"
@@ -103,7 +120,7 @@ export function LessonUnlockCard({
             signed-in learner moves nothing below it. */}
         <p className="text-muted-foreground mt-3 text-xs">
           {signedIn
-            ? "Your progress saves as you go, and the lesson comes back for review."
+            ? "Your answers and completion status save automatically across devices."
             : "Free to start. The courses do not cost anything to work through."}
         </p>
       </div>

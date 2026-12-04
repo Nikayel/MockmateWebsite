@@ -152,20 +152,24 @@ export function composeItemResponse(
     optional.latency_ms = Math.round(Math.min(input.latencyMs, MAX_LATENCY_MS))
   }
 
+  const courseId = courseIdFromLessonId(input.lessonId)
+
   return {
     id,
     user_id: userId,
     timestamp: now.toISOString(),
     kind: input.kind,
-    course_id: courseIdFromLessonId(input.lessonId),
+    course_id: courseId,
     lesson_id: input.lessonId,
     level_id: input.levelId,
     item_id: input.itemId,
     section: input.section,
     skills: input.skills ?? [],
-    // Canonical vocabulary alongside the authored chips. Analysis groups by this;
-    // `skills` stays exactly as a human wrote it. See knowledge-components.ts.
-    knowledge_components: toKnowledgeComponents(input.skills),
+    // Canonical vocabulary alongside the authored chips. `SKILL_TO_KC` is currently a
+    // Python-only taxonomy (`py.*`), so only map Python rows — running it on System Design
+    // or Data Engineering skills previously mis-tagged DB `indexing` as `py.strings` and
+    // network `protocols` as `py.oop`.
+    knowledge_components: courseId === "python" ? toKnowledgeComponents(input.skills) : [],
     // The learner's consent state AT THE MOMENT OF OBSERVATION. See research-consent.ts
     // for why this is stamped rather than joined at export.
     research_consent: researchConsent,

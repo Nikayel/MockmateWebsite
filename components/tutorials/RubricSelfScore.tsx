@@ -48,7 +48,7 @@ const BAND_LABEL: Record<RubricBand, string> = {
 /** Selected-band styling. Weak is amber, not red: it is a starting point, not a failure. */
 const BAND_SELECTED: Record<RubricBand, string> = {
   weak: "border-warning/60 bg-warning/10",
-  adequate: "border-sky-500/60 bg-sky-500/10",
+  adequate: "border-accent/60 bg-accent/10",
   strong: "border-success/60 bg-success/10",
 }
 
@@ -106,8 +106,12 @@ export function RubricSelfScore({ exerciseId, dimensions }: RubricSelfScoreProps
           <li key={dimension.name} className="flex flex-col gap-2">
             <fieldset>
               <legend className="text-foreground text-xs font-semibold">{dimension.name}</legend>
-              <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
-                {RUBRIC_BANDS.map((band) => {
+              <div
+                role="radiogroup"
+                aria-label={dimension.name}
+                className="mt-1.5 grid gap-2 sm:grid-cols-3"
+              >
+                {RUBRIC_BANDS.map((band, bandIndex) => {
                   const selected = score[index] === band
                   return (
                     <button
@@ -116,7 +120,21 @@ export function RubricSelfScore({ exerciseId, dimensions }: RubricSelfScoreProps
                       role="radio"
                       aria-checked={selected}
                       onClick={() => choose(index, band)}
-                      className={`border-border hover:border-accent/50 flex flex-col gap-1 rounded-lg border p-2.5 text-left transition-colors ${
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                          e.preventDefault()
+                          choose(index, RUBRIC_BANDS[(bandIndex + 1) % RUBRIC_BANDS.length]!)
+                        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                          e.preventDefault()
+                          choose(
+                            index,
+                            RUBRIC_BANDS[
+                              (bandIndex - 1 + RUBRIC_BANDS.length) % RUBRIC_BANDS.length
+                            ]!
+                          )
+                        }
+                      }}
+                      className={`border-border hover:border-accent/50 focus-visible:ring-accent/50 flex min-h-11 flex-col gap-1 rounded-lg border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none ${
                         selected ? BAND_SELECTED[band] : "bg-background/40"
                       }`}
                     >

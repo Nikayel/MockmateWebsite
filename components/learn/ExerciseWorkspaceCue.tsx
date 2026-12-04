@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRight, SquareTerminal } from "lucide-react"
+import { ArrowRight, PenLine, SquareTerminal } from "lucide-react"
 
 import { useAuth } from "@/lib/auth-context"
 import { lessonWorkspacePath } from "@/lib/tutorials/lesson-routes"
@@ -47,6 +47,7 @@ export function ExerciseWorkspaceCue({
 }: ExerciseWorkspaceCueProps) {
   const { user, initialized } = useAuth()
   const signedIn = initialized && Boolean(user)
+  const isSystemDesign = courseId === "system-design"
 
   const workspaceHref = lessonWorkspacePath(courseId, levelSlug, lessonId)
   const href = signedIn ? workspaceHref : `/login?redirect=${encodeURIComponent(workspaceHref)}`
@@ -57,13 +58,27 @@ export function ExerciseWorkspaceCue({
         href={href}
         aria-label={
           signedIn
-            ? `Open the editor for the ${phaseLabel} exercise`
-            : `Sign in to solve the ${phaseLabel} exercise here`
+            ? isSystemDesign
+              ? `Open the design workspace for the ${phaseLabel} prompt`
+              : `Open the editor for the ${phaseLabel} exercise`
+            : isSystemDesign
+              ? `Sign in to write your answer for the ${phaseLabel} prompt`
+              : `Sign in to solve the ${phaseLabel} exercise here`
         }
         className="text-accent-strong hover:text-accent-strong/80 focus-visible:ring-accent/50 group inline-flex items-center gap-1.5 rounded-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
-        <SquareTerminal className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {signedIn ? "Open the editor and solve it here" : "Solve it here in your browser"}
+        {isSystemDesign ? (
+          <PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <SquareTerminal className="h-4 w-4 shrink-0" aria-hidden="true" />
+        )}
+        {signedIn
+          ? isSystemDesign
+            ? "Write your answer and reveal the model"
+            : "Open the editor and solve it here"
+          : isSystemDesign
+            ? "Draft your design answer here"
+            : "Solve it here in your browser"}
         <ArrowRight
           className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
           aria-hidden="true"
@@ -73,7 +88,9 @@ export function ExerciseWorkspaceCue({
           nothing to install. Claiming "no setup" on a page whose editor needed a local toolchain
           would be the kind of promise a reader checks once and never trusts again. */}
       <span className="text-muted-foreground">
-        Nothing to install, and your work saves as you go.
+        {isSystemDesign
+          ? "Save your draft, compare against the model answer, and track progress."
+          : "Nothing to install, and your work saves as you go."}
       </span>
     </p>
   )

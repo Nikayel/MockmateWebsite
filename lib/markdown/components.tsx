@@ -3,11 +3,15 @@ import { Components } from "react-markdown"
 import { ChevronRight } from "lucide-react"
 import { CsDiagram } from "@/components/tutorials/diagrams/CsDiagram"
 import { CsWidget } from "@/components/tutorials/widgets/CsWidget"
+import { slugifyHeading } from "@/lib/tutorials/teach-segments"
 
 /** Flatten react-markdown code-fence children (string | string[]) to the raw fence text. */
 function fenceText(children: React.ReactNode): string {
   if (typeof children === "string") return children
   if (Array.isArray(children)) return children.map(fenceText).join("")
+  if (isValidElement(children)) {
+    return fenceText((children.props as { children?: React.ReactNode })?.children)
+  }
   return ""
 }
 
@@ -34,9 +38,9 @@ function isRenderedFenceChild(children: React.ReactNode): boolean {
  * chevron transition is disabled there explicitly).
  */
 export const markdownComponents = {
-  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+  p: ({ children }) => <p className="mb-3.5 leading-7 last:mb-0">{children}</p>,
   li: ({ children }) => <li>{children}</li>,
-  strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+  strong: ({ children }) => <strong className="text-foreground font-semibold">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
 
   // Code blocks (``` code ```) - for ASCII art diagrams. A ```csdiagram or ```cswidget
@@ -99,8 +103,14 @@ export const markdownComponents = {
     )
   },
 
-  ul: ({ children }) => <ul className="mb-2 list-inside list-disc space-y-1">{children}</ul>,
-  ol: ({ children }) => <ol className="mb-2 list-inside list-decimal space-y-1">{children}</ol>,
+  ul: ({ children }) => (
+    <ul className="mb-3.5 list-outside list-disc space-y-1.5 pl-5 leading-relaxed">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="mb-3.5 list-outside list-decimal space-y-1.5 pl-5 leading-relaxed">
+      {children}
+    </ol>
+  ),
 
   // Tables — rendered from GFM markdown. Styled to match SqlResultGrid so prose
   // comparison tables and live SQL result grids read as one system: a rounded
@@ -133,22 +143,69 @@ export const markdownComponents = {
     <td className="border-border/60 border-b px-3 py-2 align-top">{children}</td>
   ),
 
-  // Blockquotes - for notes/hints
+  // Blockquotes - warm clay accent callout matching the Learn palette
   blockquote: ({ children }) => (
-    <blockquote className="text-foreground/80 my-2 border-l-2 border-blue-500/50 bg-blue-500/5 py-1 pl-3 italic">
+    <blockquote className="border-accent/50 bg-accent/[0.06] text-foreground/90 my-4 rounded-r-lg border-l-2 py-2 pr-3 pl-4 italic">
       {children}
     </blockquote>
   ),
 
-  // Headings — semantic tokens so they stay legible in light and dark
-  h1: ({ children }) => <h1 className="text-foreground mb-3 text-lg font-bold">{children}</h1>,
-  h2: ({ children }) => (
-    <h2 className="text-foreground mb-2 text-base font-semibold">{children}</h2>
+  // Headings — clear visual hierarchy with deterministic anchor ids for in-page TOC deep-links
+  h1: ({ children }) => (
+    <h1 className="text-foreground mt-6 mb-3 text-xl font-bold tracking-tight first:mt-0">
+      {children}
+    </h1>
   ),
-  h3: ({ children }) => <h3 className="text-foreground mb-2 text-sm font-semibold">{children}</h3>,
+  h2: ({ children }) => {
+    const id = slugifyHeading(fenceText(children)) || undefined
+    return (
+      <h2
+        id={id}
+        className="text-foreground mt-7 mb-3 scroll-mt-24 text-lg font-semibold tracking-tight first:mt-0 sm:text-xl"
+      >
+        {children}
+      </h2>
+    )
+  },
+  h3: ({ children }) => {
+    const id = slugifyHeading(fenceText(children)) || undefined
+    return (
+      <h3
+        id={id}
+        className="text-foreground mt-5 mb-2 scroll-mt-24 text-base font-semibold tracking-tight first:mt-0"
+      >
+        {children}
+      </h3>
+    )
+  },
 
   // Horizontal rule
-  hr: () => <hr className="border-border my-4" />,
+  hr: () => <hr className="border-border my-5" />,
+
+  // Editorial illustrations (e.g. Gemini-generated visual metaphors in /images/learn/system-design/).
+  // Rendered inside a framed figure with reserved aspect stability and caption from alt text.
+  img: ({ src, alt }) => {
+    if (!src) return null
+    return (
+      <figure className="border-border bg-card/60 my-5 overflow-hidden rounded-xl border shadow-xs">
+        <div className="bg-[#FAF7F2] dark:bg-[#FAF7F2]/95">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={alt ?? ""}
+            loading="lazy"
+            decoding="async"
+            className="mx-auto block h-auto max-h-[420px] w-full object-contain"
+          />
+        </div>
+        {alt && (
+          <figcaption className="border-border/60 text-muted-foreground border-t px-4 py-2 text-xs leading-relaxed">
+            {alt}
+          </figcaption>
+        )}
+      </figure>
+    )
+  },
 
   // Links. Only OFF-SITE destinations open a new tab: these components render 17 consumers,
   // including every lesson's teach prose, and forcing `target="_blank"` on an in-app link
@@ -159,7 +216,7 @@ export const markdownComponents = {
     return (
       <a
         href={href}
-        className="text-blue-600 underline hover:opacity-80 dark:text-blue-400"
+        className="text-accent-strong decoration-accent/40 hover:decoration-accent-strong underline underline-offset-4 transition-colors"
         {...(!isInternal && { target: "_blank", rel: "noopener noreferrer" })}
       >
         {children}

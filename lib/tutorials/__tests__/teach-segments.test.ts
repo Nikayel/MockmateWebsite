@@ -80,7 +80,7 @@ describe("segmentTeachMarkdown", () => {
     expect(segments[segments.length - 1]).not.toMatch(/^## Recap/)
   })
 
-  it("segments every real SD lesson losslessly within the 1-4 envelope", () => {
+  it("segments every real SD lesson losslessly within the 1-6 micro-beat envelope", () => {
     let segmented = 0
     for (const level of SYSTEM_DESIGN_LEVELS) {
       for (const mod of level.modules) {
@@ -88,14 +88,29 @@ describe("segmentTeachMarkdown", () => {
           const md = lesson.teach.markdown
           const segments = segmentTeachMarkdown(md)
           expect(segments.length).toBeGreaterThanOrEqual(1)
-          expect(segments.length).toBeLessThanOrEqual(4)
+          expect(segments.length).toBeLessThanOrEqual(6)
           expect(segments.join("\n")).toBe(md)
           if (segments.length > 1) segmented++
         }
       }
     }
-    // The whole point of the feature: the long teaches actually get paced.
-    expect(segmented).toBeGreaterThan(100)
+    // Every long teach with multiple headings should now be paced (previously 43 deadlocked).
+    expect(segmented).toBeGreaterThan(200)
+  })
+
+  it("breaks the greedy-packer deadlock on sd-l0-nonfunctional-requirements and sd-l0-storage-bandwidth-cache", () => {
+    const all = SYSTEM_DESIGN_LEVELS.flatMap((l) => l.modules).flatMap((m) => m.lessons)
+    for (const id of [
+      "sd-l0-nonfunctional-requirements",
+      "sd-l0-storage-bandwidth-cache",
+      "sd-l0-functional-requirements",
+    ]) {
+      const lesson = all.find((l) => l.id === id)
+      expect(lesson).toBeDefined()
+      const segments = segmentTeachMarkdown(lesson!.teach.markdown)
+      expect(segments.length, `${id} must segment into bite-sized beats`).toBeGreaterThanOrEqual(2)
+      expect(segments.join("\n")).toBe(lesson!.teach.markdown)
+    }
   })
 
   it("paces on prose, so a diagram-heavy lesson is not silently unsegmented", () => {
