@@ -1,6 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { Timer } from "lucide-react"
 import { listSystemDesignLevels } from "@/lib/tutorials/system-design/registry"
 import { learnTrackMetadata } from "@/lib/seo/learn-metadata"
 import { learnCourseSchemaInput } from "@/lib/seo/learn-course-schema"
@@ -65,32 +63,9 @@ export default function LearnSystemDesignPage() {
           { name: "System Design", url: trackPath("system-design") },
         ]}
       />
-      <LearnPathTopBar label="Learn System Design" />
-      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
-        <SystemDesignPath
-          levels={pathLevels}
-          lessonIndex={lessonIndex}
-          header={
-            <header className="min-w-0">
-              <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl">
-                System Design
-              </h1>
-              <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
-                <span>
-                  {levels.length} levels · {lessonIndex.length} lessons
-                </span>
-                <span aria-hidden="true">·</span>
-                <Link
-                  href="#drills"
-                  className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex items-center gap-1 rounded-sm underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  Timed AI drills
-                </Link>
-              </p>
-            </header>
-          }
-        />
+      <LearnPathTopBar label="System Design" containerClass="max-w-[48rem]" />
+      <div className="mx-auto max-w-[48rem] px-4 py-10 sm:px-6 sm:py-12">
+        <SystemDesignPath levels={pathLevels} lessonIndex={lessonIndex} />
 
         {/* Below the levels on purpose. The levels are the course; a drill is the round you take
             once you can hold the concepts, so it reads as the end of the page rather than a rival

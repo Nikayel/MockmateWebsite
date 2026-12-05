@@ -52,10 +52,10 @@ export function RoadmapCommandPalette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="bg-foreground/30 fixed inset-0 z-[60] backdrop-blur-xs" />
+        <Dialog.Overlay className="bg-foreground/25 fixed inset-0 z-[60]" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="border-border bg-card/95 fixed top-[12vh] left-1/2 z-[70] w-[min(38rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl focus:outline-none"
+          className="border-border bg-card fixed top-[12vh] left-1/2 z-[70] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-lg border focus:outline-none"
         >
           <Dialog.Title className="sr-only">Search System Design lessons and tracks</Dialog.Title>
           <Command label="Search System Design lessons" className="flex flex-col">
@@ -162,7 +162,7 @@ export function RoadmapCommandPalette({
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <Compass
-                        className="text-accent-strong h-3.5 w-3.5 shrink-0"
+                        className="text-muted-foreground h-3.5 w-3.5 shrink-0"
                         aria-hidden="true"
                       />
                       <span className="text-foreground truncate font-medium">
