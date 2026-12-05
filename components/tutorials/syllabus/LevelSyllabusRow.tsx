@@ -106,10 +106,16 @@ export function LevelSyllabusRow({
         </span>
 
         <div className="min-w-0">
-          <button
-            type="button"
-            onClick={onToggleOpen}
+          {/* Real `<a href>` in SSR HTML for crawlers & modifier/middle-click; plain primary click expands inline. */}
+          <Link
+            href={levelPath("system-design", level.slug)}
+            aria-label={level.title}
             aria-expanded={isOpen}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+              e.preventDefault()
+              onToggleOpen()
+            }}
             className="focus-visible:ring-foreground block w-full text-left focus-visible:ring-2 focus-visible:outline-none"
           >
             <span
@@ -123,34 +129,24 @@ export function LevelSyllabusRow({
             <span className="text-muted-foreground mt-0.5 hidden text-xs leading-relaxed text-pretty sm:block">
               {level.tagline}
             </span>
-          </button>
-        </div>
-
-        <div className="flex shrink-0 items-baseline gap-3">
-          <button
-            type="button"
-            onClick={onToggleOpen}
-            aria-expanded={isOpen}
-            className={[
-              "focus-visible:ring-foreground font-mono text-xs tabular-nums focus-visible:ring-2 focus-visible:outline-none",
-              isComplete ? "text-success font-medium" : "text-muted-foreground",
-            ].join(" ")}
-          >
-            {isComplete
-              ? `✓ ${doneCount}/${totalCount}`
-              : doneCount > 0
-                ? `${doneCount}/${totalCount}`
-                : `${totalCount} lessons`}
-          </button>
-          <Link
-            href={levelPath("system-design", level.slug)}
-            aria-label={level.title}
-            title={`Open ${level.title}`}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-foreground text-xs underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-          >
-            Index
           </Link>
         </div>
+
+        <button
+          type="button"
+          onClick={onToggleOpen}
+          aria-expanded={isOpen}
+          className={[
+            "focus-visible:ring-foreground shrink-0 font-mono text-xs tabular-nums focus-visible:ring-2 focus-visible:outline-none",
+            isComplete ? "text-success font-medium" : "text-muted-foreground",
+          ].join(" ")}
+        >
+          {isComplete
+            ? `✓ ${doneCount}/${totalCount}`
+            : doneCount > 0
+              ? `${doneCount}/${totalCount}`
+              : `${totalCount} lessons`}
+        </button>
       </div>
 
       {/* Inline disclosure — prereqs & lessons appear ONLY when opened */}
