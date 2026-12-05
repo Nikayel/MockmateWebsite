@@ -8,12 +8,9 @@ import {
   Eye,
   EyeOff,
   FileText,
-  ListChecks,
-  PenLine,
   RefreshCw,
   RotateCcw,
   Save,
-  Table2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
@@ -301,11 +298,10 @@ export function DesignAnswerPanel({
                 {exercise.supplied && (
                   <section
                     aria-label={exercise.supplied.label}
-                    className="border-border bg-card/60 flex flex-col gap-2 rounded-xl border p-3"
+                    className="border-border flex flex-col gap-2 border-t pt-4"
                   >
-                    <p className="text-foreground inline-flex items-center gap-1.5 text-xs font-semibold">
-                      <FileText className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
-                      {exercise.supplied.label}
+                    <p className="text-foreground text-xs font-semibold">
+                      {exercise.supplied.label}{" "}
                       <span className="text-muted-foreground font-normal">(read only)</span>
                     </p>
                     <div className="prose prose-sm dark:prose-invert max-w-none overflow-x-auto text-xs">
@@ -314,12 +310,9 @@ export function DesignAnswerPanel({
                   </section>
                 )}
                 {exercise.thinkAbout.length > 0 && (
-                  <div className="border-border bg-muted/20 flex flex-col gap-2 rounded-xl border p-3">
-                    <p className="text-foreground inline-flex items-center gap-1.5 text-xs font-semibold">
-                      <ListChecks className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
-                      Think about
-                    </p>
-                    <ul className="flex flex-col gap-1.5">
+                  <div className="border-border flex flex-col gap-2 border-t pt-4">
+                    <p className="text-muted-foreground text-xs font-semibold">Think about</p>
+                    <ul className="flex flex-col gap-2">
                       {exercise.thinkAbout.map((item, i) => (
                         <li key={i}>
                           <label className="text-muted-foreground flex cursor-pointer items-start gap-2 text-xs leading-relaxed">
@@ -327,7 +320,7 @@ export function DesignAnswerPanel({
                               type="checkbox"
                               checked={Boolean(checked[i])}
                               onChange={() => setChecked((prev) => ({ ...prev, [i]: !prev[i] }))}
-                              className="accent-accent mt-0.5 h-3.5 w-3.5 shrink-0"
+                              className="accent-foreground mt-0.5 h-3.5 w-3.5 shrink-0"
                             />
                             <span className={checked[i] ? "line-through opacity-70" : undefined}>
                               {renderInlineCode(item)}
@@ -362,12 +355,11 @@ export function DesignAnswerPanel({
         </div>
       ) : (
         <div ref={containerRef} className="flex flex-col gap-3.5">
-          {/* Main Answer Composer */}
-          <div className="border-border bg-card overflow-hidden rounded-xl border">
-            {/* Calm Toolbar: Write | Preview + Scaffolds + GUI Tradeoff Toggle */}
-            <div className="border-border bg-muted/40 flex flex-wrap items-center gap-2 border-b px-3 py-2">
+          {/* Borderless typographic answer composer */}
+          <div className="flex flex-col">
+            <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b pb-2">
               <div
-                className="border-border bg-background inline-flex items-center rounded-lg border p-0.5"
+                className="flex items-center gap-4"
                 role="tablist"
                 aria-label="Answer editor mode"
               >
@@ -377,13 +369,12 @@ export function DesignAnswerPanel({
                   aria-selected={editorMode === "write"}
                   onClick={() => setEditorMode("write")}
                   className={[
-                    "focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                    "focus-visible:ring-foreground border-b-[1.5px] pb-1 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
                     editorMode === "write"
-                      ? "bg-muted text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "border-foreground text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground border-transparent",
                   ].join(" ")}
                 >
-                  <PenLine className="h-3 w-3" aria-hidden="true" />
                   Write
                 </button>
                 <button
@@ -392,25 +383,24 @@ export function DesignAnswerPanel({
                   aria-selected={editorMode === "preview"}
                   onClick={() => setEditorMode("preview")}
                   className={[
-                    "focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                    "focus-visible:ring-foreground border-b-[1.5px] pb-1 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
                     editorMode === "preview"
-                      ? "bg-muted text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "border-foreground text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground border-transparent",
                   ].join(" ")}
                 >
-                  <Eye className="h-3 w-3" aria-hidden="true" />
                   Preview
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-4 text-xs">
                 {DESIGN_SCAFFOLDS.map((scaffold) => (
                   <button
                     key={scaffold.id}
                     type="button"
                     disabled={loading}
                     onClick={() => applyScaffold(scaffold.body)}
-                    className="border-border bg-background text-muted-foreground hover:border-accent/40 hover:text-foreground focus-visible:ring-accent/50 h-7 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
+                    className="text-muted-foreground hover:text-foreground focus-visible:ring-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                   >
                     + {scaffold.label}
                   </button>
@@ -422,32 +412,26 @@ export function DesignAnswerPanel({
                   onClick={openOrScrollTradeoffs}
                   aria-pressed={Boolean(tradeoffRows)}
                   className={[
-                    "focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40",
+                    "focus-visible:ring-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40",
                     tradeoffRows
-                      ? "border-accent/50 bg-accent/10 text-accent-strong"
-                      : "border-border bg-background text-muted-foreground hover:border-accent/40 hover:text-foreground",
+                      ? "text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground",
                   ].join(" ")}
                 >
-                  <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Tradeoff table
                 </button>
-              </div>
 
-              <div className="text-muted-foreground ml-auto flex items-center gap-2 text-xs tabular-nums">
-                {isDirty && answer.trim().length > 0 && !saveError && (
-                  <span className="hidden sm:inline">Draft saved ·</span>
-                )}
-                <span>
+                <span className="text-muted-foreground font-mono tabular-nums">
                   {wordCount} {wordCount === 1 ? "word" : "words"}
                 </span>
               </div>
             </div>
 
-            {/* Interactive Section Jump Bar — appears whenever the answer has headings or a matrix */}
+            {/* Plain section jump strip */}
             {(sections.length > 0 || tradeoffRows) && !loading && (
               <nav
                 aria-label="Jump to answer section"
-                className="border-border bg-muted/20 flex items-center gap-1.5 overflow-x-auto border-b px-3 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="border-border flex items-center gap-4 overflow-x-auto border-b py-2 text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {sections.map((section, idx) => {
                   const active = editorMode === "write" && activeSectionIdx === idx
@@ -457,10 +441,10 @@ export function DesignAnswerPanel({
                       type="button"
                       onClick={() => jumpToSection(idx)}
                       className={[
-                        "focus-visible:ring-accent/50 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                        "focus-visible:ring-foreground shrink-0 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none",
                         active
-                          ? "bg-accent/15 text-accent-strong"
-                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                          ? "text-foreground font-medium"
+                          : "text-muted-foreground hover:text-foreground",
                       ].join(" ")}
                     >
                       {section.shortTitle}
@@ -471,9 +455,8 @@ export function DesignAnswerPanel({
                   <button
                     type="button"
                     onClick={openOrScrollTradeoffs}
-                    className="text-muted-foreground hover:bg-muted/70 hover:text-foreground focus-visible:ring-accent/50 inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    className="text-muted-foreground hover:text-foreground focus-visible:ring-foreground shrink-0 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
-                    <Table2 className="h-3 w-3" aria-hidden="true" />
                     Tradeoffs ({tradeoffRows.length})
                   </button>
                 )}
@@ -481,21 +464,19 @@ export function DesignAnswerPanel({
             )}
 
             {loading ? (
-              <div className="flex flex-col gap-2 p-4" aria-hidden="true">
+              <div className="flex flex-col gap-2 py-4" aria-hidden="true">
                 <div className="bg-muted h-3 w-3/4 animate-pulse rounded" />
                 <div className="bg-muted h-3 w-full animate-pulse rounded" />
                 <div className="bg-muted h-3 w-2/3 animate-pulse rounded" />
               </div>
             ) : editorMode === "preview" ? (
-              <div className="min-h-[260px] px-4 py-4">
+              <div className="min-h-[240px] py-4">
                 {answer.trim() ? (
                   <div className="prose prose-sm dark:prose-invert max-w-none">
                     <MarkdownRenderer content={answer} variant="learn" />
                   </div>
                 ) : (
-                  <p className="text-muted-foreground text-sm">
-                    Nothing written yet. Switch to Write or insert a template to get started.
-                  </p>
+                  <p className="text-muted-foreground text-sm">Nothing written yet.</p>
                 )}
               </div>
             ) : (
@@ -507,10 +488,8 @@ export function DesignAnswerPanel({
                 onKeyUp={syncActiveSectionFromCaret}
                 spellCheck
                 aria-label="Your design answer"
-                placeholder={
-                  "Write your architecture notes here (use ## headings to enable section jump pills above).\n\nNeed to weigh options? Click Tradeoff table above for a visual comparison grid."
-                }
-                className="text-foreground placeholder:text-muted-foreground min-h-[260px] w-full resize-y bg-transparent px-4 py-3.5 text-sm leading-relaxed focus:outline-none"
+                placeholder="Write your architecture notes (use ## headings to jump between sections, or open Tradeoff table above)."
+                className="text-foreground placeholder:text-muted-foreground min-h-[240px] w-full resize-y bg-transparent py-4 text-sm leading-relaxed focus:outline-none"
               />
             )}
           </div>
@@ -538,7 +517,13 @@ export function DesignAnswerPanel({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => void handleSave()} disabled={!canSave} className="gap-2">
+            <Button
+              onClick={() => void handleSave()}
+              disabled={!canSave}
+              className={
+                canSave ? "bg-accent-strong text-accent-foreground hover:bg-accent gap-2" : "gap-2"
+              }
+            >
               <Save className="h-4 w-4" />
               {saving ? "Saving…" : hasSaved && !isDirty ? "Saved" : "Save answer"}
             </Button>
@@ -596,9 +581,9 @@ export function DesignAnswerPanel({
           </div>
 
           {needsMoreRecall && (
-            <p className="text-accent-strong text-xs">
-              Tip: jot at least a few bullets in your own words before saving — active recall is
-              what makes the comparison stick.
+            <p className="text-muted-foreground text-xs">
+              Jot a few bullets in your own words before saving — active recall is what makes the
+              comparison stick.
             </p>
           )}
 
@@ -646,15 +631,9 @@ export function DesignAnswerPanel({
                   </div>
                 )}
 
-                <details
-                  open={!hasRubric}
-                  className="border-accent/30 bg-accent/[0.04] group rounded-xl border"
-                >
-                  <summary className="focus-visible:ring-accent/50 flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl p-4 select-none marker:content-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-                    <span className="text-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
-                      <Eye className="text-accent-strong h-4 w-4" aria-hidden="true" />
-                      Model answer
-                    </span>
+                <details open={!hasRubric} className="border-border group border-t pt-4">
+                  <summary className="focus-visible:ring-foreground flex cursor-pointer list-none items-center justify-between gap-2 select-none marker:content-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                    <span className="text-foreground text-sm font-semibold">Model answer</span>
                     <span className="text-muted-foreground text-xs">
                       <span className="group-open:hidden">
                         {hasRubric ? "Score above first, then click to reveal" : "Click to reveal"}
@@ -662,7 +641,7 @@ export function DesignAnswerPanel({
                       <span className="hidden group-open:inline">Hide outline</span>
                     </span>
                   </summary>
-                  <div className="border-accent/20 flex flex-col gap-2 border-t px-4 pt-3 pb-4">
+                  <div className="flex flex-col gap-2 pt-3">
                     <p className="text-muted-foreground text-xs">
                       Compare against your own answer. A strong answer covers most of these; note
                       what you missed.
