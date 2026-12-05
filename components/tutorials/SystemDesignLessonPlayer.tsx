@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Check, Flame, PenLine } from "lucide-react"
+import { Check } from "lucide-react"
 import { toast } from "sonner"
 import { freshSections, useTutorialStore } from "@/lib/stores/tutorial-store"
 import type { EntryPhase } from "@/lib/tutorials/entry-phase"
@@ -14,18 +14,16 @@ import { appendTrackParam, type SystemDesignTrackId } from "@/lib/tutorials/syst
 import { buildLessonCompletionInput, saveLessonProgress } from "@/lib/tutorials/progress-client"
 import type { DesignLesson, LessonSection } from "@/lib/tutorials/types"
 import { DesignAnswerPanel } from "./DesignAnswerPanel"
-import { LessonCompletePanel } from "./LessonCompletePanel"
 import { LessonHeader } from "./LessonHeader"
 import { LessonErrorBanner, LessonLoadingState } from "./LessonProgressStates"
 import { LessonTelemetryProvider } from "./LessonTelemetryProvider"
 import { LessonWorkspaceShell } from "./LessonWorkspaceShell"
-import { SectionDoneButton } from "./SectionDoneButton"
 import { TeachPanel } from "./TeachPanel"
 import { notifyLessonCompletedChange } from "./useCompletedLessons"
 import { useDesignAnswers } from "./useDesignAnswers"
 import { useLessonFlow } from "./useLessonFlow"
 
-/** Apply and Practice share one Design screen, so practice renders as apply. */
+/** Apply and Practice share one Practice screen, so practice renders as apply. */
 const designPhaseFor = (section: LessonSection): LessonSection =>
   section === "practice" ? "apply" : section
 
@@ -33,19 +31,20 @@ export interface SystemDesignLessonPlayerProps {
   lesson: DesignLesson
   level: LeanTutorialLevel
   nav: LessonNavModel
-  /** Optional paired timed AI mock drill resolved server-side (keeps scenarios out of client bundle). */
   drill?: LessonDrill | null
-  /** Optional curated related concepts resolved server-side for post-completion exploration. */
   relatedLinks?: ResolvedRelatedLink[]
-  /** Active goal track carried across workspace navigation (`?track=intern`, `?track=crypto`, etc.). */
   trackId?: SystemDesignTrackId
-  /** Concise header badge shown when stepping through a curated track (e.g. `"Intern · 2 / 37"`). */
   trackBadge?: string
   onSectionComplete?: (section: LessonSection) => void
-  /** `?start=apply` from the public reading page: Read is already done. */
   entryPhase?: EntryPhase | null
 }
 
+/**
+ * Calm System Design lesson player:
+ *  - ONE progress meter (2px top-edge hairline in `LessonWorkspaceShell`).
+ *  - ONE place that shows "done" (the single footer toggle).
+ *  - ONE next action in terracotta accent (Continue to practice -> Save answer -> Next lesson).
+ */
 export function SystemDesignLessonPlayer({
   lesson,
   level,
@@ -71,7 +70,7 @@ export function SystemDesignLessonPlayer({
     phaseFor: designPhaseFor,
     scrollKey: designPhase,
   })
-  const { sections, active, goToSection, passedSections, markPassed, markComplete } = flow
+  const { sections, active, goToSection, markPassed, markComplete } = flow
 
   const answers = useDesignAnswers({
     lessonId: lesson.id,
@@ -80,12 +79,10 @@ export function SystemDesignLessonPlayer({
     activeExercise: designExercise,
   })
 
-  // Done here is the learner's own call on a free-text design, not a graded pass, so it stays an
-  // explicit click and finishes the lesson in one go.
-  const completeDesign = () => {
-    markComplete("apply")
-    markComplete("practice")
-  }
+  const showDesign = active === "apply" || active === "practice"
+  const lessonComplete = sections.practice === "completed"
+  const practiceUnlocked = answers.isSaved(lesson.apply.id) || sections.apply === "completed"
+  const practiceAnswered = answers.isSaved(lesson.practice.id)
 
   const markWholeLessonDone = () => {
     markComplete("teach")
@@ -99,8 +96,6 @@ export function SystemDesignLessonPlayer({
       lessonStatus: "not_started",
     })
     notifyLessonCompletedChange?.(lesson.id, false)
-    // `useTutorialProgressSync` skips saving all-not_started states to avoid creating empty docs
-    // on visit, so an explicit unmark writes the reset directly.
     void saveLessonProgress(buildLessonCompletionInput(lesson.id, level.id, false))
   }
 
@@ -111,7 +106,7 @@ export function SystemDesignLessonPlayer({
     opacity: 1,
   }
 
-  const toggleWorkspaceDone = () => {
+  const toggleDone = () => {
     if (lessonComplete) {
       unmarkWholeLesson()
       toast(`Unmarked "${lesson.title}"`, {
@@ -119,10 +114,7 @@ export function SystemDesignLessonPlayer({
         position: "bottom-center",
         duration: 4500,
         style: toastStyle,
-        action: {
-          label: "Undo",
-          onClick: () => markWholeLessonDone(),
-        },
+        action: { label: "Undo", onClick: () => markWholeLessonDone() },
       })
       return
     }
@@ -132,22 +124,14 @@ export function SystemDesignLessonPlayer({
       position: "bottom-center",
       duration: 4500,
       style: toastStyle,
-      action: {
-        label: "Undo",
-        onClick: () => unmarkWholeLesson(),
-      },
+      action: { label: "Undo", onClick: () => unmarkWholeLesson() },
     })
   }
 
-  const showDesign = active === "apply" || active === "practice"
-  const lessonComplete = sections.practice === "completed"
-  const practiceUnlocked = answers.isSaved(lesson.apply.id) || sections.apply === "completed"
-  const practiceAnswered = answers.isSaved(lesson.practice.id)
-
-  const floatingNext =
+  const nextAction =
     nav.nextStep.kind === "lesson"
       ? {
-          title: nav.nextStep.title,
+          label: `Next: ${nav.nextStep.title}`,
           href: appendTrackParam(
             lessonWorkspacePath("system-design", nav.nextStep.slug, nav.nextStep.id),
             trackId
@@ -155,13 +139,40 @@ export function SystemDesignLessonPlayer({
         }
       : nav.nextStep.kind === "level-complete"
         ? {
-            title: `Level ${nav.nextStep.levelId}`,
+            label: `Start Level ${nav.nextStep.levelId}`,
             href: appendTrackParam(
               lessonWorkspacePath("system-design", nav.nextStep.slug, nav.nextStep.id),
               trackId
             ),
           }
-        : null
+        : {
+            label: "Timed interview drills",
+            href: `${trackPath("system-design")}#drills`,
+          }
+
+  const doneControl = (
+    <button
+      type="button"
+      onClick={toggleDone}
+      aria-pressed={lessonComplete}
+      className={[
+        "focus-visible:ring-foreground inline-flex items-center gap-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        lessonComplete ? "text-success font-medium" : "text-muted-foreground hover:text-foreground",
+      ].join(" ")}
+    >
+      <span
+        className={[
+          "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+          lessonComplete
+            ? "border-success bg-success text-success-foreground"
+            : "border-muted-foreground",
+        ].join(" ")}
+      >
+        {lessonComplete && <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />}
+      </span>
+      <span>{lessonComplete ? "Done" : "Mark as done"}</span>
+    </button>
+  )
 
   return (
     <LessonTelemetryProvider lessonId={lesson.id} levelId={level.id} skills={lesson.skills}>
@@ -179,17 +190,16 @@ export function SystemDesignLessonPlayer({
         upNext={flow.upNext}
         levelModules={flow.levelModules}
         sectionOrder={["teach", "apply"]}
-        sectionLabels={{ apply: "Design" }}
+        sectionLabels={{ apply: "Practice" }}
         railStorageKey="cs_sd_rail"
         centerRef={flow.centerRef}
         backHref={appendTrackParam(trackPath("system-design"), trackId)}
         trackBadge={trackBadge}
         narrowContent={active === "teach"}
         calmChrome
-        isLessonCompleted={lessonComplete}
-        onToggleLessonDone={toggleWorkspaceDone}
+        lessonProgressPercent={lessonComplete ? 100 : showDesign ? 100 : 50}
       >
-        <LessonHeader lesson={lesson} compact={showDesign} splitReadDesign />
+        <LessonHeader lesson={lesson} compact={showDesign} quiet levelLabel={`Level ${level.id}`} />
 
         {flow.error && <LessonErrorBanner error={flow.error} onReload={flow.reload} />}
 
@@ -200,8 +210,10 @@ export function SystemDesignLessonPlayer({
             lessonId={lesson.id}
             teach={lesson.teach}
             teachCompleted={sections.teach === "completed"}
-            demoLabel="Hands-on code-along (Python)"
-            continueLabel="I've got it, let me design"
+            demoLabel="Code-along (Python)"
+            continueLabel="Continue to practice"
+            quietChrome
+            footerLeft={doneControl}
             onContinue={() => {
               markComplete("teach")
               goToSection("apply")
@@ -210,13 +222,12 @@ export function SystemDesignLessonPlayer({
         )}
 
         {!flow.isLoading && showDesign && (
-          <div className="flex flex-col gap-4">
-            {/* Switch cleanly between the primary Apply prompt and the unlocked Push Harder prompt. */}
+          <div className="flex flex-col gap-6">
             {practiceUnlocked && (
               <div
-                className="border-border bg-muted/30 inline-flex w-fit items-center gap-1 rounded-xl border p-1"
+                className="border-border flex items-center gap-5 border-b text-xs"
                 role="tablist"
-                aria-label="Design prompt level"
+                aria-label="Practice prompt"
               >
                 <button
                   type="button"
@@ -224,14 +235,13 @@ export function SystemDesignLessonPlayer({
                   aria-selected={designPhase === "apply"}
                   onClick={() => setDesignPhase("apply")}
                   className={[
-                    "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors",
+                    "focus-visible:ring-foreground border-b-[1.5px] pb-2 transition-colors focus-visible:ring-2 focus-visible:outline-none",
                     designPhase === "apply"
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "border-foreground text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground border-transparent",
                   ].join(" ")}
                 >
-                  <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-                  Core design
+                  Core prompt
                 </button>
                 <button
                   type="button"
@@ -239,15 +249,13 @@ export function SystemDesignLessonPlayer({
                   aria-selected={designPhase === "practice"}
                   onClick={() => setDesignPhase("practice")}
                   className={[
-                    "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors",
+                    "focus-visible:ring-foreground border-b-[1.5px] pb-2 transition-colors focus-visible:ring-2 focus-visible:outline-none",
                     designPhase === "practice"
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "border-foreground text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground border-transparent",
                   ].join(" ")}
                 >
-                  <Flame className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
-                  Push harder
-                  {practiceAnswered && <span className="text-success text-xs">(saved)</span>}
+                  Follow-up{practiceAnswered ? " (saved)" : ""}
                 </button>
               </div>
             )}
@@ -262,8 +270,8 @@ export function SystemDesignLessonPlayer({
               onReady={() => markPassed("apply")}
               brief={
                 designPhase === "practice"
-                  ? { eyebrow: "Practice", title: "Push harder" }
-                  : { eyebrow: "Design", title: "Your turn" }
+                  ? { eyebrow: "Follow-up", title: "Push further" }
+                  : { eyebrow: "Practice", title: "Your design" }
               }
               savedAnswer={answers.savedAnswerFor(designExercise.id)}
               onSave={answers.save}
@@ -274,49 +282,49 @@ export function SystemDesignLessonPlayer({
               onRevisitRead={() => goToSection("teach")}
             />
 
-            <SectionDoneButton
-              passed={Boolean(passedSections.apply)}
-              completed={sections.apply === "completed"}
-              onMarkDone={completeDesign}
-            />
+            {/* Single unified lesson footer: ONE "done" + ONE next action */}
+            <footer className="border-border flex flex-col gap-4 border-t pt-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  {doneControl}
+                  {lessonComplete && nav.nextStep.kind === "finished" && (
+                    <span className="text-muted-foreground text-xs">You finished the course</span>
+                  )}
+                </div>
 
-            {lessonComplete && (
-              <LessonCompletePanel
-                nextStep={nav.nextStep}
-                levelTitle={level.title}
-                lessonHref={(slug, id) =>
-                  appendTrackParam(lessonWorkspacePath("system-design", slug, id), trackId)
-                }
-                roadmapHref={appendTrackParam(trackPath("system-design"), trackId)}
-                finished={{
-                  href: `${trackPath("system-design")}#drills`,
-                  label: "Practice a timed mock drill",
-                }}
-                drill={drill}
-                relatedLinks={relatedLinks}
-              />
-            )}
-          </div>
-        )}
+                {lessonComplete && (
+                  <Link
+                    href={nextAction.href}
+                    className="bg-accent-strong text-accent-foreground hover:bg-accent focus-visible:ring-foreground inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    <span>{nextAction.label}</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                )}
+              </div>
 
-        {/* Calm floating bottom bar for 1-click completion & seamless track flow */}
-        {!flow.isLoading && floatingNext && !lessonComplete && (
-          <div className="pointer-events-none sticky bottom-4 z-10 mt-8 flex justify-center">
-            <div className="border-border bg-card/90 pointer-events-auto flex items-center gap-2.5 rounded-full border py-1.5 pr-1.5 pl-4 shadow-lg backdrop-blur-md">
-              <span className="text-muted-foreground hidden max-w-[200px] truncate text-xs sm:inline">
-                Up next:{" "}
-                <strong className="text-foreground font-medium">{floatingNext.title}</strong>
-              </span>
-              <Link
-                href={floatingNext.href}
-                onClick={() => markWholeLessonDone()}
-                className="bg-accent-strong text-accent-foreground hover:bg-accent/90 focus-visible:ring-accent/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]"
-              >
-                <Check className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden="true" />
-                <span>Mark done &amp; next</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
+              {lessonComplete && (drill || relatedLinks.length > 0) && (
+                <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                  {drill && (
+                    <Link
+                      href={drill.href}
+                      className="text-foreground underline-offset-4 hover:underline"
+                    >
+                      Try timed drill: {drill.title} ({drill.estimatedTime} min) →
+                    </Link>
+                  )}
+                  {relatedLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className="hover:text-foreground underline-offset-4 hover:underline"
+                    >
+                      {link.anchor}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </footer>
           </div>
         )}
       </LessonWorkspaceShell>

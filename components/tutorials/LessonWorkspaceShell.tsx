@@ -50,15 +50,14 @@ export interface LessonWorkspaceShellProps {
   /** True during Read phase so prose stays at a comfortable ~720px reading measure. */
   narrowContent?: boolean
   /**
-   * Apple-HIG calm workspace mode (opted into by System Design): removes the permanent desktop
-   * left rail in favor of an on-demand slide-over outline triggered from the breadcrumb, centers
-   * the Read/Design segmented control in the 48px header, and exposes a 1-click "Mark done" pill.
+   * Minimal calm workspace mode (opted into by System Design):
+   *  - Removes the permanent desktop rail (outline opens on demand from the breadcrumb).
+   *  - ONE progress meter: a single 2px bottom hairline across the 48px header.
+   *  - Plain underlined Read | Practice tabs, zero frosted glass, zero header "Mark done" pill.
    */
   calmChrome?: boolean
-  /** Current lesson completion state when `onToggleLessonDone` is provided. */
-  isLessonCompleted?: boolean
-  /** Direct 1-click completion toggle right in the workspace top bar. */
-  onToggleLessonDone?: () => void
+  /** 0–100 progress for the single 2px top-bar meter when `calmChrome` is enabled. */
+  lessonProgressPercent?: number
   children: ReactNode
 }
 
@@ -83,8 +82,7 @@ export function LessonWorkspaceShell({
   trackBadge,
   narrowContent = false,
   calmChrome = false,
-  isLessonCompleted = false,
-  onToggleLessonDone,
+  lessonProgressPercent = 50,
   children,
 }: LessonWorkspaceShellProps) {
   const [rail, setRail] = usePersistentState(railStorageKey, "0")
@@ -112,105 +110,83 @@ export function LessonWorkspaceShell({
         Skip to lesson
       </a>
 
-      <header className="border-border bg-background/85 flex shrink-0 items-center gap-2.5 border-b px-3 py-2 backdrop-blur-md sm:gap-3 sm:px-4">
+      <header
+        className={[
+          "border-border relative flex shrink-0 items-center gap-2.5 border-b px-3 sm:gap-3 sm:px-5",
+          calmChrome ? "bg-background h-12" : "bg-background/85 py-2.5 backdrop-blur-md",
+        ].join(" ")}
+      >
         {calmChrome ? (
           <>
-            <Link
-              href={backHref ?? trackPath(courseId)}
-              className="text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-accent/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Roadmap</span>
-            </Link>
-            <span className="text-border hidden sm:inline" aria-hidden="true">
-              /
-            </span>
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open level outline"
-              aria-expanded={mobileDrawerOpen}
-              className="hover:bg-muted/60 focus-visible:ring-accent/50 inline-flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <span className="bg-accent/15 text-accent-strong shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold">
-                L{level.id}
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                href={backHref ?? trackPath(courseId)}
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-foreground inline-flex shrink-0 items-center gap-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>System Design</span>
+              </Link>
+              <span className="text-border" aria-hidden="true">
+                /
               </span>
-              <span className="text-foreground truncate text-sm font-medium">{lessonTitle}</span>
-              <ChevronDown
-                className="text-muted-foreground h-3.5 w-3.5 shrink-0"
-                aria-hidden="true"
-              />
-            </button>
-            {trackBadge && (
-              <span className="border-border bg-muted/50 text-muted-foreground hidden shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium lg:inline-flex">
-                {trackBadge}
-              </span>
-            )}
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                aria-label="Open level outline"
+                aria-expanded={mobileDrawerOpen}
+                className="hover:text-foreground focus-visible:ring-foreground inline-flex min-w-0 items-center gap-1.5 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <span className="text-muted-foreground shrink-0 font-mono tabular-nums">
+                  L{level.id} · {lessonNumber}/{totalInLevel}
+                </span>
+                <span className="text-foreground hidden truncate font-medium sm:inline">
+                  {lessonTitle}
+                </span>
+                <ChevronDown
+                  className="text-muted-foreground h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
 
-            {/* Centered segmented Read | Design switcher on sm+ */}
-            <nav
-              aria-label="Lesson phases"
-              className="bg-muted/60 mx-auto hidden shrink-0 items-center rounded-xl p-0.5 sm:inline-flex"
-            >
-              {sectionOrder.map((section) => {
-                const isActive = active === section
-                const isDone = sections[section] === "completed"
-                return (
-                  <button
-                    key={section}
-                    type="button"
-                    onClick={() => onSelectSection(section)}
-                    aria-current={isActive ? "step" : undefined}
-                    className={[
-                      "focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                      isActive
-                        ? "bg-card text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    ].join(" ")}
-                  >
-                    {isDone && (
-                      <Check
-                        className="text-success h-3 w-3"
-                        strokeWidth={2.8}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{labelFor(section)}</span>
-                  </button>
-                )
-              })}
-            </nav>
-
-            <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
-              {onToggleLessonDone && (
-                <button
-                  type="button"
-                  onClick={onToggleLessonDone}
-                  aria-pressed={isLessonCompleted}
-                  className={[
-                    "focus-visible:ring-accent/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]",
-                    isLessonCompleted
-                      ? "border-success/40 bg-success/10 text-success"
-                      : "border-border bg-card text-foreground hover:border-success/60",
-                  ].join(" ")}
-                >
-                  {isLessonCompleted ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.8} aria-hidden="true" />
-                      <span>Completed</span>
-                    </>
-                  ) : (
-                    <>
-                      <span
-                        className="border-border h-3.5 w-3.5 rounded-full border"
-                        aria-hidden="true"
-                      />
-                      <span>Mark done</span>
-                    </>
-                  )}
-                </button>
-              )}
+            <div className="ml-auto flex shrink-0 items-center gap-5">
+              <nav aria-label="Lesson stage" className="flex items-center gap-5">
+                {sectionOrder.map((section) => {
+                  const isActive = active === section
+                  return (
+                    <button
+                      key={section}
+                      type="button"
+                      onClick={() => onSelectSection(section)}
+                      aria-current={isActive ? "step" : undefined}
+                      className={[
+                        "focus-visible:ring-foreground inline-flex h-12 items-center border-b-[1.5px] text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                        isActive
+                          ? "border-foreground text-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground border-transparent",
+                      ].join(" ")}
+                    >
+                      {labelFor(section)}
+                    </button>
+                  )
+                })}
+              </nav>
               <ThemeToggle />
+            </div>
+
+            {/* THE ONE PROGRESS METER: single 2px edge rule under the 48px bar */}
+            <div
+              className="pointer-events-none absolute right-0 -bottom-px left-0 h-[2px]"
+              role="progressbar"
+              aria-label="Lesson progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(lessonProgressPercent)}
+            >
+              <div
+                className="bg-foreground h-full transition-[width] duration-300 motion-reduce:transition-none"
+                style={{ width: `${Math.max(0, Math.min(100, lessonProgressPercent))}%` }}
+              />
             </div>
           </>
         ) : (
@@ -281,46 +257,45 @@ export function LessonWorkspaceShell({
         )}
       </header>
 
-      {/* Mobile / tablet sticky phase bar — single row, zero horizontal pan */}
-      <nav
-        aria-label="Lesson phases"
-        className={[
-          "border-border bg-card/40 flex shrink-0 items-center gap-1.5 overflow-x-auto border-b px-3 py-2",
-          calmChrome ? "sm:hidden" : "lg:hidden",
-        ].join(" ")}
-      >
-        {sectionOrder.map((section) => {
-          const isActive = active === section
-          const isDone = sections[section] === "completed"
-          const Icon = PHASE_ICON[section]
-          return (
-            <button
-              key={section}
-              type="button"
-              onClick={() => onSelectSection(section)}
-              aria-current={isActive ? "step" : undefined}
-              className={[
-                "focus-visible:ring-accent/50 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                isActive
-                  ? "border-accent bg-accent/10 text-accent-strong"
-                  : isDone
-                    ? "border-border bg-card text-foreground"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground border-transparent",
-              ].join(" ")}
-            >
-              {isDone ? (
-                <Check className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {labelFor(section)}
-            </button>
-          )
-        })}
-        <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs tabular-nums">
-          {lessonNumber}/{totalInLevel}
-        </span>
-      </nav>
+      {/* Mobile / tablet sticky phase bar — hidden when calmChrome already renders tabs in header */}
+      {!calmChrome && (
+        <nav
+          aria-label="Lesson phases"
+          className="border-border bg-card/40 flex shrink-0 items-center gap-1.5 overflow-x-auto border-b px-3 py-2 lg:hidden"
+        >
+          {sectionOrder.map((section) => {
+            const isActive = active === section
+            const isDone = sections[section] === "completed"
+            const Icon = PHASE_ICON[section]
+            return (
+              <button
+                key={section}
+                type="button"
+                onClick={() => onSelectSection(section)}
+                aria-current={isActive ? "step" : undefined}
+                className={[
+                  "focus-visible:ring-accent/50 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  isActive
+                    ? "border-accent bg-accent/10 text-accent-strong"
+                    : isDone
+                      ? "border-border bg-card text-foreground"
+                      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground border-transparent",
+                ].join(" ")}
+              >
+                {isDone ? (
+                  <Check className="text-accent-strong h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {labelFor(section)}
+              </button>
+            )
+          })}
+          <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs tabular-nums">
+            {lessonNumber}/{totalInLevel}
+          </span>
+        </nav>
+      )}
 
       {/* Main workspace body: calm full-width center stage when `calmChrome`, or desktop rail grid */}
       <div className="min-h-0 flex-1 overflow-hidden">

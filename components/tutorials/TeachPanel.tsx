@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowDown, ArrowRight, Check, Layers } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
@@ -33,6 +33,10 @@ export interface TeachPanelProps {
   lessonId?: string
   /** A completed teach renders fully revealed: revisits must never re-gate. */
   teachCompleted?: boolean
+  /** Strip beat progress cards & pill badges so the workspace shows ONE progress meter. */
+  quietChrome?: boolean
+  /** Optional left-side footer slot (e.g., the single "Mark lesson done" control). */
+  footerLeft?: ReactNode
 }
 
 type DemoStatus = "running" | "done" | "error"
@@ -45,6 +49,8 @@ export function TeachPanel({
   demoLabel,
   lessonId,
   teachCompleted = false,
+  quietChrome = false,
+  footerLeft,
 }: TeachPanelProps) {
   const { demoCode, demoSeedSql, showDemoInput } = teach
   const canRunDemo = demoLanguage === "sql" && !!demoCode && !!demoSeedSql
@@ -138,7 +144,7 @@ export function TeachPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      {isSegmented && !teachCompleted && (
+      {isSegmented && !teachCompleted && !quietChrome && (
         <div
           className="border-border bg-card/60 flex flex-col gap-2 rounded-xl border px-3.5 py-2.5"
           aria-label="Reading progress"
@@ -197,7 +203,7 @@ export function TeachPanel({
             isSegmented && i > 0 ? "border-border border-t pt-5" : "",
           ].join(" ")}
         >
-          {isSegmented && (i > 0 || beat.hasCheck || beat.hasInteractive) && (
+          {!quietChrome && isSegmented && (i > 0 || beat.hasCheck || beat.hasInteractive) && (
             <div className="not-prose mb-2.5 flex flex-wrap items-center gap-2 text-xs">
               {i > 0 && (
                 <>
@@ -262,11 +268,49 @@ export function TeachPanel({
       )}
 
       {allRevealed ? (
-        <div className="pt-1">
-          <Button onClick={onContinue} className="gap-2">
-            {continueLabel}
-            <ArrowRight className="h-4 w-4" />
-          </Button>
+        quietChrome ? (
+          <div className="border-border mt-6 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
+            <div>{footerLeft}</div>
+            <button
+              type="button"
+              onClick={onContinue}
+              className="bg-accent-strong text-accent-foreground hover:bg-accent focus-visible:ring-foreground inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <span>{continueLabel}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        ) : (
+          <div className="pt-1">
+            <Button onClick={onContinue} className="gap-2">
+              {continueLabel}
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      ) : quietChrome ? (
+        <div className="border-border mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-muted-foreground font-mono tabular-nums">
+              Part {revealed} of {beats.length}
+              {remainingMinutes > 0 ? ` · ~${remainingMinutes} min left` : ""}
+            </span>
+            <button
+              type="button"
+              onClick={revealAll}
+              className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+            >
+              Show full lesson
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={revealNext}
+            className="bg-accent-strong text-accent-foreground hover:bg-accent focus-visible:ring-foreground inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <span>Continue</span>
+            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       ) : (
         <div className="border-border bg-card/40 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5">
