@@ -119,3 +119,22 @@ export function WidgetError({ message }: { message: string }) {
     </div>
   )
 }
+
+/** Visible callout anchoring the learner's locked-in prediction beside the live read-out. */
+export function GuessCallout({
+  guess,
+  note = "Compare with the worked example below.",
+}: {
+  guess: string
+  note?: string
+}) {
+  return (
+    <div className="border-border/80 bg-card/80 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md border px-3 py-1.5 text-xs">
+      <span className="text-accent-strong/80 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        Your guess
+      </span>
+      <span className="text-foreground font-medium">{guess}</span>
+      {note && <span className="text-muted-foreground">{note}</span>}
+    </div>
+  )
+}

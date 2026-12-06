@@ -1,18 +1,22 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { cacheStream, simulateLruCache } from "@/lib/tutorials/widgets/cache-math"
+import {
+  cacheStream,
+  simulateLruCache,
+  type CacheSimResult,
+} from "@/lib/tutorials/widgets/cache-math"
 import type { CacheSimSpec } from "@/lib/tutorials/widgets/schema"
-import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { GuessCallout, useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { WidgetSlider } from "./WidgetSlider"
 
 /**
- * The `cache-sim` family: LRU hit/miss over a seeded skewed stream. Staged unlock in
- * story order: cache size, then TTL, then the stampede scenario toggle, then the
- * coalescing fix. Read-outs are text (hit ratio, database loads, worst per-key
- * rebuild pile-up); the hit/miss strip is decorative. No animation, so reduced
- * motion is inherently satisfied.
+ * The `cache-sim` family: LRU hit/miss over a seeded skewed stream. Once exploring,
+ * cache size, TTL, stampede preset, and rebuild coalescing all unlock immediately so
+ * learners can test any combination freely (including dropping TTL and enabling
+ * coalescing without toggling the stampede shortcut).
  */
 export function CacheSimWidget({ spec }: { spec: CacheSimSpec }) {
   const [resetKey, setResetKey] = useState(0)
@@ -29,6 +33,10 @@ export function CacheSimWidget({ spec }: { spec: CacheSimSpec }) {
 
 type Phase = "predict" | "worked" | "explore"
 
+function describeCache(result: CacheSimResult): string {
+  return `Hit ratio ${Math.round(result.hitRatio * 100)} percent, ${result.dbLoads} database loads, worst pile-up ${result.maxConcurrentRebuilds} concurrent ${result.maxConcurrentRebuilds === 1 ? "rebuild" : "rebuilds"} of one key.`
+}
+
 function CacheSimBody({ spec }: { spec: CacheSimSpec }) {
   const { announce } = useWidgetA11y()
   const [phase, setPhase] = useState<Phase>("predict")
@@ -37,64 +45,66 @@ function CacheSimBody({ spec }: { spec: CacheSimSpec }) {
   const [ttl, setTtl] = useState(spec.ttl)
   const [stampede, setStampede] = useState(false)
   const [coalesce, setCoalesce] = useState(false)
-  const [unlocked, setUnlocked] = useState(1)
+  const preStampedeTtl = useRef(spec.ttl)
+
+  const stampedeTtl = Math.max(2, spec.rebuildTicks - 2)
+  const maxTtl = Math.max(spec.ttl, Math.min(spec.ticks, 120))
 
   const stream = useMemo(
     () => cacheStream({ seed: spec.seed, keys: spec.keys, ticks: spec.ticks }),
     [spec]
   )
-  // The stampede scenario forces the short-TTL/slow-rebuild regime the lesson warns about.
-  const effectiveTtl = stampede ? Math.min(ttl, Math.max(2, spec.rebuildTicks - 2)) : ttl
   const result = useMemo(
     () =>
       simulateLruCache(stream, {
         capacity,
-        ttl: effectiveTtl,
+        ttl,
         rebuildTicks: spec.rebuildTicks,
         coalesce,
       }),
-    [stream, capacity, effectiveTtl, spec.rebuildTicks, coalesce]
+    [stream, capacity, ttl, spec.rebuildTicks, coalesce]
   )
 
-  const describe = () =>
-    `Hit ratio ${Math.round(result.hitRatio * 100)} percent, ${result.dbLoads} database loads, worst pile-up ${result.maxConcurrentRebuilds} concurrent rebuilds of one key.`
+  const handleTtlChange = (nextTtl: number) => {
+    setTtl(nextTtl)
+    if (stampede && nextTtl > stampedeTtl) setStampede(false)
+  }
 
-  const sliderRow = (
-    label: string,
-    value: number,
-    set: (v: number) => void,
-    min: number,
-    max: number,
-    enabled: boolean,
-    unlockTo: number,
-    unit?: string
-  ) => (
-    <div className={cn("flex items-center gap-2", !enabled && "opacity-60")}>
-      <span className="text-muted-foreground w-36 shrink-0 text-xs">{label}</span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={1}
-        value={value}
-        disabled={!enabled}
-        aria-label={label}
-        aria-valuetext={`${value}${unit ? ` ${unit}` : ""}`}
-        onChange={(e) => {
-          set(Number(e.target.value))
-          setUnlocked((u) => Math.max(u, unlockTo))
-        }}
-        onPointerUp={() => announce(describe())}
-        onKeyUp={(e) => {
-          if (e.key.startsWith("Arrow")) announce(describe())
-        }}
-        className="accent-accent h-1.5 flex-1 cursor-pointer disabled:cursor-not-allowed"
-      />
-      <span className="text-foreground w-10 text-right font-mono text-sm tabular-nums">
-        {value}
-      </span>
-    </div>
-  )
+  const toggleStampede = () => {
+    const nextStampede = !stampede
+    let nextTtl: number
+    if (nextStampede) {
+      preStampedeTtl.current = ttl
+      nextTtl = stampedeTtl
+    } else {
+      nextTtl = preStampedeTtl.current
+    }
+    setStampede(nextStampede)
+    setTtl(nextTtl)
+    const nextResult = simulateLruCache(stream, {
+      capacity,
+      ttl: nextTtl,
+      rebuildTicks: spec.rebuildTicks,
+      coalesce,
+    })
+    announce(
+      `${nextStampede ? `Stampede staged: TTL dropped to ${nextTtl} ticks against a slow rebuild.` : `Stampede scenario off: TTL restored to ${nextTtl} ticks.`} ${describeCache(nextResult)}`
+    )
+  }
+
+  const toggleCoalesce = () => {
+    const nextCoalesce = !coalesce
+    setCoalesce(nextCoalesce)
+    const nextResult = simulateLruCache(stream, {
+      capacity,
+      ttl,
+      rebuildTicks: spec.rebuildTicks,
+      coalesce: nextCoalesce,
+    })
+    announce(
+      `${nextCoalesce ? "Coalescing on: one in-flight rebuild per key." : "Coalescing off."} ${describeCache(nextResult)}`
+    )
+  }
 
   const toggleChip = (
     label: string,
@@ -120,6 +130,8 @@ function CacheSimBody({ spec }: { spec: CacheSimSpec }) {
       {label}: {on ? "on" : "off"}
     </button>
   )
+
+  const barWidth = Math.max(0.8, 316 / Math.max(1, result.timeline.length) - 0.3)
 
   return (
     <div className="flex flex-col gap-3">
@@ -148,119 +160,107 @@ function CacheSimBody({ spec }: { spec: CacheSimSpec }) {
       ) : (
         <>
           {guess !== null && (
-            <p className="text-muted-foreground text-xs">
-              Your guess: {spec.predictPrompt.options[guess]}.
-            </p>
+            <GuessCallout
+              guess={spec.predictPrompt.options[guess]}
+              note={phase === "worked" ? "Compare with the worked example below." : ""}
+            />
           )}
 
-          <div className="flex flex-col gap-2">
-            {sliderRow(
-              "Cache size (entries)",
-              capacity,
-              setCapacity,
-              1,
-              spec.keys - 1,
-              phase === "explore",
-              2
-            )}
-            {sliderRow(
-              "TTL (ticks)",
-              ttl,
-              setTtl,
-              2,
-              Math.min(spec.ticks, 120),
-              phase === "explore" && unlocked >= 2,
-              3,
-              "ticks"
-            )}
+          <div className="flex flex-col gap-3">
+            <WidgetSlider
+              label="Cache size (entries)"
+              min={1}
+              max={Math.max(1, spec.keys - 1)}
+              step={1}
+              value={capacity}
+              displayValue={String(capacity)}
+              valuetext={`${capacity} ${capacity === 1 ? "entry" : "entries"}`}
+              minLabel="1"
+              maxLabel={String(Math.max(1, spec.keys - 1))}
+              disabled={phase !== "explore"}
+              onChange={setCapacity}
+              onCommit={() => announce(describeCache(result))}
+            />
+            <WidgetSlider
+              label="TTL (ticks)"
+              min={2}
+              max={maxTtl}
+              step={1}
+              value={ttl}
+              displayValue={`${ttl} ticks`}
+              valuetext={`${ttl} ticks`}
+              minLabel="2"
+              maxLabel={String(maxTtl)}
+              disabled={phase !== "explore"}
+              onChange={handleTtlChange}
+              onCommit={() => announce(describeCache(result))}
+            />
             <div
               className={cn(
                 "flex flex-wrap items-center gap-2",
-                phase === "explore" && unlocked < 3 && "opacity-60"
+                phase !== "explore" && "opacity-60"
               )}
             >
               <span className="text-muted-foreground w-36 shrink-0 text-xs">Stampede scenario</span>
               {toggleChip(
                 "hot key expires under load",
                 stampede,
-                () => {
-                  setStampede((s) => {
-                    const next = !s
-                    announce(
-                      next
-                        ? "Stampede staged: short TTL against a slow rebuild."
-                        : "Stampede scenario off."
-                    )
-                    return next
-                  })
-                  setUnlocked((u) => Math.max(u, 4))
-                },
-                phase === "explore" && unlocked >= 3,
+                toggleStampede,
+                phase === "explore",
                 true
               )}
             </div>
             <div
               className={cn(
                 "flex flex-wrap items-center gap-2",
-                (phase !== "explore" || unlocked < 4 || !stampede) && "opacity-60"
+                phase !== "explore" && "opacity-60"
               )}
             >
               <span className="text-muted-foreground w-36 shrink-0 text-xs">The fix</span>
-              {toggleChip(
-                "coalesce rebuilds",
-                coalesce,
-                () => {
-                  setCoalesce((c) => {
-                    const next = !c
-                    announce(
-                      next ? "Coalescing on: one in-flight rebuild per key." : "Coalescing off."
-                    )
-                    return next
-                  })
-                },
-                phase === "explore" && unlocked >= 4 && stampede
-              )}
-              {!stampede && phase === "explore" && unlocked >= 4 && (
-                <span className="text-muted-foreground text-xs">Stage the stampede first.</span>
-              )}
+              {toggleChip("coalesce rebuilds", coalesce, toggleCoalesce, phase === "explore")}
             </div>
           </div>
 
           {/* Hit/miss strip: solid tick = hit, hollow = miss. Decorative. */}
-          <svg
-            viewBox={`0 0 320 22`}
-            className="h-6 w-full max-w-[320px]"
-            aria-hidden="true"
-            focusable="false"
-          >
-            {result.timeline.map((hit, i) => {
-              const x = (i / result.timeline.length) * 316 + 2
-              return hit ? (
-                <rect
-                  key={i}
-                  x={x}
-                  y={4}
-                  width={2}
-                  height={14}
-                  className="fill-current"
-                  opacity="0.65"
-                />
-              ) : (
-                <rect
-                  key={i}
-                  x={x}
-                  y={4}
-                  width={2}
-                  height={14}
-                  fill="none"
-                  stroke="#d97706"
-                  strokeWidth="0.8"
-                />
-              )
-            })}
-          </svg>
+          <div className="flex flex-col gap-1">
+            <svg
+              viewBox="0 0 320 22"
+              className="h-6 w-full max-w-[360px]"
+              aria-hidden="true"
+              focusable="false"
+            >
+              {result.timeline.map((hit, i) => {
+                const x = (i / result.timeline.length) * 316 + 2
+                return hit ? (
+                  <rect
+                    key={i}
+                    x={x}
+                    y={4}
+                    width={barWidth}
+                    height={14}
+                    fill="#245A5E"
+                    opacity="0.72"
+                  />
+                ) : (
+                  <rect
+                    key={i}
+                    x={x}
+                    y={4}
+                    width={barWidth}
+                    height={14}
+                    fill="none"
+                    stroke="#B85028"
+                    strokeWidth={Math.min(0.8, Math.max(0.45, barWidth * 0.45))}
+                  />
+                )
+              })}
+            </svg>
+            <p className="text-muted-foreground text-[11px]">
+              Solid = cache hit · Hollow = cache miss ({result.timeline.length} requests)
+            </p>
+          </div>
 
-          <div className="border-border/70 bg-muted/20 rounded-md border px-3 py-2 text-sm">
+          <div className="border-border/70 bg-card/80 rounded-md border px-3 py-2 text-sm">
             <p className="text-foreground/90">
               Hit ratio{" "}
               <span className="font-mono font-semibold tabular-nums">

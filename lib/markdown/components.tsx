@@ -1,6 +1,7 @@
 import { isValidElement } from "react"
 import { Components } from "react-markdown"
 import { ChevronRight } from "lucide-react"
+import { EditorialFigure } from "@/components/learn/EditorialFigure"
 import { CsDiagram } from "@/components/tutorials/diagrams/CsDiagram"
 import { CsWidget } from "@/components/tutorials/widgets/CsWidget"
 import { slugifyHeading } from "@/lib/tutorials/teach-segments"
@@ -281,26 +282,8 @@ export const learnMarkdownComponents = {
   },
   hr: () => <hr className="border-border my-5" />,
   img: ({ src, alt }) => {
-    if (!src) return null
-    return (
-      <figure className="border-border/80 bg-card/60 my-5 overflow-hidden rounded-xl border shadow-xs">
-        <div className="bg-[#FAF7F2] dark:bg-[#EAE5DC] dark:brightness-[0.94]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={alt ?? ""}
-            loading="lazy"
-            decoding="async"
-            className="mx-auto block h-auto max-h-[300px] w-full object-contain mix-blend-multiply sm:max-h-[340px] dark:mix-blend-normal"
-          />
-        </div>
-        {alt && (
-          <figcaption className="border-border/60 text-muted-foreground border-t px-4 py-2 text-xs leading-relaxed">
-            {alt}
-          </figcaption>
-        )}
-      </figure>
-    )
+    if (!src || typeof src !== "string") return null
+    return <EditorialFigure src={src} alt={alt} />
   },
   a: ({ href, children }) => {
     const isInternal = href?.startsWith("/")

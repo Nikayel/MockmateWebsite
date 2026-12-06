@@ -65,11 +65,13 @@ export function useStepPlayer(stepCount: number, intervalMs = 1400): StepPlayer 
 
   const togglePlay = useCallback(() => {
     // From the end, Play restarts from the top rather than sitting inert.
-    setIsPlaying((p) => {
-      if (!p && index >= safeCount - 1) setIndex(0)
-      return !p
-    })
-  }, [index, safeCount])
+    if (!isPlaying && index >= safeCount - 1) {
+      setIndex(0)
+      setIsPlaying(true)
+      return
+    }
+    setIsPlaying((p) => !p)
+  }, [isPlaying, index, safeCount])
 
   // Autoplay tick — never runs under reduced motion, and stops itself at the end.
   useEffect(() => {

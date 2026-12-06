@@ -88,7 +88,9 @@ export function GroupByDiagram({ spec }: { spec: GroupBySpec }) {
                     <span className="text-accent-strong font-semibold">{b.value}</span>
                   ) : (
                     <span className="text-muted-foreground">
-                      {b.members.map((i) => spec.rows[i].value).join(" + ")}
+                      {b.members
+                        .map((i) => spec.rows[i].value)
+                        .join(spec.agg === "SUM" ? " + " : ", ")}
                     </span>
                   )}
                 </span>
