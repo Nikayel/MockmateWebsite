@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Firecracker MicroVM Sandbox Pool and Secret-Injecting Proxy</title>
+  <desc id="desc">Left-to-right hardware isolation pipeline: a Warm Snapshot Pool of three stacked snapshots restores in under 200ms into a thick charcoal Firecracker MicroVM frame containing Agent Shell, CoW Repo Overlay, and a No Raw Secrets badge. Outbound requests route through a terracotta Secret-Injecting Proxy with a vault key, which allows Allowlisted APIs and blocks Arbitrary Internet access.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <pattern id="hatch-muted" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#64748B" stroke-opacity="0.16" stroke-width="4"/>
+    </pattern>
+    <clipPath id="clip-vm">
+      <rect x="394" y="114" width="308" height="492" rx="18"/>
+    </clipPath>
+    <clipPath id="clip-proxy">
+      <rect x="772" y="218" width="190" height="284" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-allow">
+      <rect x="1028" y="168" width="176" height="148" rx="14"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-muted" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Dot Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== 1. WARM SNAPSHOT POOL ==================== -->
+  <text x="158" y="206" text-anchor="middle" fill="#1E293B" font-size="20" font-weight="700">Warm Snapshot</text>
+  <text x="158" y="232" text-anchor="middle" fill="#1E293B" font-size="20" font-weight="700">Pool</text>
+
+  <!-- Stacked 3 Snapshot Cards -->
+  <rect x="100" y="254" width="142" height="156" rx="12" fill="#EDE7DC" stroke="#1E293B" stroke-width="2.2"/>
+  <rect x="88" y="270" width="142" height="156" rx="12" fill="#F5F1E9" stroke="#1E293B" stroke-width="2.3"/>
+  <rect x="76" y="286" width="142" height="156" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <!-- Front Card Top Teal Accent -->
+  <path d="M 76 298 Q 76 286 88 286 H 206 Q 218 286 218 298 V 300 H 76 Z" fill="#245A5E"/>
+  <!-- Snapshot Chip/Disk Icon -->
+  <g transform="translate(127, 318)" fill="none" stroke="#245A5E" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="4" width="36" height="28" rx="5" fill="#D9E6E5"/>
+    <path d="M 20 10 L 14 19 H 21 L 19 27 L 26 17 H 19 Z" fill="#245A5E" stroke="none"/>
+  </g>
+  <text x="147" y="376" text-anchor="middle" fill="#1E293B" font-size="15.5" font-weight="700">VM Snapshot</text>
+  <text x="147" y="398" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">RAM + Rootfs</text>
+  <text x="147" y="422" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">PRE-WARMED</text>
+
+  <!-- Bottom Pool Pill -->
+  <rect x="78" y="468" width="160" height="34" rx="17" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.8"/>
+  <circle cx="98" cy="485" r="4.5" fill="#245A5E"/>
+  <text x="166" y="490" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">3x Hot Standby</text>
+
+  <!-- ==================== ARROW 1 -> 2: <200ms Restore ==================== -->
+  <path d="M 244 360 L 386 360" fill="none" stroke="#245A5E" stroke-width="3.6" marker-end="url(#arr-teal)"/>
+  <rect x="252" y="314" width="132" height="32" rx="16" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="318" y="335" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="700">&lt;200ms Restore</text>
+
+  <!-- ==================== 2. FIRECRACKER MICROVM ==================== -->
+  <g clip-path="url(#clip-vm)">
+    <rect x="394" y="114" width="308" height="492" fill="#EDE7DC"/>
+    <rect x="394" y="114" width="308" height="64" fill="#1E293B"/>
+  </g>
+  <!-- Heavy Hypervisor Wall -->
+  <rect x="394" y="114" width="308" height="492" rx="18" fill="none" stroke="#1E293B" stroke-width="4.5"/>
+  <!-- Inner isolation hairline -->
+  <rect x="406" y="188" width="284" height="406" rx="12" fill="none" stroke="#1E293B" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+  <!-- VM Header Icon + Title -->
+  <g transform="translate(420, 134)" fill="none" stroke="#FAF7F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="2" width="22" height="22" rx="4"/>
+    <path d="M 7 13 H 19 M 13 7 V 19"/>
+  </g>
+  <text x="564" y="154" text-anchor="middle" fill="#FAF7F2" font-size="21" font-weight="700">Firecracker MicroVM</text>
+  <text x="548" y="210" text-anchor="middle" fill="#475569" font-size="13" font-weight="700" letter-spacing="0.5">KVM HARDWARE ISOLATION</text>
+
+  <!-- Inner Card A: Agent Shell -->
+  <rect x="424" y="232" width="248" height="92" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <g transform="translate(444, 262)" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="2" width="30" height="26" rx="4" fill="#EDE7DC"/>
+    <path d="M 9 11 L 14 15.5 L 9 20"/>
+    <path d="M 17 20 H 24"/>
+  </g>
+  <text x="572" y="274" text-anchor="middle" fill="#1E293B" font-size="18.5" font-weight="700">Agent Shell</text>
+  <text x="572" y="298" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Untrusted Code Exec</text>
+
+  <!-- Inner Card B: CoW Repo Overlay -->
+  <rect x="424" y="346" width="248" height="92" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <g transform="translate(444, 376)" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="17,3 31,10 17,17 3,10" fill="#D9E6E5"/>
+    <path d="M 3 17 L 17 24 L 31 17"/>
+    <path d="M 3 23 L 17 30 L 31 23"/>
+  </g>
+  <text x="572" y="388" text-anchor="middle" fill="#1E293B" font-size="18" font-weight="700">CoW Repo Overlay</text>
+  <text x="572" y="412" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Copy-on-Write Diffs</text>
+
+  <!-- Inner Security Pill: Crossed-Key No Raw Secrets -->
+  <rect x="436" y="468" width="224" height="52" rx="26" fill="#FAF7F2" stroke="#B85028" stroke-width="2.4"/>
+  <!-- Crossed-out key icon -->
+  <g transform="translate(464, 480)" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9" cy="14" r="5"/>
+    <path d="M 14 14 H 25 M 21 14 V 18 M 25 14 V 18"/>
+    <line x1="3" y1="24" x2="25" y2="4" stroke="#B85028" stroke-width="2.8"/>
+  </g>
+  <text x="568" y="500" text-anchor="middle" fill="#B85028" font-size="16" font-weight="700">No Raw Secrets</text>
+
+  <text x="548" y="564" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Ephemeral · Wiped After Run</text>
+
+  <!-- ==================== ARROW 2 -> 3: Outbound to Proxy ==================== -->
+  <path d="M 702 360 L 766 360" fill="none" stroke="#1E293B" stroke-width="3" marker-end="url(#arr-ink)"/>
+  <text x="735" y="344" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">HTTP</text>
+
+  <!-- ==================== 3. SECRET-INJECTING PROXY ==================== -->
+  <g clip-path="url(#clip-proxy)">
+    <rect x="772" y="218" width="190" height="284" fill="#EDE7DC"/>
+    <rect x="772" y="218" width="190" height="54" fill="#B85028"/>
+  </g>
+  <rect x="772" y="218" width="190" height="284" rx="16" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="867" y="252" text-anchor="middle" fill="#FAF7F2" font-size="17" font-weight="700">Egress Gateway</text>
+
+  <!-- Vault + Key Monoline Icon -->
+  <g transform="translate(833, 294)" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="4" width="60" height="52" rx="10" fill="#FFFFFF"/>
+    <circle cx="24" cy="30" r="9" fill="#B85028" fill-opacity="0.16" stroke="#B85028" stroke-width="2.4"/>
+    <path d="M 33 30 H 54 M 46 30 V 37 M 53 30 V 37" stroke="#B85028" stroke-width="2.6"/>
+  </g>
+
+  <text x="867" y="384" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">Secret-Injecting</text>
+  <text x="867" y="408" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">Proxy</text>
+
+  <rect x="794" y="434" width="146" height="36" rx="18" fill="#FFFFFF" stroke="#B85028" stroke-width="1.8"/>
+  <text x="867" y="457" text-anchor="middle" fill="#B85028" font-size="13.5" font-weight="700">Vault Auth Inject</text>
+
+  <!-- ==================== FORK ARROWS 3 -> 4 ==================== -->
+  <!-- Top fork: Allowlisted APIs (Teal) -->
+  <path d="M 962 326 L 990 326 Q 998 326 998 318 L 998 250 Q 998 242 1006 242 L 1022 242" fill="none" stroke="#245A5E" stroke-width="3" marker-end="url(#arr-teal)"/>
+
+  <!-- Bottom fork: Blocked Internet (Dashed Muted) -->
+  <path d="M 962 394 L 990 394 Q 998 394 998 402 L 998 470 Q 998 478 1006 478 L 1022 478" fill="none" stroke="#64748B" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arr-muted)"/>
+
+  <!-- ==================== 4A. ALLOWLISTED APIS (TEAL) ==================== -->
+  <g clip-path="url(#clip-allow)">
+    <rect x="1028" y="168" width="176" height="148" fill="#FFFFFF"/>
+    <rect x="1028" y="168" width="176" height="14" fill="#245A5E"/>
+  </g>
+  <rect x="1028" y="168" width="176" height="148" rx="14" fill="none" stroke="#245A5E" stroke-width="2.5"/>
+  <!-- Corner Check Badge -->
+  <circle cx="1194" cy="176" r="16" fill="#245A5E" stroke="#FAF7F2" stroke-width="2.6"/>
+  <path d="M 1187 176 L 1192 181 L 1202 170" fill="none" stroke="#FAF7F2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="1116" y="232" text-anchor="middle" fill="#1E293B" font-size="18.5" font-weight="700">Allowlisted</text>
+  <text x="1116" y="256" text-anchor="middle" fill="#1E293B" font-size="18.5" font-weight="700">APIs</text>
+  <text x="1116" y="288" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="600">Git · Packages</text>
+
+  <!-- ==================== 4B. BLOCKED INTERNET (MUTED + TERRACOTTA X) ==================== -->
+  <rect x="1028" y="404" width="176" height="148" rx="14" fill="#D6D1C7" stroke="#64748B" stroke-width="2.4" stroke-dasharray="8 5"/>
+  <rect x="1028" y="404" width="176" height="148" rx="14" fill="url(#hatch-muted)"/>
+  <!-- Corner Terracotta X Badge -->
+  <circle cx="1194" cy="412" r="16" fill="#B85028" stroke="#FAF7F2" stroke-width="2.6"/>
+  <path d="M 1188 406 L 1200 418 M 1200 406 L 1188 418" fill="none" stroke="#FAF7F2" stroke-width="2.8" stroke-linecap="round"/>
+
+  <text x="1116" y="468" text-anchor="middle" fill="#475569" font-size="18.5" font-weight="700">Blocked</text>
+  <text x="1116" y="492" text-anchor="middle" fill="#475569" font-size="18.5" font-weight="700">Internet</text>
+  <text x="1116" y="524" text-anchor="middle" fill="#B85028" font-size="13.5" font-weight="700">Default Deny</text>
+</svg>

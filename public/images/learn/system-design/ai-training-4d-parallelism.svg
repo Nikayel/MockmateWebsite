@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">4D Distributed Training Parallelism and Interconnect Physics</title>
+  <desc id="desc">Two side-by-side 8-GPU Node frames (Node 1 and Node 2) each containing a 4x2 grid of GPU tiles linked by thick terracotta horizontal NVLink Tensor Parallel bars. Between Node 1 and Node 2, bold slate-teal InfiniBand links carry Pipeline and Data Parallelism. Below both nodes, dashed off-path arrows drain from Host DRAM to Object Store labeled Async Checkpoint (Zero Stall).</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <clipPath id="clip-node1">
+      <rect x="74" y="64" width="452" height="392" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-node2">
+      <rect x="754" y="64" width="452" height="392" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-obj">
+      <rect x="516" y="558" width="248" height="96" rx="14"/>
+    </clipPath>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal-rev" viewBox="0 0 14 14" refX="3" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 12 2 L 3 7 L 12 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Dot Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== NODE 1 (8-GPU NODE) ==================== -->
+  <g clip-path="url(#clip-node1)">
+    <rect x="74" y="64" width="452" height="392" fill="#EDE7DC"/>
+    <rect x="74" y="64" width="452" height="50" fill="#1E293B"/>
+  </g>
+  <rect x="74" y="64" width="452" height="392" rx="16" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="100" y="96" text-anchor="start" fill="#FAF7F2" font-size="19" font-weight="700">8-GPU Node 1</text>
+  <text x="500" y="95" text-anchor="end" fill="#D9E6E5" font-size="13.5" font-weight="600">900 GB/s NVLink</text>
+
+  <!-- Node 1 Terracotta NVLink Horizontal Bus Bars + Vertical Fabric Struts -->
+  <rect x="116" y="166" width="368" height="12" rx="6" fill="#B85028"/>
+  <rect x="116" y="302" width="368" height="12" rx="6" fill="#B85028"/>
+  <g stroke="#B85028" stroke-width="3.2" opacity="0.65">
+    <line x1="142" y1="178" x2="142" y2="302"/>
+    <line x1="247" y1="178" x2="247" y2="302"/>
+    <line x1="353" y1="178" x2="353" y2="302"/>
+    <line x1="458" y1="178" x2="458" y2="302"/>
+  </g>
+
+  <!-- Node 1 Row 1: 4 GPU Tiles (y=134..206) -->
+  <g fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3">
+    <rect x="98" y="134" width="88" height="72" rx="10"/>
+    <rect x="203" y="134" width="88" height="72" rx="10"/>
+    <rect x="309" y="134" width="88" height="72" rx="10"/>
+    <rect x="414" y="134" width="88" height="72" rx="10"/>
+  </g>
+  <!-- GPU Mini Chip Accent Strips + Labels Row 1 -->
+  <g fill="#1E293B" font-size="14.5" font-weight="700" text-anchor="middle">
+    <rect x="128" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="142" y="191">GPU 0</text>
+    <rect x="233" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="247" y="191">GPU 1</text>
+    <rect x="339" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="353" y="191">GPU 2</text>
+    <rect x="444" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="458" y="191">GPU 3</text>
+  </g>
+
+  <!-- Node 1 NVLink TP Pill between Row 1 & Row 2 -->
+  <rect x="164" y="222" width="272" height="34" rx="17" fill="#B85028"/>
+  <text x="300" y="244" text-anchor="middle" fill="#FAF7F2" font-size="14" font-weight="700">NVLink · Tensor Parallel (TP)</text>
+
+  <!-- Node 1 Row 2: 4 GPU Tiles (y=272..344) -->
+  <g fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3">
+    <rect x="98" y="272" width="88" height="72" rx="10"/>
+    <rect x="203" y="272" width="88" height="72" rx="10"/>
+    <rect x="309" y="272" width="88" height="72" rx="10"/>
+    <rect x="414" y="272" width="88" height="72" rx="10"/>
+  </g>
+  <g fill="#1E293B" font-size="14.5" font-weight="700" text-anchor="middle">
+    <rect x="128" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="142" y="329">GPU 4</text>
+    <rect x="233" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="247" y="329">GPU 5</text>
+    <rect x="339" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="353" y="329">GPU 6</text>
+    <rect x="444" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="458" y="329">GPU 7</text>
+  </g>
+
+  <!-- Subtle PCIe Snapshot drop ticks from GPU array -> Host DRAM -->
+  <g stroke="#475569" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.6">
+    <line x1="247" y1="344" x2="247" y2="374"/>
+    <line x1="353" y1="344" x2="353" y2="374"/>
+  </g>
+
+  <!-- Node 1 Host DRAM Bar -->
+  <rect x="98" y="376" width="404" height="56" rx="11" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <g transform="translate(226, 392)" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round">
+    <rect x="1" y="3" width="26" height="18" rx="3" fill="#EDE7DC"/>
+    <line x1="7" y1="8" x2="7" y2="16"/>
+    <line x1="14" y1="8" x2="14" y2="16"/>
+    <line x1="21" y1="8" x2="21" y2="16"/>
+  </g>
+  <text x="314" y="410" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">Host DRAM</text>
+
+  <!-- ==================== INTER-NODE INFINIBAND BRIDGE ==================== -->
+  <!-- Two bold slate-teal bidirectional horizontal links -->
+  <line x1="538" y1="170" x2="742" y2="170" stroke="#245A5E" stroke-width="5" marker-start="url(#arr-teal-rev)" marker-end="url(#arr-teal)"/>
+  <line x1="538" y1="308" x2="742" y2="308" stroke="#245A5E" stroke-width="5" marker-start="url(#arr-teal-rev)" marker-end="url(#arr-teal)"/>
+
+  <!-- InfiniBand Center Badge Stack -->
+  <rect x="572" y="136" width="136" height="30" rx="15" fill="#245A5E"/>
+  <text x="640" y="156" text-anchor="middle" fill="#FAF7F2" font-size="14" font-weight="700">InfiniBand</text>
+
+  <rect x="546" y="204" width="188" height="72" rx="12" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.2"/>
+  <text x="640" y="234" text-anchor="middle" fill="#245A5E" font-size="15.5" font-weight="700">Pipeline &amp; Data</text>
+  <text x="640" y="258" text-anchor="middle" fill="#245A5E" font-size="15.5" font-weight="700">Parallel (PP / DP)</text>
+
+  <text x="640" y="338" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">RDMA · Inter-Node</text>
+
+  <!-- ==================== NODE 2 (8-GPU NODE) ==================== -->
+  <g clip-path="url(#clip-node2)">
+    <rect x="754" y="64" width="452" height="392" fill="#EDE7DC"/>
+    <rect x="754" y="64" width="452" height="50" fill="#1E293B"/>
+  </g>
+  <rect x="754" y="64" width="452" height="392" rx="16" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="780" y="96" text-anchor="start" fill="#FAF7F2" font-size="19" font-weight="700">8-GPU Node 2</text>
+  <text x="1180" y="95" text-anchor="end" fill="#D9E6E5" font-size="13.5" font-weight="600">900 GB/s NVLink</text>
+
+  <!-- Node 2 Terracotta NVLink Horizontal Bus Bars + Vertical Fabric Struts -->
+  <rect x="796" y="166" width="368" height="12" rx="6" fill="#B85028"/>
+  <rect x="796" y="302" width="368" height="12" rx="6" fill="#B85028"/>
+  <g stroke="#B85028" stroke-width="3.2" opacity="0.65">
+    <line x1="822" y1="178" x2="822" y2="302"/>
+    <line x1="927" y1="178" x2="927" y2="302"/>
+    <line x1="1033" y1="178" x2="1033" y2="302"/>
+    <line x1="1138" y1="178" x2="1138" y2="302"/>
+  </g>
+
+  <!-- Node 2 Row 1: 4 GPU Tiles -->
+  <g fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3">
+    <rect x="778" y="134" width="88" height="72" rx="10"/>
+    <rect x="883" y="134" width="88" height="72" rx="10"/>
+    <rect x="989" y="134" width="88" height="72" rx="10"/>
+    <rect x="1094" y="134" width="88" height="72" rx="10"/>
+  </g>
+  <g fill="#1E293B" font-size="14.5" font-weight="700" text-anchor="middle">
+    <rect x="808" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="822" y="191">GPU 0</text>
+    <rect x="913" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="927" y="191">GPU 1</text>
+    <rect x="1019" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="1033" y="191">GPU 2</text>
+    <rect x="1124" y="146" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="1138" y="191">GPU 3</text>
+  </g>
+
+  <!-- Node 2 NVLink TP Pill -->
+  <rect x="844" y="222" width="272" height="34" rx="17" fill="#B85028"/>
+  <text x="980" y="244" text-anchor="middle" fill="#FAF7F2" font-size="14" font-weight="700">NVLink · Tensor Parallel (TP)</text>
+
+  <!-- Node 2 Row 2: 4 GPU Tiles -->
+  <g fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3">
+    <rect x="778" y="272" width="88" height="72" rx="10"/>
+    <rect x="883" y="272" width="88" height="72" rx="10"/>
+    <rect x="989" y="272" width="88" height="72" rx="10"/>
+    <rect x="1094" y="272" width="88" height="72" rx="10"/>
+  </g>
+  <g fill="#1E293B" font-size="14.5" font-weight="700" text-anchor="middle">
+    <rect x="808" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="822" y="329">GPU 4</text>
+    <rect x="913" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="927" y="329">GPU 5</text>
+    <rect x="1019" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="1033" y="329">GPU 6</text>
+    <rect x="1124" y="284" width="28" height="18" rx="3" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+    <text x="1138" y="329">GPU 7</text>
+  </g>
+
+  <!-- Subtle PCIe Snapshot drop ticks from GPU array -> Host DRAM -->
+  <g stroke="#475569" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.6">
+    <line x1="927" y1="344" x2="927" y2="374"/>
+    <line x1="1033" y1="344" x2="1033" y2="374"/>
+  </g>
+
+  <!-- Node 2 Host DRAM Bar -->
+  <rect x="778" y="376" width="404" height="56" rx="11" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <g transform="translate(906, 392)" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round">
+    <rect x="1" y="3" width="26" height="18" rx="3" fill="#EDE7DC"/>
+    <line x1="7" y1="8" x2="7" y2="16"/>
+    <line x1="14" y1="8" x2="14" y2="16"/>
+    <line x1="21" y1="8" x2="21" y2="16"/>
+  </g>
+  <text x="994" y="410" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">Host DRAM</text>
+
+  <!-- ==================== OFF-PATH ASYNC CHECKPOINTING ==================== -->
+  <!-- Dashed off-path arrows from Host DRAM -> Object Store -->
+  <path d="M 300 456 V 592 Q 300 606 314 606 H 508" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-dasharray="8 6" marker-end="url(#arr-teal)"/>
+  <path d="M 980 456 V 592 Q 980 606 966 606 H 772" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-dasharray="8 6" marker-end="url(#arr-teal)"/>
+
+  <!-- Off-Path Label Pill -->
+  <rect x="498" y="498" width="284" height="38" rx="19" fill="#FAF7F2" stroke="#245A5E" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <text x="640" y="522" text-anchor="middle" fill="#245A5E" font-size="15" font-weight="700">Async Checkpoint (Zero Stall)</text>
+
+  <!-- Quiet side labels on dashed drain lines -->
+  <text x="316" y="528" text-anchor="start" fill="#475569" font-size="13.5" font-weight="600">Off-Path Drain</text>
+  <text x="964" y="528" text-anchor="end" fill="#475569" font-size="13.5" font-weight="600">Off-Path Drain</text>
+
+  <!-- Object Store Card -->
+  <g clip-path="url(#clip-obj)">
+    <rect x="516" y="558" width="248" height="96" fill="#FFFFFF"/>
+    <rect x="516" y="558" width="248" height="12" fill="#245A5E"/>
+  </g>
+  <rect x="516" y="558" width="248" height="96" rx="14" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <!-- Database / Bucket Icon -->
+  <g transform="translate(544, 592)" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="15" cy="7" rx="13" ry="5" fill="#D9E6E5"/>
+    <path d="M 2 7 V 27 C 2 30 7.8 32 15 32 C 22.2 32 28 30 28 27 V 7"/>
+    <path d="M 2 17 C 2 20 7.8 22 15 22 C 22.2 22 28 20 28 17"/>
+  </g>
+  <text x="662" y="608" text-anchor="middle" fill="#1E293B" font-size="19" font-weight="700">Object Store</text>
+  <text x="662" y="632" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Durable Snapshots</text>
+</svg>

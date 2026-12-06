@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Enterprise AI Deployment Topologies and Trust Boundaries</title>
+  <desc id="desc">Three vertical comparison cards left to right showing escalating isolation: Vendor SaaS (charcoal top bar) runs Control Plane and Data Plane plus DB inside Vendor Cloud as Shared Multi-Tenant; Customer VPC (BYOC) (terracotta top bar) connects Vendor Control Plane over a narrow dashed Outbound TLS tunnel to a teal-bordered Customer VPC holding Data Plane plus KMS and Vector DB so Data Stays Local; Air-Gapped Enclave (teal top bar) encloses both Control Plane and Data Plane plus KMS inside a thick dashed fortress perimeter with a crossed-out cloud icon for Zero Egress and Signed Bundles.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <clipPath id="clip-c1">
+      <rect x="74" y="62" width="356" height="596" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-c2">
+      <rect x="462" y="62" width="356" height="596" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-c3">
+      <rect x="850" y="62" width="356" height="596" rx="16"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-terra-up" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#B85028" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Dot Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== CARD 1: VENDOR SAAS ==================== -->
+  <g clip-path="url(#clip-c1)">
+    <rect x="74" y="62" width="356" height="596" fill="#EDE7DC"/>
+    <rect x="74" y="62" width="356" height="58" fill="#1E293B"/>
+  </g>
+  <rect x="74" y="62" width="356" height="596" rx="16" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="252" y="99" text-anchor="middle" fill="#FAF7F2" font-size="21.5" font-weight="700">Vendor SaaS</text>
+
+  <!-- Vendor Cloud Perimeter Box -->
+  <rect x="102" y="146" width="300" height="414" rx="14" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.2"/>
+  <!-- Cloud icon + Title -->
+  <g transform="translate(170, 166)" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 8 22 H 26 C 29.5 22 32 19.5 32 16 C 32 12.8 29.8 10.4 26.8 10 C 25.8 5.8 22 3 17.5 3 C 12.5 3 8.5 6.8 8.2 11.6 C 5.2 12.2 3 14.6 3 17.6 C 3 20 5 22 8 22 Z" fill="#EDE7DC"/>
+  </g>
+  <text x="270" y="186" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">Vendor Cloud</text>
+
+  <!-- Control Plane Card -->
+  <rect x="124" y="212" width="256" height="92" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3"/>
+  <text x="252" y="252" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">Control Plane</text>
+  <text x="252" y="278" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Auth · Routing · Admin UI</text>
+
+  <!-- Internal Sync Connector -->
+  <line x1="252" y1="304" x2="252" y2="344" stroke="#1E293B" stroke-width="2.5" marker-end="url(#arr-ink)"/>
+
+  <!-- Data Plane + DB Card -->
+  <rect x="124" y="352" width="256" height="106" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3"/>
+  <!-- Small DB icon -->
+  <g transform="translate(144, 389)" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="6" rx="10" ry="4" fill="#EDE7DC"/>
+    <path d="M 2 6 V 20 C 2 22.2 6.5 24 12 24 C 17.5 24 22 22.2 22 20 V 6"/>
+    <path d="M 2 13 C 2 15.2 6.5 17 12 17 C 17.5 17 22 15.2 22 13"/>
+  </g>
+  <text x="268" y="398" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">Data Plane + DB</text>
+  <text x="268" y="424" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Inference · Tenant Data</text>
+
+  <!-- Subtle Vendor Keys Note -->
+  <rect x="148" y="486" width="208" height="36" rx="18" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="252" y="509" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Vendor-Managed Keys</text>
+
+  <!-- Card 1 Footer Pill -->
+  <rect x="122" y="588" width="260" height="40" rx="20" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+  <circle cx="164" cy="608" r="5" fill="#1E293B"/>
+  <text x="260" y="614" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">Shared Multi-Tenant</text>
+
+
+  <!-- ==================== CARD 2: CUSTOMER VPC (BYOC) ==================== -->
+  <g clip-path="url(#clip-c2)">
+    <rect x="462" y="62" width="356" height="596" fill="#EDE7DC"/>
+    <rect x="462" y="62" width="356" height="58" fill="#B85028"/>
+  </g>
+  <rect x="462" y="62" width="356" height="596" rx="16" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="640" y="99" text-anchor="middle" fill="#FAF7F2" font-size="21.5" font-weight="700">Customer VPC (BYOC)</text>
+
+  <!-- Top Box: Vendor Control Plane -->
+  <rect x="490" y="146" width="300" height="100" rx="14" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.2"/>
+  <g transform="translate(514, 178)" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 7 20 H 24 C 27 20 29 18 29 15 C 29 12.2 27 10 24.4 9.6 C 23.5 5.8 20.2 3.2 16 3.2 C 11.5 3.2 7.8 6.6 7.5 11 C 4.8 11.6 2.8 13.8 2.8 16.4 C 2.8 18.5 4.5 20 7 20 Z" fill="#EDE7DC"/>
+  </g>
+  <text x="658" y="191" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">Vendor Control Plane</text>
+  <text x="658" y="217" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Metadata · Releases Only</text>
+
+  <!-- Narrow Dashed Outbound TLS Tunnel -->
+  <line x1="640" y1="322" x2="640" y2="252" stroke="#B85028" stroke-width="2.8" stroke-dasharray="6 5" marker-end="url(#arr-terra-up)"/>
+  <rect x="556" y="268" width="168" height="34" rx="17" fill="#FAF7F2" stroke="#B85028" stroke-width="2"/>
+  <text x="640" y="290" text-anchor="middle" fill="#B85028" font-size="13.5" font-weight="700">Outbound TLS</text>
+
+  <!-- Bottom Teal-Bordered Customer VPC Perimeter -->
+  <rect x="490" y="324" width="300" height="236" rx="14" fill="#D9E6E5" stroke="#245A5E" stroke-width="3.2"/>
+  <!-- Shield Icon + Customer VPC Title -->
+  <g transform="translate(564, 338)" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 10 1 L 19 4.5 V 11 C 19 16 15 19.5 10 21 C 5 19.5 1 16 1 11 V 4.5 Z" fill="#FAF7F2"/>
+    <path d="M 6.5 11 L 9 13.5 L 14 8.5"/>
+  </g>
+  <text x="656" y="356" text-anchor="middle" fill="#245A5E" font-size="17" font-weight="700">Customer VPC</text>
+
+  <!-- Inner Card 1: Data Plane + KMS -->
+  <rect x="512" y="374" width="256" height="76" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.2"/>
+  <g transform="translate(532, 399)" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="8" cy="12" r="5"/>
+    <path d="M 13 12 H 24 M 20 12 V 16 M 24 12 V 16"/>
+  </g>
+  <text x="656" y="408" text-anchor="middle" fill="#1E293B" font-size="16.5" font-weight="700">Data Plane + KMS</text>
+  <text x="656" y="431" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Customer-Owned Keys</text>
+
+  <!-- Inner Card 2: Vector DB -->
+  <rect x="512" y="464" width="256" height="76" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.2"/>
+  <g transform="translate(532, 488)" fill="none" stroke="#245A5E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="6" rx="10" ry="4" fill="#D9E6E5"/>
+    <path d="M 2 6 V 20 C 2 22.2 6.5 24 12 24 C 17.5 24 22 22.2 22 20 V 6"/>
+    <path d="M 2 13 C 2 15.2 6.5 17 12 17 C 17.5 17 22 15.2 22 13"/>
+  </g>
+  <text x="656" y="498" text-anchor="middle" fill="#1E293B" font-size="16.5" font-weight="700">Vector DB</text>
+  <text x="656" y="521" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Private Docs + Embeddings</text>
+
+  <!-- Card 2 Footer Pill -->
+  <rect x="510" y="588" width="260" height="40" rx="20" fill="#D9E6E5" stroke="#245A5E" stroke-width="2"/>
+  <circle cx="566" cy="608" r="5" fill="#245A5E"/>
+  <text x="648" y="614" text-anchor="middle" fill="#245A5E" font-size="14.5" font-weight="700">Data Stays Local</text>
+
+
+  <!-- ==================== CARD 3: AIR-GAPPED ENCLAVE ==================== -->
+  <g clip-path="url(#clip-c3)">
+    <rect x="850" y="62" width="356" height="596" fill="#EDE7DC"/>
+    <rect x="850" y="62" width="356" height="58" fill="#245A5E"/>
+  </g>
+  <rect x="850" y="62" width="356" height="596" rx="16" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="1028" y="99" text-anchor="middle" fill="#FAF7F2" font-size="21.5" font-weight="700">Air-Gapped Enclave</text>
+
+  <!-- Thick Dashed Fortress Perimeter Box -->
+  <rect x="878" y="146" width="300" height="414" rx="16" fill="#FAF7F2" stroke="#1E293B" stroke-width="4" stroke-dasharray="11 7"/>
+  <!-- Inner isolation hairline -->
+  <rect x="888" y="156" width="280" height="394" rx="11" fill="none" stroke="#245A5E" stroke-opacity="0.3" stroke-width="1.5"/>
+
+  <!-- Crossed-Out Cloud Icon + No Internet Tag -->
+  <g transform="translate(946, 174)" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 8 24 H 28 C 31.5 24 34 21.5 34 18 C 34 14.8 31.8 12.4 28.8 12 C 27.8 7.8 24 5 19.5 5 C 14.5 5 10.5 8.8 10.2 13.6 C 7.2 14.2 5 16.6 5 19.6 C 5 22 7 24 8 24 Z" fill="#D6D1C7"/>
+    <line x1="3" y1="28" x2="36" y2="2" stroke="#B85028" stroke-width="3.2"/>
+  </g>
+  <text x="1054" y="196" text-anchor="middle" fill="#B85028" font-size="15.5" font-weight="700">No External Net</text>
+
+  <!-- Enclave Control Plane Card -->
+  <rect x="900" y="226" width="256" height="86" rx="12" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.3"/>
+  <text x="1028" y="264" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">Control Plane</text>
+  <text x="1028" y="290" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="600">Self-Hosted Inside Enclave</text>
+
+  <!-- Internal Link -->
+  <line x1="1028" y1="312" x2="1028" y2="344" stroke="#245A5E" stroke-width="2.5" marker-end="url(#arr-ink)"/>
+
+  <!-- Enclave Data Plane + KMS Card -->
+  <rect x="900" y="352" width="256" height="98" rx="12" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.3"/>
+  <g transform="translate(918, 386)" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="11" width="18" height="14" rx="3" fill="#FAF7F2"/>
+    <path d="M 7 11 V 7 A 5 5 0 0 1 17 7 V 11"/>
+    <circle cx="12" cy="18" r="1.5" fill="#245A5E" stroke="none"/>
+  </g>
+  <text x="1044" y="395" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">Data Plane + KMS</text>
+  <text x="1044" y="421" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="600">Local Weights · Local HSM</text>
+
+  <!-- Signed Artifact Update Badge inside Enclave -->
+  <rect x="916" y="478" width="224" height="44" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <g transform="translate(932, 489)" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 11 1 L 20 6 V 16 L 11 21 L 2 16 V 6 Z" fill="#D9E6E5"/>
+    <path d="M 2 6 L 11 11 L 20 6 M 11 11 V 21"/>
+  </g>
+  <text x="1044" y="506" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="700">Signed Artifacts Only</text>
+
+  <!-- Card 3 Footer Pill -->
+  <rect x="884" y="588" width="288" height="40" rx="20" fill="#245A5E"/>
+  <text x="1028" y="614" text-anchor="middle" fill="#FAF7F2" font-size="14.5" font-weight="700">Zero Egress · Signed Bundles</text>
+</svg>

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Agent Memory Context Position vs Retrieval Accuracy (Lost in the Middle U-Curve)</title>
+  <desc id="desc">Editorial line chart plotting Retrieval Accuracy from 40% to 95% on the Y-axis against Position in Context Window from Start (0%) through Middle (50%) to End (100%) on the X-axis. A smooth terracotta U-shaped curve starts high at 91% in the teal Start high-recall zone (System + Constraints), dips to 49% in the terracotta shaded Middle trough (Lost in the Middle — Compact / Pin Out), and rises back to 88% in the teal End high-recall zone (Active Query + Recent).</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <clipPath id="clip-plot">
+      <rect x="208" y="138" width="960" height="407"/>
+    </clipPath>
+    <marker id="arr-terra" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#B85028" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Dot Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== EDITORIAL CHART HEADER ==================== -->
+  <text x="208" y="92" text-anchor="start" fill="#1E293B" font-size="25" font-weight="700">Lost in the Middle: Recall vs. Context Position</text>
+  <rect x="816" y="66" width="352" height="34" rx="17" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="992" y="88" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Same Model · Same Docs · Only Position Moves</text>
+
+  <!-- ==================== PLOT BACKGROUND & SHADED ZONES ==================== -->
+  <!-- Base Plot Surface (crisp editorial corners aligned to axes) -->
+  <rect x="208" y="138" width="960" height="407" fill="#FFFFFF" stroke="#D5CCB9" stroke-width="2"/>
+
+  <g clip-path="url(#clip-plot)">
+    <!-- Teal High-Recall Zone: Start (0%..23% -> x=208..429) -->
+    <rect x="208" y="138" width="221" height="407" fill="#D9E6E5" fill-opacity="0.72"/>
+    <rect x="208" y="138" width="221" height="7" fill="#245A5E"/>
+
+    <!-- Subtle Terracotta Shaded Trough: Middle (31%..69% -> x=506..870) -->
+    <rect x="506" y="138" width="364" height="407" fill="#B85028" fill-opacity="0.08"/>
+    <rect x="506" y="138" width="364" height="7" fill="#B85028" fill-opacity="0.65"/>
+
+    <!-- Teal High-Recall Zone: End (77%..100% -> x=947..1168) -->
+    <rect x="947" y="138" width="221" height="407" fill="#D9E6E5" fill-opacity="0.72"/>
+    <rect x="947" y="138" width="221" height="7" fill="#245A5E"/>
+
+    <!-- Vertical Dashed Zone Dividers -->
+    <line x1="429" y1="145" x2="429" y2="545" stroke="#245A5E" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <line x1="506" y1="145" x2="506" y2="545" stroke="#B85028" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <line x1="870" y1="145" x2="870" y2="545" stroke="#B85028" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <line x1="947" y1="145" x2="947" y2="545" stroke="#245A5E" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 5"/>
+
+    <!-- Horizontal Gridlines (linear: y(p) = 545 - (p - 40) * 7) -->
+    <g stroke="#DDD6C8" stroke-width="1.4" stroke-dasharray="5 5">
+      <line x1="208" y1="160" x2="1168" y2="160"/>
+      <line x1="208" y1="265" x2="1168" y2="265"/>
+      <line x1="208" y1="335" x2="1168" y2="335"/>
+      <line x1="208" y1="405" x2="1168" y2="405"/>
+      <line x1="208" y1="475" x2="1168" y2="475"/>
+    </g>
+
+    <!-- Soft Terracotta Area Fill Under the U-Curve -->
+    <path d="M 208 188 C 330 198, 468 482, 688 482 C 908 482, 1046 218, 1168 209 L 1168 545 L 208 545 Z" fill="#B85028" fill-opacity="0.06"/>
+  </g>
+
+  <!-- ==================== AXES & TICKS ==================== -->
+  <!-- Y-Axis & X-Axis Crisp Charcoal Lines -->
+  <path d="M 208 138 V 545 H 1168" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Y-Axis Ticks & Labels (40% to 95%) -->
+  <g stroke="#1E293B" stroke-width="2.2" stroke-linecap="round">
+    <line x1="200" y1="160" x2="208" y2="160"/>
+    <line x1="200" y1="265" x2="208" y2="265"/>
+    <line x1="200" y1="335" x2="208" y2="335"/>
+    <line x1="200" y1="405" x2="208" y2="405"/>
+    <line x1="200" y1="475" x2="208" y2="475"/>
+    <line x1="200" y1="545" x2="208" y2="545"/>
+  </g>
+  <g fill="#475569" font-size="14.5" font-weight="700" text-anchor="end">
+    <text x="190" y="165">95%</text>
+    <text x="190" y="270">80%</text>
+    <text x="190" y="340">70%</text>
+    <text x="190" y="410">60%</text>
+    <text x="190" y="480">50%</text>
+    <text x="190" y="550">40%</text>
+  </g>
+  <!-- Y-Axis Title -->
+  <text x="114" y="342" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700" transform="rotate(-90 114 342)">Retrieval Accuracy</text>
+
+  <!-- X-Axis Ticks & Labels -->
+  <g stroke="#1E293B" stroke-width="2.2" stroke-linecap="round">
+    <line x1="208" y1="545" x2="208" y2="554"/>
+    <line x1="688" y1="545" x2="688" y2="554"/>
+    <line x1="1168" y1="545" x2="1168" y2="554"/>
+  </g>
+  <g fill="#1E293B" font-size="16" font-weight="700" text-anchor="middle">
+    <text x="208" y="582">Start (0%)</text>
+    <text x="688" y="582">Middle (50%)</text>
+    <text x="1168" y="582">End (100%)</text>
+  </g>
+  <!-- X-Axis Title -->
+  <text x="688" y="626" text-anchor="middle" fill="#475569" font-size="17" font-weight="700">Position in Context Window</text>
+
+  <!-- ==================== ZONE ANNOTATIONS ==================== -->
+  <!-- Start Zone Card (below high left curve) -->
+  <rect x="224" y="388" width="190" height="104" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.2"/>
+  <rect x="248" y="402" width="142" height="24" rx="12" fill="#245A5E"/>
+  <text x="319" y="418" text-anchor="middle" fill="#FAF7F2" font-size="12" font-weight="700">HIGH RECALL · START</text>
+  <text x="319" y="452" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">System +</text>
+  <text x="319" y="474" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">Constraints</text>
+
+  <!-- End Zone Card (below high right curve) -->
+  <rect x="962" y="388" width="190" height="104" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.2"/>
+  <rect x="992" y="402" width="130" height="24" rx="12" fill="#245A5E"/>
+  <text x="1057" y="418" text-anchor="middle" fill="#FAF7F2" font-size="12" font-weight="700">HIGH RECALL · END</text>
+  <text x="1057" y="452" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">Active Query</text>
+  <text x="1057" y="474" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">+ Recent</text>
+
+  <!-- Middle Trough Callout Card (above low middle curve) -->
+  <rect x="536" y="206" width="304" height="104" rx="14" fill="#FAF7F2" stroke="#B85028" stroke-width="2.4"/>
+  <!-- Warning icon + Heading -->
+  <g transform="translate(590, 224)" fill="none" stroke="#B85028" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 11 2 L 21 20 H 1 Z"/>
+    <path d="M 11 8.5 V 13.5"/>
+    <circle cx="11" cy="17" r="1" fill="#B85028" stroke="none"/>
+  </g>
+  <text x="706" y="242" text-anchor="middle" fill="#B85028" font-size="18.5" font-weight="700">Lost in the Middle</text>
+  <rect x="578" y="260" width="220" height="32" rx="16" fill="#B85028"/>
+  <text x="688" y="281" text-anchor="middle" fill="#FAF7F2" font-size="14" font-weight="700">Compact / Pin Out</text>
+
+  <!-- Pointer arrow from Middle callout down to curve trough -->
+  <path d="M 688 310 L 688 462" fill="none" stroke="#B85028" stroke-width="2.6" stroke-dasharray="6 5" marker-end="url(#arr-terra)"/>
+
+  <!-- ==================== HERO SMOOTH TERRACOTTA U-CURVE ==================== -->
+  <path d="M 208 188 C 330 198, 468 482, 688 482 C 908 482, 1046 218, 1168 209" fill="none" stroke="#B85028" stroke-width="5.5" stroke-linecap="round"/>
+
+  <!-- Anchor Points & Direct Value Badges -->
+  <!-- Start Peak (91%) -->
+  <circle cx="208" cy="188" r="8" fill="#FAF7F2" stroke="#B85028" stroke-width="4"/>
+  <rect x="224" y="164" width="58" height="28" rx="14" fill="#245A5E"/>
+  <text x="253" y="183" text-anchor="middle" fill="#FAF7F2" font-size="13.5" font-weight="700">91%</text>
+
+  <!-- Middle Trough (49%) -->
+  <circle cx="688" cy="482" r="8.5" fill="#FAF7F2" stroke="#B85028" stroke-width="4"/>
+  <rect x="659" y="502" width="58" height="28" rx="14" fill="#B85028"/>
+  <text x="688" y="521" text-anchor="middle" fill="#FAF7F2" font-size="13.5" font-weight="700">49%</text>
+
+  <!-- End Peak (88%) -->
+  <circle cx="1168" cy="209" r="8" fill="#FAF7F2" stroke="#B85028" stroke-width="4"/>
+  <rect x="1094" y="176" width="58" height="28" rx="14" fill="#245A5E"/>
+  <text x="1123" y="195" text-anchor="middle" fill="#FAF7F2" font-size="13.5" font-weight="700">88%</text>
+</svg>

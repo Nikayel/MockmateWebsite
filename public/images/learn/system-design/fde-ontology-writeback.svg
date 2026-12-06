@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Enterprise Operational Ontology and Audited Idempotent Writeback Loop</title>
+  <desc id="desc">Closed enterprise loop from stacked legacy sources (Legacy CSVs, CRM, SAP ERP) into a Contract Gate that diverts drifted rows down via dashed terracotta arrow to Quarantine Queue and forwards clean records into the central warm-sand Operational Ontology hub (Objects, Links, ACLs). From there, AI Copilot proposes actions through a HITL Approval Gate, returning along a smooth bottom terracotta path labeled Audited Idempotent Writeback directly back to SAP ERP.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <pattern id="hatch-muted" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#64748B" stroke-opacity="0.16" stroke-width="4"/>
+    </pattern>
+    <clipPath id="clip-ontology">
+      <rect x="498" y="102" width="256" height="270" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-hitl">
+      <rect x="1004" y="162" width="202" height="150" rx="14"/>
+    </clipPath>
+    <clipPath id="clip-gate">
+      <rect x="280" y="176" width="154" height="122" rx="14"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-terra" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#B85028" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Dot Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== 1. LEFT STACKED LEGACY SOURCES ==================== -->
+  <text x="153" y="88" text-anchor="middle" fill="#475569" font-size="14" font-weight="700" letter-spacing="0.4">SYSTEMS OF RECORD</text>
+
+  <!-- Legacy CSVs -->
+  <rect x="72" y="106" width="162" height="72" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.4"/>
+  <g transform="translate(86, 128)" fill="none" stroke="#475569" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 3 2 H 14 L 20 8 V 24 H 3 Z" fill="#EDE7DC"/>
+    <path d="M 14 2 V 8 H 20"/>
+    <path d="M 7 14 H 16 M 7 19 H 16"/>
+  </g>
+  <text x="171" y="148" text-anchor="middle" fill="#1E293B" font-size="15.5" font-weight="700">Legacy CSVs</text>
+
+  <!-- CRM -->
+  <rect x="72" y="201" width="162" height="72" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.4"/>
+  <g transform="translate(86, 224)" fill="none" stroke="#475569" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11" cy="8" r="4.5" fill="#EDE7DC"/>
+    <path d="M 3 23 C 3 18 6.5 15.5 11 15.5 C 15.5 15.5 19 18 19 23"/>
+  </g>
+  <text x="166" y="243" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">CRM</text>
+
+  <!-- SAP ERP (Primary System of Record receiving audited writeback) -->
+  <rect x="72" y="296" width="162" height="82" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.8"/>
+  <g transform="translate(86, 323)" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="11" cy="6" rx="9" ry="3.8" fill="#D9E6E5"/>
+    <path d="M 2 6 V 20 C 2 22 6 23.8 11 23.8 C 16 23.8 20 22 20 20 V 6"/>
+    <path d="M 2 13 C 2 15 6 16.8 11 16.8 C 16 16.8 20 15 20 13"/>
+  </g>
+  <text x="170" y="334" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">SAP ERP</text>
+  <text x="170" y="356" text-anchor="middle" fill="#B85028" font-size="12" font-weight="700">Writeback Target</text>
+
+  <!-- Merge Connectors: 3 Sources -> Contract Gate -->
+  <path d="M 234 142 H 251 Q 257 142 257 148 V 231 Q 257 237 263 237 H 274" fill="none" stroke="#1E293B" stroke-width="2.4"/>
+  <path d="M 234 237 H 274" fill="none" stroke="#1E293B" stroke-width="2.4" marker-end="url(#arr-ink)"/>
+  <path d="M 234 337 H 251 Q 257 337 257 331 V 243 Q 257 237 263 237 H 274" fill="none" stroke="#1E293B" stroke-width="2.4"/>
+
+  <!-- ==================== 2. CONTRACT GATE ==================== -->
+  <g clip-path="url(#clip-gate)">
+    <rect x="280" y="176" width="154" height="122" fill="#FFFFFF"/>
+    <rect x="280" y="176" width="154" height="12" fill="#245A5E"/>
+  </g>
+  <rect x="280" y="176" width="154" height="122" rx="14" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <!-- Shield-check icon -->
+  <g transform="translate(345, 200)" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 12 1 L 22 5 V 12 C 22 17.5 17.5 21.5 12 23.5 C 6.5 21.5 2 17.5 2 12 V 5 Z" fill="#D9E6E5"/>
+    <path d="M 8 12.5 L 11 15.5 L 16.5 9.5"/>
+  </g>
+  <text x="357" y="254" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">Contract</text>
+  <text x="357" y="276" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">Gate</text>
+
+  <!-- Dashed Terracotta Branch Down -> Quarantine Queue -->
+  <path d="M 357 298 V 414" fill="none" stroke="#B85028" stroke-width="2.8" stroke-dasharray="7 5" marker-end="url(#arr-terra)"/>
+  <rect x="294" y="340" width="126" height="28" rx="14" fill="#FAF7F2" stroke="#B85028" stroke-width="1.6"/>
+  <text x="357" y="359" text-anchor="middle" fill="#B85028" font-size="12.5" font-weight="700">Schema Drift</text>
+
+  <!-- Quarantine Queue Box (Muted Stone + Dashed Border) -->
+  <rect x="266" y="422" width="182" height="84" rx="12" fill="#D6D1C7" stroke="#64748B" stroke-width="2.4" stroke-dasharray="8 5"/>
+  <rect x="266" y="422" width="182" height="84" rx="12" fill="url(#hatch-muted)"/>
+  <circle cx="438" cy="430" r="14" fill="#B85028" stroke="#FAF7F2" stroke-width="2.4"/>
+  <path d="M 438 424 V 431" stroke="#FAF7F2" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="438" cy="435.5" r="1.4" fill="#FAF7F2"/>
+  <text x="357" y="458" text-anchor="middle" fill="#1E293B" font-size="16.5" font-weight="700">Quarantine</text>
+  <text x="357" y="481" text-anchor="middle" fill="#475569" font-size="16.5" font-weight="700">Queue</text>
+
+  <!-- Clean Records Arrow: Contract Gate -> Operational Ontology -->
+  <path d="M 434 237 L 492 237" fill="none" stroke="#245A5E" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <text x="464" y="224" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">Clean</text>
+
+  <!-- ==================== 3. CENTER HUB: OPERATIONAL ONTOLOGY ==================== -->
+  <g clip-path="url(#clip-ontology)">
+    <rect x="498" y="102" width="256" height="270" fill="#EDE7DC"/>
+    <rect x="498" y="102" width="256" height="54" fill="#245A5E"/>
+  </g>
+  <rect x="498" y="102" width="256" height="270" rx="16" fill="none" stroke="#1E293B" stroke-width="2.6"/>
+  <text x="626" y="136" text-anchor="middle" fill="#FAF7F2" font-size="19" font-weight="700">Operational Ontology</text>
+
+  <!-- Mini Semantic Graph Graphic inside Ontology Hub -->
+  <g transform="translate(556, 174)">
+    <!-- Graph Links -->
+    <line x1="28" y1="24" x2="70" y2="14" stroke="#245A5E" stroke-width="2.4"/>
+    <line x1="28" y1="24" x2="70" y2="54" stroke="#245A5E" stroke-width="2.4"/>
+    <line x1="70" y1="14" x2="112" y2="34" stroke="#B85028" stroke-width="2.4"/>
+    <line x1="70" y1="54" x2="112" y2="34" stroke="#245A5E" stroke-width="2.4"/>
+    <!-- Graph Nodes -->
+    <circle cx="28" cy="24" r="11" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.4"/>
+    <circle cx="70" cy="14" r="11" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.4"/>
+    <circle cx="70" cy="54" r="11" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.4"/>
+    <circle cx="112" cy="34" r="12" fill="#B85028" stroke="#1E293B" stroke-width="2.4"/>
+    <circle cx="112" cy="34" r="4" fill="#FAF7F2"/>
+  </g>
+
+  <!-- Three Core Ontology Layer Pills -->
+  <rect x="520" y="256" width="212" height="40" rx="20" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <text x="626" y="282" text-anchor="middle" fill="#1E293B" font-size="15.5" font-weight="700">Objects · Links · ACLs</text>
+
+  <!-- Row-Level ACL Security Footer inside Hub (padlock cleanly separated from text) -->
+  <g transform="translate(534, 318)" fill="none" stroke="#245A5E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="9" width="14" height="11" rx="2.5" fill="#D9E6E5"/>
+    <path d="M 5 9 V 6 A 4 4 0 0 1 13 6 V 9"/>
+  </g>
+  <text x="640" y="334" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="700">Unified Truth + RBAC</text>
+
+  <!-- Arrow: Operational Ontology -> AI Copilot -->
+  <path d="M 754 237 L 794 237" fill="none" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-ink)"/>
+
+  <!-- ==================== 4. AI COPILOT ==================== -->
+  <rect x="800" y="176" width="154" height="122" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <!-- Chip + Action Icon -->
+  <g transform="translate(863, 196)" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="4" width="20" height="20" rx="4" fill="#EDE7DC"/>
+    <rect x="9" y="9" width="10" height="10" rx="2" fill="#B85028" fill-opacity="0.2" stroke="#B85028"/>
+    <path d="M 10 0 V 4 M 18 0 V 4 M 10 24 V 28 M 18 24 V 28 M 0 10 H 4 M 0 18 H 4 M 24 10 H 28 M 24 18 H 28"/>
+  </g>
+  <text x="877" y="256" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">AI Copilot</text>
+  <text x="877" y="280" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Proposes Action</text>
+
+  <!-- Arrow: AI Copilot -> HITL Approval Gate -->
+  <path d="M 954 237 L 998 237" fill="none" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-ink)"/>
+
+  <!-- ==================== 5. HITL APPROVAL GATE ==================== -->
+  <g clip-path="url(#clip-hitl)">
+    <rect x="1004" y="162" width="202" height="150" fill="#EDE7DC"/>
+    <rect x="1004" y="162" width="202" height="14" fill="#B85028"/>
+  </g>
+  <rect x="1004" y="162" width="202" height="150" rx="14" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <!-- Human + Check Seal Icon -->
+  <g transform="translate(1082, 192)" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="15" cy="9" r="6" fill="#FFFFFF"/>
+    <path d="M 4 27 C 4 21 8.8 18 15 18 C 21.2 18 26 21 26 27" fill="#FFFFFF"/>
+    <circle cx="34" cy="18" r="10" fill="#245A5E" stroke="#FAF7F2" stroke-width="2"/>
+    <path d="M 29.5 18 L 32.5 21 L 38.5 14.5" stroke="#FAF7F2" stroke-width="2.2"/>
+  </g>
+  <text x="1105" y="254" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">HITL Approval</text>
+  <text x="1105" y="276" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">Gate</text>
+  <text x="1105" y="298" text-anchor="middle" fill="#B85028" font-size="12.5" font-weight="700">Confidence + Human OK</text>
+
+  <!-- ==================== 6. SMOOTH TERRACOTTA RETURN WRITEBACK LOOP ==================== -->
+  <path d="M 1105 312 V 580 Q 1105 598 1087 598 H 171 Q 153 598 153 580 V 386" fill="none" stroke="#B85028" stroke-width="4" stroke-linecap="round" marker-end="url(#arr-terra)"/>
+
+  <!-- Writeback Pill Centered on Bottom Return Path (generous horizontal padding) -->
+  <rect x="452" y="575" width="352" height="46" rx="23" fill="#B85028" stroke="#FAF7F2" stroke-width="3"/>
+  <!-- Check/Audit Icon inside Pill -->
+  <g transform="translate(478, 587)" fill="none" stroke="#FAF7F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11" cy="11" r="9.5"/>
+    <path d="M 7 11.5 L 10 14.5 L 15.5 8.5"/>
+  </g>
+  <text x="642" y="604" text-anchor="middle" fill="#FAF7F2" font-size="16" font-weight="700">Audited Idempotent Writeback</text>
+
+  <!-- Quiet Action Tag near right descent -->
+  <rect x="1038" y="424" width="134" height="32" rx="16" fill="#FAF7F2" stroke="#B85028" stroke-width="1.8"/>
+  <text x="1105" y="445" text-anchor="middle" fill="#B85028" font-size="13" font-weight="700">Approved Diff</text>
+</svg>
