@@ -26,7 +26,7 @@ One rung of the hierarchy gets skipped in almost every interview: the objective 
 
 Take a delivery estimate where the trip actually took 40 minutes.
 
-\`\`\`
+\`\`\`text
 actual              40 min
 
 prediction A        20 min   (20 minutes short: the customer is told 20 and waits 40)
@@ -39,7 +39,7 @@ Nothing in that number knows that A costs a refund and B costs a shrug. Minimizi
 
 The standard asymmetric alternative is quantile loss, also called pinball loss. It prices the two directions differently, using a chosen quantile \`q\` between 0 and 1 as the price ratio.
 
-\`\`\`
+\`\`\`text
 pinball loss at quantile q, for actual y and prediction p:
 
   p < y  (under-predicted)         q  x (y - p)
@@ -261,21 +261,22 @@ The offline plane is throughput-oriented and runs on a schedule: batch ETL over 
 
 "Batch ETL builds training rows" hides the question that decides whether the model works at all: which moment in time each feature value is read from. A row is anchored to one labeled event, and every feature in it has to be the value that was true immediately before that event, not the value that is true now, at the moment the job runs.
 
-\`\`\`
-label event      impression on item 991, user 77, at 09:15:00
-                 clicked = 1 (the click landed at 09:31, inside the 30-minute window)
-
-feature history in the warehouse, as of the nightly job that runs at 02:00 the next day
-
-  user_ctr_7d              08:00   0.031
-                           09:00   0.034   <- last value strictly before 09:15, take this one
-                           10:00   0.058
-                           23:00   0.061   <- what "the current value" would have handed you
-
-  item_impressions_1h      09:12   1180    <- last value strictly before 09:15
-                           09:20   1340
-
-training row     user_ctr_7d = 0.034, item_impressions_1h = 1180, label = 1
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Feature", "Snapshot time", "Value", "As-of 09:15 verdict"],
+  "rows": [
+    ["label event", "09:15:00", "impression item 991, user 77", "clicked = 1 (landed at 09:31)"],
+    ["user_ctr_7d", "08:00", "0.031", "stale (superseded at 09:00)"],
+    ["user_ctr_7d", "09:00", "0.034", "KEEP: last value strictly before 09:15"],
+    ["user_ctr_7d", "10:00", "0.058", "future leak (after impression)"],
+    ["user_ctr_7d", "23:00", "0.061", "LEAK: what current value would join"],
+    ["item_impressions_1h", "09:12", "1,180", "KEEP: last value strictly before 09:15"],
+    ["item_impressions_1h", "09:20", "1,340", "future leak (after impression)"]
+  ],
+  "highlightCols": ["As-of 09:15 verdict"],
+  "caption": "Point-in-time as-of join built during the 02:00 nightly ETL: the training row keeps user_ctr_7d = 0.034 and item_impressions_1h = 1,180 (strictly before 09:15) and rejects future values that leak the click outcome."
+}
 \`\`\`
 
 Taking each feature's last value strictly before the label's event time is called point-in-time correctness, and the join that does it is an as-of join. Look at what the lazy alternative would have picked up: 0.061 is a click-through rate partly produced by the very click this row is trying to predict, so the model would learn to read the answer off the feature. That is why the offline plane stores a timestamped history per feature while the online plane stores only the latest value: they are answering different questions, "what was it at 09:15" versus "what is it now". The next lesson builds the store that keeps both answers consistent and covers what that leak looks like from the inside.
@@ -704,6 +705,91 @@ A recommender is a latency-constrained funnel that turns a catalog of millions i
 
 Candidate generation must be sublinear in catalog size. Train two encoders: a user tower that maps user features (history, context) to a vector, and an item tower that maps item features to a vector in the same space, so that dot product approximates relevance. Precompute all item vectors offline and load them into an ANN index: approximate nearest neighbor, a structure that finds vectors close to a query vector without comparing it against every single one, and HNSW and IVF are the two common shapes it takes (both get taken apart in [Vector Databases and ANN Search](/learn/system-design/specialized-systems/sd-l11-vector-db-ann) later in this level). At request time you compute only the user vector and do an ANN lookup for its nearest item vectors. That is how you retrieve the top 1000 relevant items from millions in a few milliseconds. Item vectors refresh nightly (batch), while the user vector can be computed fresh per request from recent activity, which is what makes it react to the last few clicks.
 
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Recommendation Funnel Latency & Compute Budget",
+  "predictPrompt": {
+    "question": "A 10M-item catalog uses a deep ranker costing 40 us per item. Comparing a full catalog scan against a 5ms ANN lookup plus ranking 1,000 candidates (+ 8ms feature fetch and re-ranking), how fast is the funnel?",
+    "options": [
+      "About 10x faster, saving roughly half a second per request",
+      "53 ms end-to-end versus 6.67 min for a full scan (7.55K x faster)",
+      "Under 5 ms total because the deep ranker runs in parallel over all 10M items"
+    ]
+  },
+  "workedExample": "Scoring 10M catalog items at 40 us each takes 6.67 min (400 s) on one path. Narrowing first via a 5ms ANN lookup to 1,000 candidates limits the ranker to 40ms; adding 8ms for feature fetch and diversity re-ranking gives 53ms total (7.55K x faster), comfortably under the 100ms budget. Raise candidate fan-out to 2,500 and end-to-end latency jumps to 113ms, breaking the 100ms ceiling.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "catalog_m",
+      "label": "Catalog size",
+      "min": 0.1,
+      "max": 100,
+      "scale": "log",
+      "initial": 10,
+      "unit": "M items"
+    },
+    {
+      "kind": "slider",
+      "id": "candidates",
+      "label": "Candidates passed to ranker",
+      "min": 100,
+      "max": 5000,
+      "scale": "linear",
+      "step": 100,
+      "initial": 1000,
+      "unit": "items"
+    },
+    {
+      "kind": "slider",
+      "id": "ranker_us",
+      "label": "Deep ranker cost per item",
+      "min": 10,
+      "max": 120,
+      "scale": "linear",
+      "step": 10,
+      "initial": 40,
+      "unit": "us/item"
+    },
+    {
+      "kind": "slider",
+      "id": "ann_ms",
+      "label": "Two-tower + ANN lookup latency",
+      "min": 2,
+      "max": 25,
+      "scale": "linear",
+      "step": 1,
+      "initial": 5,
+      "unit": "ms"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "funnel_ms",
+      "label": "End-to-end funnel latency (+8ms rules)",
+      "expr": "ann_ms + candidates * ranker_us / 1000 + 8",
+      "format": "number",
+      "unit": "ms",
+      "sparkline": { "over": "candidates" }
+    },
+    {
+      "id": "naive_scan_s",
+      "label": "Scoring full catalog without funnel",
+      "expr": "catalog_m * ranker_us",
+      "format": "duration"
+    },
+    {
+      "id": "speedup_x",
+      "label": "Funnel speedup factor",
+      "expr": "round((naive_scan_s * 1000) / funnel_ms)",
+      "format": "compact",
+      "unit": "x"
+    }
+  ],
+  "caption": "Candidate count and ranker cost per item drive the 100ms p99 budget linearly, while ANN retrieval shields the ranker from catalog growth."
+}
+\`\`\`
+
 ## Ranking and real-time signals
 
 Ranking then runs a heavier model (gradient-boosted trees or a deep network) on the ~1000 candidates, using richer features and cross-features that would be too expensive at retrieval scale. Modern rankers are multi-task: they jointly predict click, watch-time or dwell, and conversion, then combine those into one score, because optimizing clicks alone trains clickbait. Calibrated probabilities matter when you blend objectives or mix in ads priced by expected value. Calibrated means the number is honest as a rate and not just as a ranking: of the impressions the model calls 4 percent, about 4 percent really do convert. [Online Model Serving and Rollout](/learn/system-design/specialized-systems/sd-l11-online-serving-rollout) turns that into a promotion gate later in this module.
@@ -958,21 +1044,20 @@ Once shadow mode is giving you the challenger's predictions on real traffic, the
 
 You measure calibration by bucketing predictions and comparing each bucket's predicted rate against what actually happened in it. In a shadow comparison the buckets are one fixed partition of the same impressions, cut on the champion's predicted rate, so the challenger is scored inside the champion's buckets rather than re-bucketed on its own numbers. That is why a challenger prediction can sit outside the range its row is labeled with.
 
-\`\`\`
-one hour of shadow traffic, identical impressions scored by both models
-bucket boundaries cut on the champion's predicted rate, both models scored inside them
-
-                        champion (AUC 0.71)        challenger (AUC 0.74)
-bucket    n       observed   predicted             predicted     |pred - obs|
-0-2%      400k      1.4%       1.4%                  2.1%            0.7
-2-5%      300k      3.2%       3.3%                  4.8%            1.6
-5-10%     200k      7.0%       6.9%                 10.5%            3.5
-10%+      100k     14.0%      13.8%                 21.0%            7.0
-
-expected calibration error = the bucket gaps, weighted by bucket size
-
-  champion    0.4(0.0) + 0.3(0.1) + 0.2(0.1) + 0.1(0.2) = 0.07 points
-  challenger  0.4(0.7) + 0.3(1.6) + 0.2(3.5) + 0.1(7.0) = 2.16 points
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Champion bucket", "Impressions (n)", "Observed rate", "Champion pred (AUC 0.71)", "Challenger pred (AUC 0.74)", "Challenger |pred - obs|"],
+  "rows": [
+    ["0-2%", "400k", "1.4%", "1.4%", "2.1%", "0.7 pp"],
+    ["2-5%", "300k", "3.2%", "3.3%", "4.8%", "1.6 pp"],
+    ["5-10%", "200k", "7.0%", "6.9%", "10.5%", "3.5 pp"],
+    ["10%+", "100k", "14.0%", "13.8%", "21.0%", "7.0 pp"],
+    ["Weighted ECE", "1,000k", "all buckets", "0.07 points", "2.16 points", "31x worse"]
+  ],
+  "highlightCols": ["Challenger pred (AUC 0.74)", "Challenger |pred - obs|"],
+  "caption": "One hour of shadow traffic on identical impressions partitioned by the champion's predicted rate: the challenger lifts AUC to 0.74 while inflating every probability by 1.5x (ECE jumps from 0.07 to 2.16 points)."
+}
 \`\`\`
 
 Every challenger prediction is exactly 1.5x the observed rate. Its ordering genuinely improved, which is what lifted AUC and what a ranking-only gate would have shipped on, and every probability it emits is wrong by half again.
@@ -1068,6 +1153,8 @@ const ragArchitectureTeach = `
 
 Grounding a model in data you control is a design axis rather than a settled default. There are three positions on it: retrieve before inference, which is RAG; let the agent search at runtime through tools, holding only lightweight identifiers (file paths, saved queries, links) until it needs the data; or run a hybrid, which is what current guidance recommends. An agent here just means a loop in which the model itself decides to call a search function, reads what comes back, and decides again, and a tool is one such function offered to it with a declared name and arguments; [LLM Agents and Orchestration](/learn/system-design/specialized-systems/sd-l11-llm-agents) builds that loop properly later in this module. RAG is the pre-inference position, and it exists because an LLM does not know your private data and hallucinates confidently when it does not know something. It grounds the model by retrieving relevant passages from your own corpus at query time and stuffing them into the prompt with instructions to answer only from that context and to cite it. The model becomes a reasoning-and-phrasing engine over evidence you control, not an oracle. Increasingly that retrieval is a tool an agent calls several times inside one run rather than a single step before generation, and the pipeline below is what each of those calls runs. There are two halves: an offline ingestion pipeline and an online query path.
 
+![Dual-plane RAG architecture: offline ingestion chunks and indexes documents with ACL metadata, while the online path enforces pre-retrieval ACL filters before hybrid search, reranking, and grounded LLM generation](/images/learn/system-design/ai-rag-dual-pipeline.jpg)
+
 \`\`\`cswidget
 {
   "type": "check",
@@ -1101,6 +1188,7 @@ You parse each source document (PDF, HTML, Confluence, tickets) into clean text,
 \`\`\`csdiagram
 {
   "type": "pipeline",
+  "title": "RAG online query path",
   "stages": [
     { "label": "Embed query", "note": "one embedding call, and part of your latency budget" },
     { "label": "Hybrid retrieve", "note": "dense vector top-100 unioned with sparse BM25 top-100" },
@@ -1123,7 +1211,7 @@ You never filter after generation, because the model has already seen forbidden 
 
 That gives three rungs, not two. A vector store holds vectors in named collections, and most stores support **multi-tenant partitioning**: disjoint subsets of vectors inside one collection, where a query names the subset it searches and cannot see outside it. The name differs by vendor. Pinecone calls them namespaces, Milvus partitions, Weaviate tenants; Qdrant has no separate object and does it with payload-based partitioning instead. Here is the same question asked three ways, on a corpus holding records for every patient.
 
-\`\`\`
+\`\`\`text
 query: "what did my last lab result say", asked by patient 4471
 
 (a) post-filter, one shared index
@@ -1148,6 +1236,141 @@ query: "what did my last lab result say", asked by patient 4471
 Both (b) and (c) return the right chunks today. They differ in what a bug can do. Under (b) correctness rests on a predicate being present and right on every call path, including the new endpoint someone adds next quarter, the admin tool that passes \`filter=None\`, and the freshly ingested chunk whose \`patient_id\` came back null. Under (c) the query is issued against a set that contains one patient's vectors, so those same bugs return nothing instead of returning a stranger's chart. Correct by predicate versus impossible by construction is the distinction an auditor is asking about, and it is worth saying out loud in an interview.
 
 Physical partitioning is not free: each index or partition carries fixed overhead, so five million of them is its own problem. The usual shape is to partition the corpus that is actually regulated and leave the rest shared, and to shard rather than split per user when the tenant count is huge. Hashing \`patient_id\` into a few thousand partitions means each holds a few thousand patients, the pre-filter still runs inside the partition, and the blast radius of a missing predicate drops from the whole corpus to one shard. The shared knowledge base of policies, which everyone may read, stays in one collection queried without any tenant scope at all.
+
+\`\`\`cswidget
+{
+  "type": "sequence",
+  "title": "ACL-Enforced Hybrid RAG: Pre-Filter vs Post-Filter Leak",
+  "actors": [
+    { "id": "user", "label": "Patient 4471" },
+    { "id": "app", "label": "RAG App Server" },
+    { "id": "hybrid_idx", "label": "Hybrid Index" },
+    { "id": "reranker", "label": "Cross-Encoder" },
+    { "id": "llm", "label": "Grounded LLM" }
+  ],
+  "toggles": [
+    {
+      "id": "post_filter",
+      "label": "Use post-filter (unsafe)",
+      "description": "Runs unfiltered top-20 search over all 5M patients and filters inside app memory afterward"
+    }
+  ],
+  "steps": [
+    {
+      "from": "user",
+      "to": "app",
+      "kind": "request",
+      "label": "Ask: 'what did my last lab result say'",
+      "state": { "caller": "patient_4471", "acl_boundary": "PENDING" }
+    },
+    {
+      "from": "app",
+      "kind": "note",
+      "label": "Embed query + attach verified claim patient_id=4471",
+      "predict": {
+        "question": "If the app runs an unfiltered top-20 vector search across 5M patients and filters patient_id=4471 afterward in application memory, what breaks?",
+        "options": [
+          "Foreign patient chunks enter app RAM and top-k returns almost nothing",
+          "The vector store automatically enforces patient isolation anyway",
+          "The cross-encoder reranker strips foreign patient records by default"
+        ]
+      }
+    },
+    {
+      "from": "app",
+      "to": "hybrid_idx",
+      "kind": "request",
+      "label": "Hybrid search in namespace 'p-4471' (pre-filter)",
+      "when": "!post_filter",
+      "state": { "acl_boundary": "INDEX_PRE_FILTER", "foreign_chunks": "0" }
+    },
+    {
+      "from": "hybrid_idx",
+      "to": "app",
+      "kind": "response",
+      "status": "ok",
+      "label": "20 chunks (100% patient 4471)",
+      "when": "!post_filter",
+      "state": { "candidates": "20 authorized" }
+    },
+    {
+      "from": "app",
+      "to": "reranker",
+      "kind": "request",
+      "label": "Cross-encoder rerank 20 scoped chunks",
+      "when": "!post_filter"
+    },
+    {
+      "from": "reranker",
+      "to": "app",
+      "kind": "response",
+      "status": "ok",
+      "label": "Top 6 relevant lab chunks",
+      "when": "!post_filter"
+    },
+    {
+      "from": "app",
+      "to": "llm",
+      "kind": "request",
+      "label": "Prompt with 6 authorized chunks + citation IDs",
+      "when": "!post_filter"
+    },
+    {
+      "from": "llm",
+      "to": "user",
+      "kind": "response",
+      "status": "ok",
+      "label": "Grounded lab answer with citations",
+      "when": "!post_filter",
+      "state": { "result": "SAFE_AND_COMPLETE" }
+    },
+    {
+      "from": "app",
+      "to": "hybrid_idx",
+      "kind": "request",
+      "status": "error",
+      "label": "Unfiltered top-20 across all 5M patients",
+      "when": "post_filter",
+      "state": { "acl_boundary": "APP_POST_FILTER" }
+    },
+    {
+      "from": "hybrid_idx",
+      "to": "app",
+      "kind": "response",
+      "status": "error",
+      "label": "20 chunks (19 belong to strangers!)",
+      "when": "post_filter",
+      "state": { "foreign_chunks": "19 in app RAM" }
+    },
+    {
+      "from": "app",
+      "kind": "note",
+      "status": "error",
+      "label": "Post-filter drops 19 rows; 0-1 left for patient 4471",
+      "when": "post_filter",
+      "state": { "candidates": "STARVED (0-1)" }
+    },
+    {
+      "from": "app",
+      "to": "llm",
+      "kind": "request",
+      "status": "error",
+      "label": "Empty context (or leak if predicate ever omitted)",
+      "when": "post_filter"
+    },
+    {
+      "from": "llm",
+      "to": "user",
+      "kind": "response",
+      "status": "error",
+      "label": "Blank fallback or foreign chart leak on bug",
+      "when": "post_filter",
+      "state": { "result": "STARVED_OR_LEAKED" }
+    }
+  ],
+  "caption": "Retrieval is the security boundary. Toggle 'Use post-filter' to see why filtering after search both loads foreign records into app memory and starves top-k."
+}
+\`\`\`
 
 Instruct the model to say "I do not know" when context is weak, and verify citations by checking each cited claim resolves to a retrieved chunk. Measure the RAG triad: context relevance (did retrieval fetch the right chunks), faithfulness (is the answer supported by context), answer relevance (did it address the question). Without this triad you cannot tell a retrieval bug from a generation bug.
 
@@ -1221,16 +1444,18 @@ How you narrow the search and how wide each stored vector is are two separate de
 
 A compressed comparison is approximate, so you ask the index for more candidates than you need, typically 2 to 4x the \`k\` you want, then rescore that oversampled set against the full-precision vectors and keep the true top \`k\`. The rescore is what buys the recall back, and it is cheap because it runs over a few hundred vectors rather than a billion.
 
-\`\`\`
-1B vectors, 768 dims
-
-float32          768 x 4 bytes   = 3,072 B/vector   = 3.07 TB
-int8             768 x 1 byte    =   768 B/vector   = 768 GB
-binary (1 bit)   768 x 1 bit     =    96 B/vector   =  96 GB, plus ~14 B correction
-
-query at k = 10, oversample 4x
-  walk the compressed index for 40 candidates
-  rescore those 40 against their full-precision vectors, return the best 10
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Precision", "Bytes per dim", "Bytes per 768-dim vector", "1B vectors raw size", "Query workflow (k=10, 4x oversample)"],
+  "rows": [
+    ["float32", "4 B", "3,072 B", "3.07 TB", "Walk full-precision vectors directly"],
+    ["int8 (scalar)", "1 B", "768 B", "768 GB", "Walk 40 int8 candidates, rescore top 10"],
+    ["binary (1-bit)", "0.125 B", "96 B (+ ~14 B corr.)", "96 GB (+ ~14 GB)", "Walk 40 binary codes, rescore against full vectors"]
+  ],
+  "highlightCols": ["1B vectors raw size"],
+  "caption": "Quantizing 1B 768-dim vectors cuts searched RAM up to 32x while oversampled rescoring over 40 candidates buys recall back cleanly."
+}
 \`\`\`
 
 This is orthogonal to the index family, which is why it changes the memory column without changing the recall story much: a binary-quantized HNSW graph over that billion is nearer 100GB than 3TB, and the full-precision copies the rescore reads do not have to sit in RAM at all.
@@ -1257,19 +1482,123 @@ Laid out side by side, the choice is really one question, and it is a budget que
 
 "Probes only the \`nprobe\` nearest partitions" skips over the interesting part: how does the query know which partitions are nearest? Each partition is represented by its centroid, one vector, so choosing the \`nprobe\` nearest partitions is itself a nearest-neighbor search, run over \`nlist\` centroids instead of over N data vectors. The structure that answers it is the **coarse quantizer**, and it is a separate index sitting in front of the real one. Walk a single query through it.
 
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "IVF-PQ query path (1B vectors, nlist = 65,536, nprobe = 32)",
+  "stages": [
+    {
+      "label": "1. Coarse quantizer",
+      "note": "Find 32 nearest centroids among 65,536 (0.1-0.5ms flat scan, or tens of us via HNSW)"
+    },
+    {
+      "label": "2. Partition scan",
+      "note": "Scan 32 partitions x ~15,300 vectors = ~490,000 PQ-compressed candidates"
+    },
+    {
+      "label": "3. Exact rerank",
+      "note": "Rescore the top few hundred candidates against full-precision vectors"
+    }
+  ],
+  "highlight": ["1. Coarse quantizer", "2. Partition scan"],
+  "caption": "Step 1 is a fixed query tax that bounds recall; placing an HNSW graph over the 65,536 centroids keeps large nlist fast."
+}
 \`\`\`
-1B vectors, 768 dims, nlist = 65,536 partitions, nprobe = 32
 
-step 1  coarse quantizer: find the 32 centroids nearest the query vector
-        flat scan   compare against all 65,536 centroids, roughly 0.1 to 0.5 ms on a core
-        HNSW        a graph walk over those same 65,536 centroids, a few hundred
-                    distance computations, tens of microseconds
-
-step 2  scan the 32 chosen partitions
-        1B / 65,536 = ~15,300 vectors per partition
-        32 x 15,300 = ~490,000 candidates, PQ-compressed so each comparison is cheap
-
-step 3  rerank the best few hundred with exact distances on the full vectors
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Vector Index Memory & IVF Scan Estimator",
+  "predictPrompt": {
+    "question": "For 1B vectors at 768 dims, how much raw RAM does 1-bit binary quantization take compared to float32, and roughly how many candidates does IVF scan at nlist=65,536, nprobe=32?",
+    "options": [
+      "768 GB binary vs 3.07 TB float32, scanning 15K vectors/query",
+      "96 GB binary vs 3.07 TB float32, scanning 488K vectors/query",
+      "30 GB binary vs 300 GB float32, scanning 2M vectors/query"
+    ]
+  },
+  "workedExample": "At 1B vectors and 768 dimensions, float32 requires 3.07 TB of raw memory, whereas 1-bit binary quantization drops the searched codes 32x to 96 GB (and int8 sits at 768 GB). With nlist = 65,536 partitions and nprobe = 32, each IVF query scans 488K candidates (~15.3K per partition). Raise nprobe to 128 to chase higher recall and the scan quadruples to 1.95M vectors per query.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "vectors_m",
+      "label": "Corpus size",
+      "min": 10,
+      "max": 2000,
+      "scale": "log",
+      "initial": 1000,
+      "unit": "M vectors"
+    },
+    {
+      "kind": "select",
+      "id": "dims",
+      "label": "Embedding dimensions",
+      "options": [
+        { "label": "384 dims", "value": 384 },
+        { "label": "768 dims", "value": 768 },
+        { "label": "1,536 dims", "value": 1536 },
+        { "label": "3,072 dims", "value": 3072 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "select",
+      "id": "bytes_per_dim",
+      "label": "Searched vector precision",
+      "options": [
+        { "label": "float32 (4 B/dim)", "value": 4 },
+        { "label": "int8 (1 B/dim)", "value": 1 },
+        { "label": "binary (0.125 B/dim)", "value": 0.125 }
+      ],
+      "initial": 2
+    },
+    {
+      "kind": "slider",
+      "id": "nprobe",
+      "label": "IVF partitions probed (nprobe)",
+      "min": 1,
+      "max": 256,
+      "scale": "linear",
+      "step": 1,
+      "initial": 32,
+      "unit": "partitions"
+    },
+    {
+      "kind": "select",
+      "id": "nlist",
+      "label": "Total IVF partitions (nlist)",
+      "options": [
+        { "label": "4,096 partitions", "value": 4096 },
+        { "label": "16,384 partitions", "value": 16384 },
+        { "label": "65,536 partitions", "value": 65536 }
+      ],
+      "initial": 2
+    }
+  ],
+  "outputs": [
+    {
+      "id": "float32_bytes",
+      "label": "Raw float32 vector footprint",
+      "expr": "vectors_m * 1000000 * dims * 4",
+      "format": "bytes"
+    },
+    {
+      "id": "quant_bytes",
+      "label": "Quantized search footprint",
+      "expr": "vectors_m * 1000000 * dims * bytes_per_dim",
+      "format": "bytes",
+      "sparkline": { "over": "vectors_m" }
+    },
+    {
+      "id": "ivf_candidates",
+      "label": "IVF candidates scanned per query",
+      "expr": "round(vectors_m * 1000000 / nlist * nprobe)",
+      "format": "compact",
+      "unit": "vectors"
+    }
+  ],
+  "caption": "Quantization moves the RAM cliff by 4x to 32x, while nprobe/nlist governs how many compressed candidates every IVF query scans."
+}
 \`\`\`
 
 Two consequences fall out of that shape. Step 1 is a fixed cost paid on every query no matter how low you set \`nprobe\`, so as \`nlist\` grows the flat scan over centroids turns into a visible slice of the latency budget, and swapping it for an HNSW index over the centroids buys that slice back. And because step 1 decides which partitions step 2 is ever allowed to look at, a coarse quantizer that chooses badly caps your recall outright: a true neighbor living in the 33rd-nearest partition is unreachable however long you scan the 32 you picked.
@@ -1415,6 +1744,120 @@ The mechanism that does that last part has a name, and it is the third rung. Bot
 
 That makes prompt layout a gateway concern rather than an application detail. A prefix cache matches on a prefix, so any field that changes per request, a request id, a timestamp, a user name, must not sit at token zero: the stable system prompt and shared context go first, the volatile fields go last, and one chokepoint in front of a hundred apps is the only place that ordering can be enforced consistently. Note that the write premium means a prefix has to be reused a few times before it pays, so mark the parts that genuinely repeat rather than everything. The same constraint appears on the self-hosted side of this module, where you own the prefix cache instead of renting it; the mechanism is identical and only the bill changes.
 
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "AI Gateway Caching & Model Routing Spend Estimator",
+  "predictPrompt": {
+    "question": "At 1M requests/day ($0.015 frontier vs $0.0015 small), if exact caching catches 20%, semantic caching catches 25%, and routing sends 60% of misses to the small model, how much of the $15K daily bill disappears?",
+    "options": [
+      "Roughly 45%, leaving about $8,250/day",
+      "74.7%, dropping spend from $15K/day to $3,795/day",
+      "Over 95%, leaving under $700/day"
+    ]
+  },
+  "workedExample": "Without caching or routing, 1M requests/day at $0.015/req costs $15K/day. Exact (20%) and semantic (25%) caches absorb 450K calls, leaving 550K uncached requests. Routing 60% of those misses to a $0.0015 small model cuts daily spend to $3,795/day, saving 74.7%. Push small-model routing from 60% to 80% and daily spend falls further to $2,310/day (84.6% saved).",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "reqs_day",
+      "label": "Daily request volume",
+      "min": 10000,
+      "max": 10000000,
+      "scale": "log",
+      "initial": 1000000,
+      "unit": "reqs/day"
+    },
+    {
+      "kind": "slider",
+      "id": "exact_pct",
+      "label": "Exact-match cache hit rate",
+      "min": 0,
+      "max": 50,
+      "scale": "linear",
+      "step": 5,
+      "initial": 20,
+      "unit": "%"
+    },
+    {
+      "kind": "slider",
+      "id": "sem_pct",
+      "label": "Semantic cache hit rate",
+      "min": 0,
+      "max": 40,
+      "scale": "linear",
+      "step": 5,
+      "initial": 25,
+      "unit": "%"
+    },
+    {
+      "kind": "slider",
+      "id": "cheap_pct",
+      "label": "Misses routed to small model",
+      "min": 0,
+      "max": 90,
+      "scale": "linear",
+      "step": 5,
+      "initial": 60,
+      "unit": "%"
+    },
+    {
+      "kind": "select",
+      "id": "frontier_cost",
+      "label": "Frontier model cost per call",
+      "options": [
+        { "label": "$0.010 / req", "value": 0.01 },
+        { "label": "$0.015 / req", "value": 0.015 },
+        { "label": "$0.030 / req", "value": 0.03 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "select",
+      "id": "small_cost",
+      "label": "Small model cost per call",
+      "options": [
+        { "label": "$0.0005 / req", "value": 0.0005 },
+        { "label": "$0.0015 / req", "value": 0.0015 },
+        { "label": "$0.0030 / req", "value": 0.003 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "uncached_reqs",
+      "label": "Uncached provider calls",
+      "expr": "reqs_day * max(0, 100 - exact_pct - sem_pct) / 100",
+      "format": "compact",
+      "unit": "reqs/day"
+    },
+    {
+      "id": "unrouted_daily_usd",
+      "label": "Unrouted frontier-only spend",
+      "expr": "reqs_day * frontier_cost",
+      "format": "compact",
+      "unit": "USD/day"
+    },
+    {
+      "id": "routed_daily_usd",
+      "label": "Gateway routed daily spend",
+      "expr": "uncached_reqs * (cheap_pct / 100 * small_cost + (100 - cheap_pct) / 100 * frontier_cost)",
+      "format": "number",
+      "unit": "USD/day",
+      "sparkline": { "over": "cheap_pct" }
+    },
+    {
+      "id": "savings_frac",
+      "label": "Daily spend saved",
+      "expr": "(unrouted_daily_usd - routed_daily_usd) / unrouted_daily_usd",
+      "format": "percent"
+    }
+  ],
+  "caption": "Caching cuts call volume first and tiered routing multiplies the savings on every remaining miss. Sweep cache hits and small-model share to see spend collapse."
+}
+\`\`\`
+
 ## Cost, reliability, safety
 
 Per-tenant rate limits and token budgets stop one team from consuming the shared spend. The gateway meters tokens per request, attributes cost per team, and enforces quotas. Retries with backoff on 429/529, per-provider timeouts, and circuit breakers stop hammering a degraded provider and shift traffic to a healthy one. Because responses stream, the gateway must pass tokens through as they arrive, not buffer the whole completion. Graceful degradation means falling back to a cheaper model or a cached answer rather than failing. The gateway is the natural chokepoint for input scanning (prompt-injection and PII detection), output moderation, and audit logging of every prompt and response, plus per-request latency, token, cost, cache-hit, and error metrics.
@@ -1551,7 +1994,7 @@ Static batching waits to collect a batch, runs it to completion, then starts the
 
 ## The latency metrics you must name
 
-\`\`\`
+\`\`\`text
 Time to first token (TTFT)  = prefill: process the whole prompt once (compute-bound)
 Inter-token latency (ITL)   = decode: one token at a time    (memory-bound)
 Total latency = TTFT + ITL x output_tokens
@@ -1627,24 +2070,18 @@ A request to a transformer runs in two phases that share hardware and share weig
 
 The number that separates them is **arithmetic intensity**: the floating point operations a kernel performs per byte it pulls out of memory. Every accelerator has a **ridge point**, the intensity at which its peak compute and its peak memory bandwidth are exactly balanced. Below the ridge the math units wait on memory and the kernel is memory-bandwidth-bound; above it memory keeps up and the kernel is compute-bound. Work the two phases out on the same card and they land on opposite sides of it.
 
-\`\`\`
-one weight matrix, 2 bytes per element, W bytes total, on a fixed model
-
-prefill of a 512-token prompt
-  bytes moved   W            the weights are read once for the whole prompt
-  FLOPs         512 x W      each of 512 tokens is multiplied through them
-  intensity     ~512 FLOP per byte read
-
-decode, one sequence, one step
-  bytes moved   W            the same weights, read again
-  FLOPs         1 x W        to produce exactly one token
-  intensity     ~1 FLOP per byte read
-
-A100 80GB ridge point
-  312 TFLOP/s dense BF16 / 2.04 TB/s HBM = ~153 FLOP per byte
-
-  512 is far above 153  ->  prefill runs into the compute ceiling
-    1 is far below 153  ->  decode runs into the bandwidth ceiling
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Phase / hardware", "Bytes moved", "FLOPs performed", "Arithmetic intensity", "vs. A100 ridge (~153 FLOP/B)"],
+  "rows": [
+    ["Prefill (512-token prompt)", "W (weights read once)", "512 x W", "~512 FLOP/byte", "Far above -> compute-bound"],
+    ["Decode (1 seq, 1 step)", "W (weights read again)", "1 x W", "~1 FLOP/byte", "Far below -> bandwidth-bound"],
+    ["A100 80GB ridge point", "2.04 TB/s HBM", "312 TFLOP/s BF16", "~153 FLOP/byte", "Balance point (compute = memory)"]
+  ],
+  "highlightCols": ["Arithmetic intensity", "vs. A100 ridge (~153 FLOP/B)"],
+  "caption": "Same GPU and same 2-byte weights, opposite sides of the A100 ridge point (~153 FLOP/byte): prefill hits the compute ceiling while single-sequence decode stalls on HBM bandwidth."
+}
 \`\`\`
 
 That is not a toy result. DistServe measures the same crossing on a real model: for a 13B model, prefilling a 512-token sequence is already enough to put an A100 near compute-bound, while the decode steps for that same request sit at the far end of the bandwidth side.
@@ -1683,20 +2120,17 @@ The metric that makes that decidable is **goodput**: the maximum request rate a 
 
 Continuous batching admits a queued request the instant a slot frees, which is exactly right when the arriving work is another decode stream. When the arriving work is a long prefill, the batch step it occupies is a step that would otherwise have advanced every running sequence by one token.
 
-\`\`\`
-one 32k prefill arrives while 60 sequences are decoding
-
-no chunking
-  t=0ms      decode  decode  decode      every stream advances one token per step
-  t=90ms     [==== 32k prefill owns the batch step, ~1.2s ====]
-  t=1290ms   decode  decode               the 60 streams resume
-             new request TTFT: excellent. everyone else's TPOT: 1.2s of nothing
-
-chunked prefill, 512-token chunks
-  t=90ms     [chunk][decode][chunk][decode][chunk][decode] ...
-             each step carries one slice of prefill alongside the decodes
-             no stream pauses longer than one chunk, so TPOT stays smooth
-             the prefill now finishes later, so its own TTFT is worse
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Scheduling mode", "Batch step timeline (32k prefill + 60 decodes)", "New prompt TTFT", "60 active streams TPOT"],
+  "rows": [
+    ["No chunking", "t=0ms decode -> t=90ms [32k prefill owns ~1.2s] -> t=1290ms decode resumes", "Lowest (prefill runs unbroken)", "1.2s freeze across all 60 streams"],
+    ["Chunked prefill (512-tok)", "t=90ms [chunk][decode][chunk][decode]... interleaved per step", "Slower (spread across many steps)", "Smooth (capped at 1 chunk delay)"]
+  ],
+  "highlightCols": ["New prompt TTFT", "60 active streams TPOT"],
+  "caption": "Chunked prefill replaces a 1.2s decode freeze with interleaved slices, tying TTFT and TPOT to opposite ends of a single chunk-size knob."
+}
 \`\`\`
 
 **Chunked prefill**, introduced by Sarathi, is the colocated mitigation: split a long prompt into fixed-size pieces and piggyback each piece onto a decode step so no single step is enormous. It works, and it is the right first move. It is a mitigation rather than a fix because both phases still share one pool and one scheduler, so the chunk size is a single knob with the two SLOs tied to opposite ends of it. Raise the chunk size and prefill completes sooner while decode stutters; lower it and decode smooths out while TTFT slides. You can choose a point on that curve. You cannot leave the curve.
@@ -1704,6 +2138,8 @@ chunked prefill, 512-token chunks
 ## Disaggregation: two fleets, two scaling laws
 
 Disaggregation leaves the curve by giving each phase its own machines. A prefill pool runs prompts and produces KV cache; a decode pool receives that cache and streams tokens. The pools scale independently, can sit on different GPU types, and no longer contend for the same batch step, so a burst of long prompts cannot reach an in-flight stream at all.
+
+![Disaggregated LLM serving: compute-bound prefill GPUs process prompts for low TTFT and ship KV cache blocks over fast interconnects to memory-bound decode GPUs optimizing inter-token latency](/images/learn/system-design/ai-prefill-decode-split.jpg)
 
 The published results are worth carrying because they are stated against baselines. DistServe reports serving 7.4x more requests, or holding SLOs 12.6x tighter, at over ninety percent SLO attainment compared with the serving systems it measures against. Splitwise reports 1.4x more throughput at twenty percent lower cost by splitting the phases across machine types.
 
@@ -1922,17 +2358,18 @@ The serving lesson teaches prefix caching as a latency lever and the gateway les
 
 A cache write costs **more** than an uncached read on Anthropic, which is the fact that makes this a decision rather than a switch. A cache read costs a tenth, which is the fact that makes the decision easy. OpenAI applies the same 0.1x discount to cached input with a 1,024-token minimum and no separate write tier, and lets you steer which entry a request lands on with a \`prompt_cache_key\`.
 
-\`\`\`
-one request's input, priced in multiples of the uncached rate
-
-no caching      request 1: 1.00   request 2: 1.00   ->  2.00 for two
-5-minute tier   request 1: 1.25   request 2: 0.10   ->  1.35 for two
-1-hour tier     request 1: 2.00   request 2: 0.10   ->  2.10 for two
-
-three requests: 3.00 uncached, 1.45 on the 5-minute tier, 2.20 on the 1-hour tier
-
-the 5-minute write has paid for itself by the SECOND request
-the 1-hour write has paid for itself by the THIRD
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Caching tier", "Request 1", "Request 2", "Total (2 reqs)", "Total (3 reqs)", "Break-even"],
+  "rows": [
+    ["No caching", "1.00x", "1.00x", "2.00x", "3.00x", "baseline"],
+    ["5-minute TTL tier", "1.25x (write)", "0.10x (read)", "1.35x", "1.45x", "Pays off by request 2"],
+    ["1-hour TTL tier", "2.00x (write)", "0.10x (read)", "2.10x", "2.20x", "Pays off by request 3"]
+  ],
+  "highlightCols": ["Total (2 reqs)", "Break-even"],
+  "caption": "Multiples of the uncached input rate: the 1.25x 5-minute write pays back on the second request, and the 2.00x 1-hour write pays back by the third."
+}
 \`\`\`
 
 Two requests is a low bar. Any multi-turn conversation, any agent loop, any assistant that a user asks a follow-up question clears it in seconds, which is why prefix caching is close to unconditionally correct on those providers rather than being a tuning option.
@@ -1941,22 +2378,17 @@ Two requests is a low bar. Any multi-turn conversation, any agent loop, any assi
 
 Google's explicit context caching adds a term the other two do not have: storage, charged per token per hour for as long as the cache lives. That is rent rather than a purchase, and rent changes which caches are worth holding.
 
-\`\`\`
-a 200,000-token cached prefix, held for 8 hours, hit twice an hour
-
-no storage term
-  write   200k x the write multiplier, paid once
-  reads   16 x 200k x the read multiplier
-  idle    free. an unhit hour costs nothing at all
-
-with a per-token-per-hour storage term
-  write   200k x the write multiplier, paid once
-  reads   16 x 200k x the read multiplier
-  rent    200k x 8 hours x the hourly rate, paid whether anyone hits or not
-
-the rent term does not care about your hit rate, so a big cache that is
-rarely hit can cost more than never caching it. "cache everything" belongs
-to one pricing structure and is wrong under the other
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Billing model (200k prefix, 8h, 2 hits/h)", "Write cost", "16 reads cost", "Idle hour cost", "Failure mode"],
+  "rows": [
+    ["No storage term (Anthropic / OpenAI)", "200k x write mult (once)", "16 x 200k x 0.1x", "Free ($0)", "Over-writing one-shot prefixes"],
+    ["Hourly storage rent (Gemini explicit)", "200k x write mult (once)", "16 x 200k x read mult", "200k x 8h x hourly rate", "Cold cache costs more than no cache"]
+  ],
+  "highlightCols": ["Idle hour cost", "Failure mode"],
+  "caption": "Hourly storage rent bills regardless of hit rate, so 'cache everything' belongs to one pricing structure and fails on cold caches under the other."
+}
 \`\`\`
 
 Gemini also runs implicit caching on by default on recent models, so on that provider you may already be receiving a discount you have not accounted for, and a cost model that assumes every input token is billed at full rate will not reconcile.
@@ -1989,22 +2421,9 @@ Gemini also runs implicit caching on by default on recent models, so on that pro
 
 A cache entry is keyed on the exact token sequence starting at position zero. Not a hash of the content, not a set of blocks: an ordered prefix. The match runs forward from the first token and ends at the first token that differs, and everything after that point is uncached work.
 
-\`\`\`
-layout A   [ "Hello Ana, you are a support agent" ][ 12k policy corpus ][ user turn ]
-             ^ differs per user
-           first difference at token ~3
-           cacheable prefix: 3 tokens. effectively nothing.
+![Prompt prefix caching order: placing immutable system instructions, tool schemas, and shared context first preserves KV cache hits across turns, whereas inserting dynamic data early invalidates the remaining prefix](/images/learn/system-design/ai-prompt-prefix-cache.jpg)
 
-layout B   [ "You are a support agent" ][ 12k policy corpus ][ "Ana asks:" + user turn ]
-             ^ byte-identical on every request
-           first difference at token ~12,030
-           cacheable prefix: ~12,030 tokens, read at 0.1x from the second request on
-
-the minimum cacheable prefix is per-model and NOT monotonic across generations.
-on Anthropic it ranges from 512 to 4,096 tokens depending on the model, so a
-3k-token prompt caches on one model and silently does not on its successor.
-the failure reports zero cache-creation tokens. it never raises.
-\`\`\`
+Putting \`"Hello Ana"\` ahead of a 12k-token policy corpus breaks prefix matching at token 3, leaving zero cached reuse. Moving the greeting into the final user turn makes the first ~12,030 tokens byte-identical across every request and readable at 0.1x from the second call onward. Watch the minimum cacheable prefix as well: it is per-model and not monotonic across generations (512 to 4,096 tokens on Anthropic), so a 3k-token prompt can cache on one model and silently report zero cache-creation tokens on its successor without raising an error.
 
 ## The ordering rule, and the budget on it
 
@@ -2056,19 +2475,20 @@ You are not annotating freely. On Anthropic you get at most four explicit \`cach
 
 The cache lifetime is measured from the **start** of the request that writes or reads the entry, not from the end of the response. Generation time is spent out of the TTL, so a long answer eats its own cache window.
 
-\`\`\`
-5-minute tier, TTL measured from the start of the request
-
-14:00:00   request 1 arrives, writes the prefix. the 5-minute clock starts HERE
-14:00:04   first token
-14:04:10   last token of a long streamed answer
-14:05:00   the entry expires
-14:05:30   the user's follow-up arrives  ->  MISS, and the prefix is rewritten
-
-the user waited 80 seconds. the cache saw a gap of five and a half minutes.
-
-a read refreshes the TTL at no extra charge, so a chatty session stays warm,
-while a session with one long generation per turn can miss on every turn
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Timestamp", "Event (5-minute TTL from request start)", "Cache state"],
+  "rows": [
+    ["14:00:00", "Request 1 arrives and writes the prefix", "5-minute TTL clock starts HERE"],
+    ["14:00:04", "First streamed token arrives", "Warm (4s elapsed)"],
+    ["14:04:10", "Final token of a long streamed answer", "Warm (only 50s left on TTL)"],
+    ["14:05:00", "Five minutes since request start reached", "EXPIRED"],
+    ["14:05:30", "User follow-up arrives (80s after last token)", "MISS: prefix rewritten at write rate"]
+  ],
+  "highlightCols": ["Cache state"],
+  "caption": "The user waited 80 seconds, yet the cache saw a 5.5-minute gap from request start. Reads refresh the TTL at no extra charge, so chatty sessions stay warm while long generations can miss every turn."
+}
 \`\`\`
 
 ## Why an agent needs this rather than benefits from it
@@ -2303,24 +2723,23 @@ Level 11's eval and guardrail lesson later formalizes this, and the short versio
 
 Constrained decoding removes the bet. At every decoding step the model produces a logit for each token in its vocabulary and a sampler picks one from that distribution. Constrained decoding inserts one operation between those two: a grammar compiled from your schema reports which tokens could legally come next given everything emitted so far, and the logit of every other token is set to negative infinity before the sampler runs. The illegal token is not rejected after the fact. It has no probability of being sampled at all.
 
-\`\`\`
-schema  { "name": string, "age": integer }
-emitted { "name": "ada", "age":
-grammar state: expecting the first character of an integer
-
-vocabulary (a toy 8 tokens)      logit     legal here?     masked logit
-  the token 0                      2.1        yes              2.1
-  the token 1                      3.4        yes              3.4
-  the token 9                      1.2        yes              1.2
-  the token -                      0.7        yes              0.7
-  a single space                   4.9        yes              4.9
-  a double quote                   5.8        no              -inf
-  a closing brace                  4.1        no              -inf
-  the token ' null'                3.9        no              -inf
-
-the model WANTED the double quote: 5.8 was the highest logit in the set.
-it cannot have it, because that token is no longer in the distribution the
-sampler sees. no validator ran, no output was parsed, nothing was retried.
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Candidate token", "Raw logit", "Legal after 'age':?", "Masked logit seen by sampler"],
+  "rows": [
+    ["'0'", "2.1", "yes", "2.1"],
+    ["'1'", "3.4", "yes", "3.4"],
+    ["'9'", "1.2", "yes", "1.2"],
+    ["'-'", "0.7", "yes", "0.7"],
+    ["' ' (single space)", "4.9", "yes", "4.9"],
+    ["double quote", "5.8 (highest!)", "no", "-inf"],
+    ["'}' (closing brace)", "4.1", "no", "-inf"],
+    ["' null'", "3.9", "no", "-inf"]
+  ],
+  "highlightCols": ["Legal after 'age':?", "Masked logit seen by sampler"],
+  "caption": "Schema { name: string, age: integer } after emitting 'name: ada, age:': the model wanted double-quote (5.8), yet setting its logit to -inf removes it before sampling without running a validator or retry."
+}
 \`\`\`
 
 \`\`\`cswidget
@@ -2353,22 +2772,17 @@ A vocabulary is on the order of 128,000 tokens. Testing each one against the gra
 
 Outlines' contribution is to move that work offline. Compile the schema into a finite state machine, then precompute, for each state of that machine, the set of vocabulary tokens legal from it. At decode time the engine looks up the current state and receives the allowed set, so the average per-step cost is a lookup rather than a scan.
 
-\`\`\`
-one decoding step, vocabulary of ~128,000 tokens
-
-naive
-  for each of 128,000 tokens: would the grammar accept it here?
-  128,000 grammar tests per generated token, per sequence in the batch
-  runs between the forward pass and the sampler, so it is on the critical path
-
-precomputed index (the Outlines approach)
-  build time  for each FSM state, store the set of token ids legal from it
-  decode time look up the current state, take the set. constant on average
-  the work has moved into build time and into memory
-
-what changed is not the total work. it is WHERE the work is, and an index
-built once per schema is amortized across every token of every request that
-uses that schema. which is why a compiled-schema cache is part of the design
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Approach (128k vocab)", "Build-time work", "Per-token decode work", "Critical-path impact"],
+  "rows": [
+    ["Naive grammar scan", "None", "128,000 grammar checks / token / seq", "Blocks between forward pass and sampler"],
+    ["Precomputed FSM index (Outlines)", "Store legal token IDs per FSM state", "O(1) state table lookup", "Amortized across requests via schema cache"]
+  ],
+  "highlightCols": ["Per-token decode work", "Critical-path impact"],
+  "caption": "Precomputing legal token sets per FSM state moves work into build time and memory, making a compiled-schema cache part of the serving architecture."
+}
 \`\`\`
 
 The measured result is that a good engine is not the bottleneck. llguidance reports on the order of 50 microseconds of CPU per token on a 128k tokenizer, against roughly 1.5ms for a full unoptimized JSON-schema mask, and states that it can sustain batch sizes in the thousands against a 10ms forward pass without becoming the limiting factor. The design consequence is worth stating plainly: a well-built grammar engine disappears into the noise, and a badly built one becomes your serving bottleneck, so this is a component you benchmark rather than assume.
@@ -2528,25 +2942,20 @@ Every number in this lesson is a ratio you can recompute. Prices and card specif
 
 ## Read the spec sheet, then find the ridge point
 
-\`\`\`
-H100 SXM, as published (figures as of August 2026)
-
-  BF16 tensor core     1,979 TFLOP/s   quoted WITH structured sparsity
-  dense equivalent       989 TFLOP/s   halve it
-  HBM3 bandwidth          3.35 TB/s    per GPU
-  NVLink                   900 GB/s    GPU to GPU. NOT memory bandwidth
-
-ridge point, dense
-  989 TFLOP/s / 3.35 TB/s = ~295 FLOP per byte
-
-  the two ways to get this wrong, and what they cost
-    using the sparse figure          ~591 FLOP per byte   out by 2x
-    using NVLink as the bandwidth  ~1,100 FLOP per byte   out by nearly 4x
-
-where decode sits on that line
-  at batch 1 each weight is read once and used in one multiply-add,
-  which is 2 FLOPs for a 2-byte weight, so ~1 FLOP per byte
-  1 against a ridge of 295 is about a third of one percent of peak compute
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["H100 SXM metric (Aug 2026)", "Published figure", "Sizing rule / common trap"],
+  "rows": [
+    ["BF16 tensor core (sparse)", "1,979 TFLOP/s", "Quoted WITH structured sparsity (2x trap if used for dense)"],
+    ["BF16 dense equivalent", "989 TFLOP/s", "Halve the sparse headline figure for standard inference"],
+    ["HBM3 memory bandwidth", "3.35 TB/s", "True per-GPU memory bandwidth ceiling"],
+    ["NVLink interconnect", "900 GB/s", "GPU-to-GPU link, NOT memory bandwidth (nearly 4x trap)"],
+    ["Dense ridge point", "~295 FLOP/byte", "989 TFLOP/s / 3.35 TB/s (batch-1 decode sits at ~1 FLOP/B)"]
+  ],
+  "highlightCols": ["Published figure", "Sizing rule / common trap"],
+  "caption": "At batch 1, decode does ~1 FLOP/byte against an H100 dense ridge of ~295 FLOP/byte, using about a third of one percent of peak compute."
+}
 \`\`\`
 
 Batching is what walks decode up that line. Two sequences read the same weights once and do twice the math, four sequences do four times, so arithmetic intensity rises roughly with the batch size and throughput is nearly free until the batch approaches the ridge. Past it you are on the compute wall and each additional sequence costs what it looks like it costs. One caveat keeps this honest: attention over the KV cache does **not** amortize across the batch, because every sequence has its own cache to read, so long contexts push the true crossover to the left of where the weight arithmetic alone would put it.
@@ -2575,7 +2984,7 @@ Batching is what walks decode up that line. Two sequences read the same weights 
 }
 \`\`\`
 
-\`\`\`
+\`\`\`text
 the per-sequence speed limit
 
   one sequence advances one token per forward pass
@@ -2593,20 +3002,17 @@ the per-sequence speed limit
 
 Now the arithmetic that decides cost per token more than any other single choice, and which lives on the model card rather than in your infrastructure.
 
-\`\`\`
-KV bytes per token = 2 (K and V) x layers x kv_heads x head_dim x bytes_per_element
-
-a 70B-class model with grouped-query attention
-  2 x 80 layers x 8 kv heads x 128 head dim x 2 bytes
-    = 327,680 bytes = 320 KiB per token
-
-the same shape with full multi-head attention, 64 kv heads instead of 8
-  2 x 80 x 64 x 128 x 2 = 2,621,440 bytes = 2.5 MiB per token   (8x more)
-
-one 8-GPU node, 640 GiB of HBM, weights at FP8 take 70 GiB -> ~570 GiB for KV
-  at 8,192 tokens per sequence
-    grouped-query   8,192 x 320 KiB = 2.5 GiB  ->  ~228 concurrent sequences
-    multi-head      8,192 x 2.5 MiB =  20 GiB  ->   ~28 concurrent sequences
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Attention layout (70B, 80L, d=128, 2B)", "KV heads", "KV bytes / token", "KV at 8,192 tokens", "Concurrent seqs (~570 GiB free KV)"],
+  "rows": [
+    ["Grouped-Query Attention (GQA)", "8", "320 KiB", "2.5 GiB", "~228 sequences"],
+    ["Multi-Head Attention (MHA)", "64", "2.5 MiB (8x)", "20 GiB (8x)", "~28 sequences"]
+  ],
+  "highlightCols": ["KV bytes / token", "Concurrent seqs (~570 GiB free KV)"],
+  "caption": "KV bytes/token = 2 (K and V) x layers x kv_heads x head_dim x bytes_per_element. On an 8-GPU node (640 GiB HBM minus 70 GiB FP8 weights = ~570 GiB free), GQA buys 8x the concurrency of MHA."
+}
 \`\`\`
 
 Eight times the concurrency on identical silicon, decided by one integer on a model card. Below the ridge point, throughput rises roughly with concurrency, so 8x the concurrent sequences is close to an 8x cut in cost per token. A model's KV-head count is not an architecture detail you note in passing; it is a budget line, and it belongs in the model-selection conversation next to quality.
@@ -2678,7 +3084,7 @@ Expert parallelism is how the memory side is made survivable: experts are spread
 
 ## Sizing a fleet end to end
 
-\`\`\`
+\`\`\`text
 a support-summarization tool, sized in five steps
 
 1  demand       900 requests/minute = 15 requests/sec
@@ -2845,6 +3251,8 @@ const llmAgentsTeach = `
 
 An LLM agent is a loop: the model is given a goal and a set of tools (functions it can call), it reasons about the next step, emits a tool call, your system executes the tool, feeds the result back, and the loop repeats until the model declares the task done. This unlocks multi-step tasks (book a trip, triage a ticket, run a data analysis) but introduces failure modes a single LLM call never had: infinite loops, runaway cost, side effects that fire twice, and prompt injection delivered through tool outputs. The engineering is almost entirely about controlling those.
 
+![Bounded LLM agent orchestration loop: the model plans, validates typed tool calls, executes inside sandboxes, and observes results inside hard max-step, token-budget, and timeout guardrails](/images/learn/system-design/ai-bounded-agent-loop.svg)
+
 \`\`\`cswidget
 {
   "type": "check",
@@ -2887,7 +3295,7 @@ An LLM agent is a loop: the model is given a goal and a set of tools (functions 
 }
 \`\`\`
 
-\`\`\`
+\`\`\`text
 loop (controller enforces limits):
   model proposes: {tool: "search_flights", args: {...}}
   controller: validate args against tool schema
@@ -2899,20 +3307,91 @@ loop (controller enforces limits):
 
 The controller is the load-bearing component. Without hard bounds on step count, cumulative token spend, and wall-clock time, a confused agent will loop forever calling the same tool, and the bill does not climb in a straight line. Every step re-sends the whole conversation so far, so step 200 pays for the 199 steps before it. Put numbers on one runaway run.
 
-\`\`\`
-one step re-sends everything: 8,000 tokens of system prompt and tool
-schemas, plus about 2,000 more tokens of tool output and reasoning per
-step already taken. input priced at $3 per million tokens.
-
-cost of a run that reaches n steps
-  = 3 / 1,000,000  x  ( 8,000n + 1,000 x n x (n + 1) )
-
-  n =  40 steps      1.96M tokens        $5.88
-  n = 200 steps     41.8M tokens       $125.40
-  n = 900 steps    818.1M tokens     $2,454.30     (one hour at 4s/step)
-
-the n-squared term is the whole story: double MAX_STEPS and the
-worst case roughly quadruples
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Why Unbounded Agent Loops Blow Up Quadratically",
+  "predictPrompt": {
+    "question": "Each agent step resends 8,000 base prompt tokens plus 2,000 added tokens per prior step at $3/M input tokens. If a 40-step run costs $5.88, what does a 200-step runaway loop (5x more steps) cost?",
+    "options": [
+      "About $29.40 (5x the 40-step bill)",
+      "$125.40 (over 21x more because total input grows quadratically)",
+      "About $12.00 because system prompt tokens dominate"
+    ]
+  },
+  "workedExample": "At 40 steps with 8,000 base tokens and 2,000 tokens added per step, cumulative input is 40 x 8,000 + 1,000 x 40 x 41 = 1.96M tokens, costing $5.88 at $3/M (final step context is 88K tokens). Drag steps to 200 (5x longer) and cumulative input explodes to 41.8M tokens ($125.40, over 21x higher; a 900-step 1-hour loop hits 818.1M tokens and $2,454.30). Doubling MAX_STEPS roughly quadruples worst-case spend.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "steps",
+      "label": "Agent loop steps (MAX_STEPS)",
+      "min": 5,
+      "max": 200,
+      "scale": "linear",
+      "step": 5,
+      "initial": 40,
+      "unit": "steps"
+    },
+    {
+      "kind": "slider",
+      "id": "base_tok",
+      "label": "Base system prompt + tool schemas",
+      "min": 2000,
+      "max": 32000,
+      "scale": "linear",
+      "step": 2000,
+      "initial": 8000,
+      "unit": "tokens"
+    },
+    {
+      "kind": "slider",
+      "id": "step_tok",
+      "label": "Tool output + reasoning added per step",
+      "min": 500,
+      "max": 6000,
+      "scale": "linear",
+      "step": 500,
+      "initial": 2000,
+      "unit": "tokens"
+    },
+    {
+      "kind": "select",
+      "id": "price_per_m",
+      "label": "Uncached input token price",
+      "options": [
+        { "label": "$1 / 1M tokens", "value": 1 },
+        { "label": "$3 / 1M tokens", "value": 3 },
+        { "label": "$15 / 1M tokens", "value": 15 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "total_input_tok",
+      "label": "Cumulative input tokens billed",
+      "expr": "steps * base_tok + (step_tok / 2) * steps * (steps + 1)",
+      "format": "compact",
+      "unit": "tokens"
+    },
+    {
+      "id": "run_cost_usd",
+      "label": "Total uncached input cost",
+      "expr": "total_input_tok / 1000000 * price_per_m",
+      "format": "number",
+      "unit": "USD",
+      "sparkline": { "over": "steps" }
+    },
+    {
+      "id": "last_step_ctx",
+      "label": "Final-step context window size",
+      "expr": "base_tok + steps * step_tok",
+      "format": "compact",
+      "unit": "tokens"
+    }
+  ],
+  "caption": "Re-sending history every step creates an n-squared cost curve. Sweep MAX_STEPS to watch a $5.88 run climb past $125 at 200 steps without throwing a single error."
+}
 \`\`\`
 
 Forty steps is a rounding error and nine hundred is a page in the finance review, and one broken loop with no step cap gets from the first to the second in an hour without erroring once. That is also why MAX_STEPS is the governor that does the real work: a wall-clock bound stops the run eventually, but it stops it at whatever the quadratic has already reached. Every production agent has these three governors, plus a cost budget per task that aborts and returns a partial or escalates to a human when exceeded. Interview nuance: the first thing a strong candidate names is the bound, not the reasoning strategy.
@@ -3084,6 +3563,148 @@ Input guardrails redact PII before it hits a third-party model and detect prompt
 
 Groundedness scoring does not have to be a second LLM call. A small encoder classifier fine-tuned for hallucination detection sits in a different latency class from a judge model, which is what makes the check affordable inline on every response instead of on a nightly sample. Expect it to be much stronger at deciding that an answer is unsupported than at localizing which span is unsupported, so gate on the whole-answer verdict and treat any highlighted span as a hint for the human reviewing it.
 
+\`\`\`cswidget
+{
+  "type": "sequence",
+  "title": "Dual-Boundary Input/Output Guardrails & Canary Rollback",
+  "actors": [
+    { "id": "client", "label": "User Client" },
+    { "id": "in_guard", "label": "Input Guardrail" },
+    { "id": "llm", "label": "LLM Backend" },
+    { "id": "out_guard", "label": "Output Guardrail" },
+    { "id": "eval_gate", "label": "Canary Eval Gate" }
+  ],
+  "toggles": [
+    {
+      "id": "pii_leak",
+      "label": "Prompt carries SSN",
+      "description": "User prompt contains raw PII that must be redacted before leaving for a third-party model"
+    },
+    {
+      "id": "ungrounded",
+      "label": "Answer hallucinates citation",
+      "description": "Model emits a claim referencing a fabricated policy section that fails grounding checks"
+    }
+  ],
+  "steps": [
+    {
+      "from": "client",
+      "to": "in_guard",
+      "kind": "request",
+      "label": "Send clean support question",
+      "when": "!pii_leak",
+      "state": { "pii": "NONE", "canary": "5_PCT_LIVE" }
+    },
+    {
+      "from": "client",
+      "to": "in_guard",
+      "kind": "request",
+      "status": "error",
+      "label": "Send query with raw SSN 123-45-6789",
+      "when": "pii_leak",
+      "state": { "pii": "RAW_IN_INPUT", "canary": "5_PCT_LIVE" }
+    },
+    {
+      "from": "in_guard",
+      "kind": "note",
+      "status": "error",
+      "label": "Scrub SSN -> [REDACTED_SSN] pre-LLM",
+      "when": "pii_leak",
+      "state": { "pii": "REDACTED_PRE_LLM" }
+    },
+    {
+      "from": "in_guard",
+      "to": "llm",
+      "kind": "request",
+      "label": "Forward sanitized prompt + retrieved chunks"
+    },
+    {
+      "from": "llm",
+      "to": "out_guard",
+      "kind": "response",
+      "status": "ok",
+      "label": "Draft grounded answer citing chunk #4",
+      "when": "!ungrounded",
+      "predict": {
+        "question": "Why does citation and groundedness verification run inline inside the output guardrail instead of only in nightly offline eval?",
+        "options": [
+          "To block unsupported claims live before any user ever reads them",
+          "Because input guardrails already verify every model citation upfront",
+          "Because offline golden evals cannot inspect production prompt traces"
+        ]
+      }
+    },
+    {
+      "from": "llm",
+      "to": "out_guard",
+      "kind": "response",
+      "status": "error",
+      "label": "Draft answer citing fake Section 9.4",
+      "when": "ungrounded",
+      "predict": {
+        "question": "The LLM just fabricated Section 9.4 in a 5% canary rollout. Which boundary stops it from reaching the user and protects the fleet?",
+        "options": [
+          "Output guardrail blocks the response and alerts the canary gate to revert",
+          "Input guardrail strips Section 9.4 retroactively from the prompt",
+          "Deliver the text to the user and patch the golden dataset next week"
+        ]
+      }
+    },
+    {
+      "from": "out_guard",
+      "to": "client",
+      "kind": "response",
+      "status": "ok",
+      "label": "Schema + grounding checks pass: 200 OK",
+      "when": "!ungrounded",
+      "state": { "delivery": "GROUNDED_OK" }
+    },
+    {
+      "from": "out_guard",
+      "to": "eval_gate",
+      "kind": "event",
+      "status": "ok",
+      "label": "Record passing online quality metric",
+      "when": "!ungrounded",
+      "state": { "canary": "HEALTHY" }
+    },
+    {
+      "from": "out_guard",
+      "kind": "note",
+      "status": "error",
+      "label": "Citation & grounding check FAILS (block)",
+      "when": "ungrounded",
+      "state": { "delivery": "BLOCKED_PRE_USER" }
+    },
+    {
+      "from": "out_guard",
+      "to": "client",
+      "kind": "response",
+      "status": "error",
+      "label": "Return safe abstention fallback",
+      "when": "ungrounded"
+    },
+    {
+      "from": "out_guard",
+      "to": "eval_gate",
+      "kind": "event",
+      "status": "error",
+      "label": "Block spike -> halt 5% canary & revert",
+      "when": "ungrounded",
+      "state": { "canary": "ROLLED_BACK" }
+    },
+    {
+      "from": "eval_gate",
+      "kind": "note",
+      "label": "Add failed trace to CI regression suite",
+      "when": "ungrounded",
+      "state": { "regression_suite": "+1_CASE" }
+    }
+  ],
+  "caption": "Toggle raw PII in the prompt and an ungrounded citation to watch input redaction, inline output blocking, automatic canary rollback, and regression-suite capture work together."
+}
+\`\`\`
+
 Production failures and human labels feed back into the golden and regression sets, so eval coverage grows toward real usage over time. This human-in-the-loop labeling is what keeps eval from going stale.
 
 **Interview nuance:** when asked "how do you know it works," a weak answer is "we tried some prompts." The strong answer is a golden set scored in CI, a canary with live metrics, runtime guardrails, and a feedback loop that grows the eval set.
@@ -3199,19 +3820,97 @@ Capture production traces (inputs, chosen outputs, human corrections, thumbs), c
 
 RAG index updates keep facts current continuously; fine-tuning requires periodic re-tuning to refresh baked-in knowledge, which is why you do not fine-tune for volatile facts. Put one corpus through both and the reason becomes a number rather than a preference.
 
-\`\`\`
-a support corpus: 20,000 documents at about 1,000 tokens each = 20M tokens
-5 percent of it is edited each week, so 1M tokens of change per week
-embedding priced at $0.02 per million tokens
-
-RAG, re-embed only what changed
-  1M x $0.02/M            = $0.02 per week, run continuously
-  staleness window          minutes, the time to re-index one edited doc
-
-fine-tuning, bake the corpus into weights and refresh on a schedule
-  one adapter pass over the corpus, plus rebuilding and re-validating
-  the training set and re-running eval before promotion
-  staleness window          up to one full refresh interval
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Corpus Freshness: Continuous RAG Re-Embed vs Weekly Fine-Tune",
+  "predictPrompt": {
+    "question": "On a 20,000-doc corpus (1,000 tokens/doc) where 5% changes weekly, how does continuous RAG re-embedding ($0.02/M tokens) compare against a $250 weekly LoRA refresh?",
+    "options": [
+      "RAG costs about $20/week, roughly 12x cheaper than weekly fine-tuning",
+      "RAG costs $0.02/week (12.5K x cheaper than $13,000/yr fine-tuning) with minutes of staleness",
+      "Weekly fine-tuning is cheaper once the corpus exceeds 10,000 documents"
+    ]
+  },
+  "workedExample": "At 20,000 documents and 1,000 tokens/doc (20M tokens total), 5% weekly churn is 1M changed tokens/week. Continuous RAG re-embedding at $0.02/M costs $0.02/week (with minutes of staleness), whereas a weekly $250 adapter refresh costs $13,000/year (12.5K x pricier) while still leaving edits stale for up to 7 days. Even if weekly churn surges to 25%, RAG stays $0.10/week (still 2.5K x cheaper).",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "docs_k",
+      "label": "Corpus size",
+      "min": 1,
+      "max": 500,
+      "scale": "log",
+      "initial": 20,
+      "unit": "K docs"
+    },
+    {
+      "kind": "slider",
+      "id": "weekly_churn_pct",
+      "label": "Weekly edited share of corpus",
+      "min": 1,
+      "max": 50,
+      "scale": "linear",
+      "step": 1,
+      "initial": 5,
+      "unit": "%/wk"
+    },
+    {
+      "kind": "slider",
+      "id": "ft_run_usd",
+      "label": "Cost per weekly fine-tune + eval run",
+      "min": 50,
+      "max": 2000,
+      "scale": "linear",
+      "step": 50,
+      "initial": 250,
+      "unit": "USD/run"
+    },
+    {
+      "kind": "select",
+      "id": "tok_per_doc",
+      "label": "Average tokens per document",
+      "options": [
+        { "label": "500 tokens/doc", "value": 500 },
+        { "label": "1,000 tokens/doc", "value": 1000 },
+        { "label": "4,000 tokens/doc", "value": 4000 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "changed_tok_m",
+      "label": "Weekly changed tokens to re-embed",
+      "expr": "docs_k * 1000 * tok_per_doc * (weekly_churn_pct / 100) / 1000000",
+      "format": "number",
+      "unit": "M tok/wk"
+    },
+    {
+      "id": "rag_weekly_usd",
+      "label": "RAG incremental re-embed ($0.02/M)",
+      "expr": "changed_tok_m * 0.02",
+      "format": "number",
+      "unit": "USD/wk"
+    },
+    {
+      "id": "ft_annual_usd",
+      "label": "Weekly fine-tuning annual spend",
+      "expr": "ft_run_usd * 52",
+      "format": "number",
+      "unit": "USD/yr"
+    },
+    {
+      "id": "cost_ratio",
+      "label": "Fine-tune vs RAG refresh multiple",
+      "expr": "ft_run_usd / max(0.0001, rag_weekly_usd)",
+      "format": "compact",
+      "unit": "x pricier",
+      "sparkline": { "over": "weekly_churn_pct" }
+    }
+  ],
+  "caption": "Re-embedding only edited documents keeps staleness in minutes for pennies a week, while baking moving facts into weights costs orders of magnitude more and goes stale between refreshes."
+}
 \`\`\`
 
 The dollars are not the deciding row, and treating them as if they were is how this argument gets lost in interviews. Suppose a weekly adapter refresh cost you exactly nothing. The staleness windows still differ by four orders of magnitude, and the gap is not a delay, it is a wrongness: between refreshes a fine-tuned model does not decline to answer about the five percent that moved, it answers confidently from last week's weights, and nothing in the response marks it as stale. RAG's staleness is bounded by indexing lag, which you can drive to minutes for the price above. Fine-tuning's staleness is bounded by the retrain cadence you can actually staff, so a monthly cadence over weekly-moving facts is a system that is up to three weeks wrong, on purpose, forever.
@@ -3791,26 +4490,39 @@ Control flows the other way via a **device shadow / digital twin**: a cloud-side
 
 The canary bounds how many devices take a bad image. It does nothing for the ones that already took it, and a device that overwrote its only firmware with an image that will not boot is a brick: it never reconnects, so there is nothing to roll back and no telemetry to roll back on. The recovery has to live on the device, which is why firmware storage is laid out as **two slots** and a rollout is a swap between them rather than an overwrite.
 
-\`\`\`
-flash layout, one device      slot A: v41 (running)      slot B: v40 (idle)
-
-1. download      v42 is written into the IDLE slot, B. The running slot is untouched,
-                 so a cellular link that dies mid-download costs a retry and nothing else.
-
-2. verify        check the image signature against a public key burned into the device.
-                 fails -> discard B, keep running A, report it. Nothing was installed.
-
-3. mark          tell the bootloader: next boot try slot B, and flag the attempt as a trial.
-
-4. reboot        the bootloader boots B and arms a watchdog.
-
-5a. it lives     the application comes up, reaches the network, and confirms itself inside
-                 the watchdog window. The trial flag clears. B is now the running slot and
-                 A is the idle one, holding v41 as the known-good image to fall back to.
-
-5b. it does not  the watchdog fires with no confirmation. The bootloader clears the trial
-                 flag and boots A. The device is back on v41 with no truck roll, and reports
-                 the failed attempt the next time it connects.
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "On-device A/B OTA firmware swap (Slot A: v41 running, Slot B: v40 idle)",
+  "stages": [
+    {
+      "label": "1. Download to idle slot",
+      "note": "Write v42 to idle Slot B; running Slot A stays untouched if cellular drops"
+    },
+    {
+      "label": "2. Verify signature",
+      "note": "Check against burned-in public key; discard B and keep A if invalid"
+    },
+    {
+      "label": "3. Mark trial boot",
+      "note": "Tell bootloader: try Slot B next boot with trial flag armed"
+    },
+    {
+      "label": "4. Reboot + watchdog",
+      "note": "Bootloader launches Slot B and arms hardware watchdog timer"
+    },
+    {
+      "label": "5a. App confirms health",
+      "note": "App reaches network, clears trial flag; B runs and A keeps v41"
+    },
+    {
+      "label": "5b. Watchdog rollback",
+      "note": "No confirmation before timeout -> bootloader clears trial and boots Slot A (v41)"
+    }
+  ],
+  "highlight": ["2. Verify signature", "5b. Watchdog rollback"],
+  "caption": "The slot being written is never the slot running, and health is confirmed only after the app reaches the network so a broken radio rolls back automatically with no truck roll."
+}
 \`\`\`
 
 Two properties carry that, and both are easy to lose. The slot being written is never the slot currently executing, so a power cut partway through a write still leaves a bootable device. And "it lives" has to be confirmed by something above the bootloader, an application that got as far as talking to the network, because a device whose kernel boots and whose radio stack is broken passes a boot-success check and is still unreachable forever.
@@ -4171,7 +4883,7 @@ The [RAG architecture lesson](/learn/system-design/specialized-systems/sd-l11-ra
 
 Here is the failure, on one real-shaped paragraph.
 
-\`\`\`
+\`\`\`text
 document: "Q3 2025 investor letter, Northwind Logistics" (heading, page 1)
 
   ... freight volumes recovered through the summer as port
@@ -4232,7 +4944,7 @@ Tables deserve their own rule, and it is not the obvious one. A table split acro
 
 The 2024 answer to the orphaned claim was more overlap. The current answer is to write the missing context onto the chunk before embedding it. At ingestion, for each chunk, you send the whole document plus that chunk to a model and ask for one or two sentences situating the chunk in the document. You prepend the result to the chunk text, then embed the combined string and index it in BM25 as well.
 
-\`\`\`
+\`\`\`text
 the ingestion-time prompt, run once per chunk, with the whole document in view:
 
   <document>
@@ -4260,20 +4972,105 @@ what gets embedded, after (the generated context is 50 to 100 tokens):
 
 The chunk is now a standalone claim. The query names Northwind, Q3 and 2025, and so does the text being embedded. Anthropic published the measurement on a top-20 retrieval evaluation, and the arithmetic is worth doing rather than reading, because it tells you which stage to buy next.
 
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Retrieval stack (same corpus & eval)", "Top-20 failure rate", "Reduction vs baseline", "Notes"],
+  "rows": [
+    ["Baseline: embeddings + BM25", "5.7%", "baseline", "Orphaned claims miss queries"],
+    ["Contextual embeddings", "3.7%", "-35%", "Prepends 50-100 tok document context"],
+    ["Contextual embeddings + contextual BM25", "2.9%", "-49%", "Exact keywords inherit entity & date"],
+    ["Same + rerank top-150 down to top-20", "1.9%", "-67%", "Chunking and reranking stack"]
+  ],
+  "highlightCols": ["Top-20 failure rate", "Reduction vs baseline"],
+  "caption": "Anthropic top-20 retrieval benchmark: contextual chunking and cross-encoder reranking stack to cut retrieval failures by 67% (from 5.7% down to 1.9%)."
+}
 \`\`\`
-top-20 chunk retrieval failure rate, same corpus, same eval set
 
-  baseline: embeddings + BM25                   5.7%
-  contextual embeddings                         3.7%   (5.7 - 3.7) / 5.7 = 35% fewer failures
-  contextual embeddings + contextual BM25       2.9%   (5.7 - 2.9) / 5.7 = 49% fewer failures
-  the same, then rerank top 150 down to top 20  1.9%   (5.7 - 1.9) / 5.7 = 67% fewer failures
-
-what the ingestion pass costs, at the published $1.02 per million document tokens
-(the whole document rides in the prompt for every chunk, so prompt caching is what
-makes that figure attainable rather than a per-chunk re-read)
-
-  200,000 documents x 4,000 tokens = 800,000,000 document tokens
-  800 x $1.02 = $816 once, plus a re-run for each document that later changes
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Overlap Index Bloat & Contextual Ingestion Cost",
+  "predictPrompt": {
+    "question": "For 200,000 documents (4,000 tokens each, 600-token chunks), what does 20% overlap do to total chunk count, and what does one contextual-retrieval ingestion pass cost at $1.02/M document tokens?",
+    "options": [
+      "1.2x bloat (~1.5M chunks) and roughly $8,160 for contextual ingestion",
+      "1.25x bloat (1.8M chunks) and a one-time $816 contextual ingestion charge",
+      "1.5x bloat (2.4M chunks) and $81.60 for contextual ingestion"
+    ]
+  },
+  "workedExample": "At 200K documents of 4,000 tokens each (800M document tokens), 600-token chunks with 20% overlap drop the stride to 480 tokens, producing a 1.25x bloat factor and 1.8M total chunks (vs 1.4M at 0% overlap). Running contextual retrieval across all 800M tokens at $1.02/M costs $816 once (prompt caching keeps whole-doc re-reads cheap). Push overlap to 50% and bloat doubles to 2x (2.8M chunks) while still missing page-one headings.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "docs_k",
+      "label": "Corpus size",
+      "min": 10,
+      "max": 1000,
+      "scale": "log",
+      "initial": 200,
+      "unit": "K docs"
+    },
+    {
+      "kind": "slider",
+      "id": "doc_tokens",
+      "label": "Average document length",
+      "min": 1000,
+      "max": 16000,
+      "scale": "linear",
+      "step": 500,
+      "initial": 4000,
+      "unit": "tokens"
+    },
+    {
+      "kind": "slider",
+      "id": "chunk_tokens",
+      "label": "Target chunk size",
+      "min": 200,
+      "max": 1200,
+      "scale": "linear",
+      "step": 100,
+      "initial": 600,
+      "unit": "tokens"
+    },
+    {
+      "kind": "slider",
+      "id": "overlap_pct",
+      "label": "Chunk overlap",
+      "min": 0,
+      "max": 50,
+      "scale": "linear",
+      "step": 5,
+      "initial": 20,
+      "unit": "%"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "chunks_total",
+      "label": "Total chunks indexed",
+      "expr": "round(docs_k * 1000 * ceil(doc_tokens / max(50, chunk_tokens * (1 - overlap_pct / 100))))",
+      "format": "compact",
+      "unit": "chunks"
+    },
+    {
+      "id": "bloat_factor",
+      "label": "Overlap index bloat factor",
+      "expr": "chunk_tokens / max(50, chunk_tokens * (1 - overlap_pct / 100))",
+      "format": "number",
+      "unit": "x",
+      "sparkline": { "over": "overlap_pct" }
+    },
+    {
+      "id": "ctx_ingest_usd",
+      "label": "One-time contextual ingestion ($1.02/M)",
+      "expr": "docs_k * 1000 * doc_tokens / 1000000 * 1.02",
+      "format": "number",
+      "unit": "USD"
+    }
+  ],
+  "caption": "Overlap bloats index size as 1 / (1 - overlap), whereas contextual retrieval is a predictable one-time capital expense per million document tokens."
+}
 \`\`\`
 
 Two things fall out of that table. The reranker and the chunking work are not competing; they stack, and the last row is the first three techniques together. And the cost is a one-time ingestion charge measured per million document tokens, which means it is a capital expense you can compute exactly before committing, unlike a query-time technique whose bill grows with traffic forever.
@@ -4282,19 +5079,27 @@ Two things fall out of that table. The reranker and the chunking work are not co
 
 There is a cheaper way to get a chunk embedding that has seen the whole document, and it changes the order of two operations you already know. A transformer embedding model produces one vector per token and then pools them into a single vector. Naive chunking splits first and pools within each chunk, so no token ever attends outside its own chunk. Late chunking runs the long-context model over the whole document first, then pools per chunk afterward.
 
-\`\`\`
-naive chunking
-  split -> embed(chunk 1), embed(chunk 2), ...
-  the forward pass for chunk 42 sees 600 tokens and nothing else
-
-late chunking
-  embed(whole document) -> token vectors t1 ... tN     one forward pass
-  pool(t1    ... t600)  = chunk 1 vector
-  pool(t601  ... t1200) = chunk 2 vector
-  ...
-  every pooled vector is built from token states that attended
-  to the heading on page 1, so "revenue grew 3%" is already
-  colored by "Northwind" and "Q3 2025"
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "Late chunking: attend across the full document before pooling",
+  "stages": [
+    {
+      "label": "1. Whole-doc pass",
+      "note": "Run one long-context forward pass over the document -> token vectors t1..tN"
+    },
+    {
+      "label": "2. Full-doc attention",
+      "note": "Tokens in chunk 42 ('Revenue grew 3%') attend to 'Northwind' & 'Q3 2025' on page 1"
+    },
+    {
+      "label": "3. Per-chunk pooling",
+      "note": "Pool t1..t600 for chunk 1, t601..t1200 for chunk 2 (unlike naive split-first isolation)"
+    }
+  ],
+  "highlight": ["2. Full-doc attention", "3. Per-chunk pooling"],
+  "caption": "Naive chunking splits first so chunk 42 sees only its own 600 tokens; late chunking runs one long-context pass first and pools per chunk afterward."
+}
 \`\`\`
 
 One forward pass per document instead of one generation per chunk, and no extra training. The constraint is that the model has to be a long-context embedding model, and the document has to fit its window; beyond that window you are back to splitting, just at a coarser grain.
@@ -4375,7 +5180,7 @@ The previous lesson optimized how a document becomes chunks. This one is about t
 
 A PDF is not a document. It is a set of drawing instructions that place glyphs at coordinates. There is no paragraph, no column, no reading order. An extractor reconstructs those, and on a two-column page the naive reconstruction fails in a way that is easy to miss because the output is still fluent English.
 
-\`\`\`
+\`\`\`text
 one page of a 10-K, two columns, as a human reads it:
 
   +-------------------------------+-------------------------------+
@@ -4435,39 +5240,19 @@ Read the last block as a retrieval engine would. "Consolidated revenue for the W
 
 Reading order is the visible failure. Tables are the expensive one, because the output looks fine and the meaning is gone. A merged corner cell and a two-row header encode a relation: this number is Logistics, 2024, margin. Flattening to text drops the encoding and keeps the digits.
 
-\`\`\`
-the table on the page:
-
-  +-----------+---------------------+---------------------+
-  |           |        2025         |        2024         |
-  | Segment   +----------+----------+----------+----------+
-  |           | Revenue  | Margin   | Revenue  | Margin   |
-  +-----------+----------+----------+----------+----------+
-  | Logistics |  2,940   |  11.2%   |  2,854   |  10.9%   |
-  | Warehouse |  1,170   |   6.4%   |  1,272   |   7.1%   |
-  +-----------+----------+----------+----------+----------+
-
-serialization A, flatten to text (what a naive extractor emits):
-
-  Segment 2025 2024 Revenue Margin Revenue Margin
-  Logistics 2,940 11.2% 2,854 10.9%
-  Warehouse 1,170 6.4% 1,272 7.1%
-
-  ask "what was the Logistics margin in 2024" and all four numbers on
-  the Logistics row are equally reachable. nothing in this text binds
-  10.9% to 2024 rather than to 2025, so a model reading it has to guess
-  from column order that is no longer present.
-
-serialization B, one row per fact, header binding preserved:
-
-  | Segment   | Year | Revenue | Margin |
-  | Logistics | 2025 | 2,940   | 11.2%  |
-  | Logistics | 2024 | 2,854   | 10.9%  |
-  | Warehouse | 2025 | 1,170   | 6.4%   |
-  | Warehouse | 2024 | 1,272   | 7.1%   |
-
-  every cell now travels with the keys that identify it, so a single
-  retrieved row is true on its own.
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Segment", "Year", "Revenue", "Margin", "Serialization A (flat) vs Serialization B (bound)"],
+  "rows": [
+    ["Logistics", "2025", "2,940", "11.2%", "Bound row carries Segment + Year keys cleanly"],
+    ["Logistics", "2024", "2,854", "10.9%", "Flat 'Logistics 2,940 11.2% 2,854 10.9%' drops 2024 binding"],
+    ["Warehouse", "2025", "1,170", "6.4%", "Bound row stays true when retrieved standalone"],
+    ["Warehouse", "2024", "1,272", "7.1%", "Flat text forces model to guess column order"]
+  ],
+  "highlightCols": ["Year", "Margin", "Serialization A (flat) vs Serialization B (bound)"],
+  "caption": "Serialization B unpivots merged two-row headers (2025 / 2024 over Revenue / Margin) so every cell travels with the keys that identify it; flattening to plain text preserves digits while severing header binding."
+}
 \`\`\`
 
 Serialization B is the same information written so that it survives being retrieved alone, which is the [chunking lesson](/learn/system-design/specialized-systems/sd-l11-chunking-strategy)'s standalone-claim rule applied one stage earlier. Element-based parsing, which annotates the structural elements of a document with a document-understanding model and chunks on those, is measured to improve RAG results on financial reports, and it reaches a workable chunk size without anyone tuning one.
@@ -4505,7 +5290,7 @@ What it removes is the entire left half of that pipeline. There is no OCR step t
 
 ## What the fork costs
 
-\`\`\`
+\`\`\`text
 corpus: 500,000 filings, 40 pages each = 20,000,000 pages
 
 text path, one vector per chunk
@@ -4570,7 +5355,7 @@ const queryUnderstandingTeach = `
 
 The query path in the [RAG architecture lesson](/learn/system-design/specialized-systems/sd-l11-rag-architecture) starts at "embed query". That first box hides an assumption: that what the user typed is a usable search key. It usually is not, and the reason is structural rather than a matter of users being careless.
 
-\`\`\`
+\`\`\`text
 what the user typed:
   "why did checkout 500 after the migration"            7 tokens
 
@@ -4597,7 +5382,7 @@ Query understanding is the stage that closes those gaps before the index sees an
 
 In a multi-turn assistant, a large share of turns are not standalone questions at all. They are fragments that refer to earlier turns, and an embedding of a fragment is an embedding of the wrong thing.
 
-\`\`\`
+\`\`\`text
 turn 1  user: "how do I rotate the signing key"
 turn 2  user: "and what about the second one"
 
@@ -4617,7 +5402,7 @@ One short model call, a standalone query out, and the whole downstream pipeline 
 
 The most counterintuitive technique in retrieval is also the most instructive, because it takes the asymmetry above seriously. If queries are the wrong shape and documents are the right shape, then turn the query into a document before searching.
 
-\`\`\`
+\`\`\`text
 query:  "why did checkout 500 after the migration"
 
 step 1  ask a model to answer it, with no retrieval at all
@@ -4672,7 +5457,7 @@ The failure shape is narrower and worth naming precisely. The vector lands where
 
 Now invert the idea, and the cost moves off the query path entirely. If the problem is that the space is populated with document-shaped text while queries are question-shaped, generate questions for each chunk at ingestion and embed those alongside it.
 
-\`\`\`
+\`\`\`text
 at ingestion, once per chunk:
   chunk: "Following the 2025-11 datastore cutover, the order service
           began returning HTTP 500 on POST /v1/orders whenever the
@@ -4703,26 +5488,20 @@ It is not a free upgrade, and the measurements say so in two independent places.
 
 Stack all of the above on every request and the budget is gone before retrieval begins. The design that ships is a cheap classifier in front, and the arithmetic is what makes the case.
 
-\`\`\`
-one pipeline, measured (p95, per stage)
-
-  router classifier (a small encoder, no generation)    12 ms
-  embed query                                           25 ms
-  hybrid retrieve                                       70 ms
-  rerank top 100 down to 8                             145 ms
-  assemble context                                      20 ms
-                                              baseline 260 ms
-
-  plain turn                  12 + 260                        = 272 ms
-  conversational rewrite      272 + 110                        = 382 ms
-  HyDE                        272 + 340                        = 612 ms
-  decompose into 3, rerank 100 per branch, branches in parallel
-                              272 + 150 (split) + 30 (merge)   = 452 ms
-  decompose into 3, rerank 40 per branch
-                              rerank falls 145 -> 70, so
-                              272 + 180 - 75                   = 377 ms
-
-  budget: 400 ms p95
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Query path (260ms baseline: 25 embed + 70 retrieve + 145 rerank + 20 assemble)", "Extra stage(s)", "Total p95", "Fits 400ms budget?"],
+  "rows": [
+    ["Plain turn", "+12ms router classifier", "272 ms", "Yes (128ms headroom)"],
+    ["Conversational rewrite", "+12ms router + 110ms rewrite", "382 ms", "Yes (18ms headroom)"],
+    ["HyDE (synchronous)", "+12ms router + 340ms pseudo-doc gen", "612 ms", "No (212ms over budget)"],
+    ["Decompose x3 (rerank 100/branch)", "+12ms router + 150ms split + 30ms merge", "452 ms", "No (52ms over budget)"],
+    ["Decompose x3 (rerank 40/branch)", "+12ms router + 180ms split/merge - 75ms rerank", "377 ms", "Yes (trades rerank depth)"]
+  ],
+  "highlightCols": ["Total p95", "Fits 400ms budget?"],
+  "caption": "Measured p95 stage latency against a 400ms ceiling: synchronous HyDE blows past budget (why inverted HyDE moves to ingestion), while 3-way decomposition fits only by reducing rerank depth from 100 to 40 per branch."
+}
 \`\`\`
 
 Read the last two lines together, because that is the lesson. Decomposition does not fit the budget at full rerank depth and does fit at reduced depth, which turns "should we decompose" into "what do we give back to afford it". HyDE does not fit on the synchronous path at all under this budget, which is exactly why the inverted, ingestion-time version of it exists.
@@ -4822,29 +5601,19 @@ Sparse and bi-encoder are early interaction: the document representation is fini
 
 Keep one vector per token, for the query and for the document. Score a document as the sum, over query tokens, of that token's best match against any document token. That operation is MaxSim.
 
-\`\`\`
-query tokens (3):    q1 = "error"   q2 = "code"   q3 = "E4711"
-document A tokens (5), from a troubleshooting page for that code
-
-similarity matrix (cosine, query rows against document columns)
-
-           d1     d2     d3     d4     d5      row max
-  q1     0.31   0.62   0.18   0.44   0.22       0.62
-  q2     0.27   0.71   0.35   0.29   0.19       0.71
-  q3     0.12   0.15   0.09   0.11   0.88       0.88
-                                              -------
-                              score(A) = 0.62 + 0.71 + 0.88 = 2.21
-
-document B, a general page about error handling, same first two rows
-
-  q1 row max 0.62
-  q2 row max 0.71
-  q3 row max 0.21     nothing in B is that identifier
-                                              -------
-                              score(B) = 0.62 + 0.71 + 0.21 = 1.54
-
-  2.21 - 1.54 = 0.67, and 0.88 - 0.21 = 0.67
-  the entire difference between the two documents is one row
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Query token", "d1", "d2", "d3", "d4", "d5", "Doc A row max", "Doc B row max (no E4711)"],
+  "rows": [
+    ["q1 ('error')", "0.31", "0.62", "0.18", "0.44", "0.22", "0.62", "0.62"],
+    ["q2 ('code')", "0.27", "0.71", "0.35", "0.29", "0.19", "0.71", "0.71"],
+    ["q3 ('E4711')", "0.12", "0.15", "0.09", "0.11", "0.88", "0.88", "0.21"],
+    ["MaxSim sum", "-", "-", "-", "-", "-", "2.21", "1.54 (diff = 0.67)"]
+  ],
+  "highlightCols": ["Doc A row max", "Doc B row max (no E4711)"],
+  "caption": "Cosine similarity matrix for query ('error', 'code', 'E4711') against 5 document tokens: the entire 0.67 score gap (2.21 vs 1.54) comes from the single q3 row matching E4711 (0.88 vs 0.21)."
+}
 \`\`\`
 
 Three properties fall out of that block. The score is a sum of per-query-token maxima, so one query token that matches nothing contributes near zero rather than dragging the whole score down. Each query token gets to pick its own best match independently, so a document does not have to be about the query on average, it has to contain the right pieces. And the difference between a document that has the rare identifier and one that does not is one row of a matrix, which is the property the next section is about.
@@ -4883,26 +5652,94 @@ Late interaction covers that case without a second index, because the exact-matc
 
 Now the reason nobody uses it. One vector per token is a lot of vectors.
 
-\`\`\`
-corpus: 10,000,000 passages, 120 tokens each = 1,200,000,000 token vectors
-
-dense bi-encoder, one vector per passage
-  1,024 dims x 4 bytes            = 4,096 bytes
-  10,000,000 x 4,096              = 40.96 GB
-
-late interaction, one vector per token, 128 dims, float16
-  128 dims x 2 bytes              = 256 bytes
-  1,200,000,000 x 256             = 307.2 GB
-
-  307.2 / 40.96                   = 7.5x the bi-encoder index
-
-late interaction, 2-bit residual compression against a centroid,
-plus a 4-byte centroid id per vector
-  128 x 2 bits = 32 bytes, plus 4 = 36 bytes
-  1,200,000,000 x 36              = 43.2 GB
-
-  307.2 / 43.2                    = 7.1x smaller than uncompressed
-  43.2 / 40.96                    = 1.05x the bi-encoder index
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Late-Interaction Token Vector Storage & 2-Bit Residual Compression",
+  "predictPrompt": {
+    "question": "On 10M passages averaging 120 tokens each, how does a 128-dim ColBERTv2 index with 2-bit residual compression (36 B/vector) compare against a 1,024-dim float32 bi-encoder (40.96 GB)?",
+    "options": [
+      "Roughly 120x larger because every passage stores 120 vectors",
+      "43.2 GB, just 1.05x the single-vector index (7.1x smaller than float16)",
+      "About 307 GB, roughly 7.5x larger even after residual compression"
+    ]
+  },
+  "workedExample": "On 10M passages averaging 120 tokens (1.2B token vectors), a 1,024-dim float32 bi-encoder takes 40.96 GB, while uncompressed float16 128-dim token vectors take 307.2 GB (7.5x). Applying 2-bit residual compression plus a 4-byte centroid ID (36 B/vector) drops the index 7.1x to 43.2 GB, just 1.05x the single-vector index. Double passage length to 240 tokens and compressed storage rises to 86.4 GB (2.11x).",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "passages_m",
+      "label": "Passages indexed",
+      "min": 1,
+      "max": 200,
+      "scale": "log",
+      "initial": 10,
+      "unit": "M passages"
+    },
+    {
+      "kind": "slider",
+      "id": "tokens_per_passage",
+      "label": "Average tokens per passage",
+      "min": 40,
+      "max": 400,
+      "scale": "linear",
+      "step": 20,
+      "initial": 120,
+      "unit": "tokens"
+    },
+    {
+      "kind": "select",
+      "id": "bi_dims",
+      "label": "Bi-encoder dimension (float32)",
+      "options": [
+        { "label": "768 dims", "value": 768 },
+        { "label": "1,024 dims", "value": 1024 },
+        { "label": "1,536 dims", "value": 1536 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "select",
+      "id": "tok_dims",
+      "label": "Per-token vector dimension",
+      "options": [
+        { "label": "64 dims", "value": 64 },
+        { "label": "128 dims (ColBERTv2)", "value": 128 },
+        { "label": "256 dims", "value": 256 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "bi_bytes",
+      "label": "Bi-encoder float32 index",
+      "expr": "passages_m * 1000000 * bi_dims * 4",
+      "format": "bytes"
+    },
+    {
+      "id": "uncomp_bytes",
+      "label": "Uncompressed token vectors (fp16)",
+      "expr": "passages_m * 1000000 * tokens_per_passage * tok_dims * 2",
+      "format": "bytes"
+    },
+    {
+      "id": "comp_bytes",
+      "label": "2-bit residual + centroid ID index",
+      "expr": "passages_m * 1000000 * tokens_per_passage * (tok_dims / 4 + 4)",
+      "format": "bytes",
+      "sparkline": { "over": "tokens_per_passage" }
+    },
+    {
+      "id": "comp_ratio",
+      "label": "Compressed size vs bi-encoder",
+      "expr": "comp_bytes / bi_bytes",
+      "format": "number",
+      "unit": "x"
+    }
+  ],
+  "caption": "Smaller per-token dimensions (128 vs 1,024) plus 2-bit residual quantization bring multi-vector storage down near single-vector parity."
+}
 \`\`\`
 
 That last line is the one worth carrying out of this lesson. Compressed, a late-interaction index over this corpus is five percent larger than the single-vector index it replaces, and the 7.1x reduction the arithmetic produces sits inside the 6 to 10x that ColBERTv2 reports for its residual compression scheme. The technique is not expensive. Uncompressed late interaction is expensive, and the two get conflated constantly.
@@ -4913,18 +5750,27 @@ You will also hear that late interaction costs 50 to 100 times a single-vector i
 
 Compression solves storage. It does not solve the scoring loop, which is naively a nested loop: every query token against every token of every candidate document. PLAID's move is to notice that the centroid ids are already there, and that they are enough to throw most documents away.
 
-\`\`\`
-each document token vector is stored as (centroid id, 2-bit residual)
-
-stage 1  represent each document as its BAG OF CENTROID IDS only
-         score the query against centroids, not against residuals
-         this is a cheap approximation: no residual is decompressed,
-         and most of the index is never read
-
-stage 2  keep the top candidates from stage 1, and only for those
-         reconstruct token vectors from (centroid + residual)
-
-stage 3  run full MaxSim on what survived
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "PLAID three-stage multi-vector retrieval",
+  "stages": [
+    {
+      "label": "1. Centroid-bag scoring",
+      "note": "Score query against each doc's bag of centroid IDs; prune most docs without reading residuals"
+    },
+    {
+      "label": "2. Selective decompression",
+      "note": "Reconstruct token vectors from (centroid + 2-bit residual) only for Stage 1 survivors"
+    },
+    {
+      "label": "3. Full MaxSim",
+      "note": "Compute exact query-token MaxSim over the surviving shortlist"
+    }
+  ],
+  "highlight": ["1. Centroid-bag scoring", "2. Selective decompression"],
+  "caption": "Each document token vector is stored as (centroid ID, 2-bit residual); scoring centroid bags first skips decompressing most of the index."
+}
 \`\`\`
 
 PLAID's authors call stage 1 centroid interaction, and sparsifying that bag of centroids centroid pruning. The reported effect is up to 7x faster on GPU and up to 45x on CPU against vanilla ColBERTv2 without impacting quality, reaching tens of milliseconds on GPU at 140M passages. The successor engine WARP reports a further 3x over the ColBERTv2 and PLAID engine, and 41x over the reference implementation of a related multi-vector retriever, again while maintaining retrieval quality.
@@ -4974,23 +5820,18 @@ Every technique in this module so far answers the same kind of question: the ans
 
 A whole class of real question breaks that assumption, and it breaks it structurally rather than by degree.
 
-\`\`\`
-three questions asked of one corpus: 3,000 incident postmortems
-
-Q1  "what caused the March 14 checkout outage"
-    is the answer inside some chunk?  YES, one postmortem contains it
-    a top-8 retrieval can return it   LOCAL
-
-Q2  "which services has the schema registry taken down"
-    is the answer inside some chunk?  PARTLY, spread across ~20 reports
-    a top-8 retrieval returns a slice LOCAL, at the edge
-
-Q3  "what are the recurring failure themes across these reports"
-    is the answer inside some chunk?  NO
-                                      no postmortem states a theme.
-                                      the answer is a property of the
-                                      set, not of any member of it
-    a top-8 retrieval cannot return it   GLOBAL
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Question over 3,000 incident postmortems", "Answer inside one chunk?", "Top-8 retrieval outcome", "Query class"],
+  "rows": [
+    ["Q1: 'what caused the March 14 checkout outage'", "YES (one postmortem)", "Returns the exact passage", "LOCAL"],
+    ["Q2: 'which services has the schema registry taken down'", "PARTLY (~20 reports)", "Returns an incomplete slice", "LOCAL (edge)"],
+    ["Q3: 'what are the recurring failure themes'", "NO (property of the set)", "Cannot cover the corpus", "GLOBAL"]
+  ],
+  "highlightCols": ["Answer inside one chunk?", "Query class"],
+  "caption": "Local questions live inside a passage; global questions are properties of the whole corpus that top-k similarity search structurally cannot reach."
+}
 \`\`\`
 
 \`\`\`cswidget
@@ -5032,25 +5873,36 @@ The construction is four stages, and each one is an ordinary thing you already k
 3. **Partition.** Run Leiden community detection, recursively: detect communities, then detect sub-communities inside each, down to leaves that cannot be partitioned further. Every level of the resulting hierarchy is a partition of the graph that is mutually exclusive and collectively exhaustive, which is the property that makes divide-and-conquer summarization sound.
 4. **Summarize.** Generate a summary for every community at every level. A leaf community summarizes its entities and relations; a parent summarizes its children rather than the raw text, so the hierarchy is summaries of summaries.
 
-\`\`\`
-entities and relations from 3,000 incident reports, partitioned by
-Leiden, recursively
-
-  level 0, root communities
-     C0  "payments platform"          C1  "data platform"
-      |                                |
-  level 1, sub-communities             |
-     C0.0 "card authorization"        C1.0 "ingest pipeline"
-     C0.1 "settlement batch"          C1.1 "warehouse queries"
-     C0.2 "fraud scoring"             C1.2 "schema registry"
-
-  every node carries a generated summary. C0's summary is written from
-  the summaries of C0.0, C0.1 and C0.2, not from the source chunks, so
-  reading the level-0 row is reading the whole corpus at one resolution.
-
-  choosing a level chooses a resolution: level 0 is a handful of broad
-  summaries, level 1 is more of them and more specific, and the leaves
-  are close to the reports themselves.
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Recursive Leiden community hierarchy (3,000 incident reports)",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "c0", "label": "C0: Payments platform (L0 summary)", "kind": "zone" },
+    { "id": "c1", "label": "C1: Data platform (L0 summary)", "kind": "zone" },
+    { "id": "c00", "label": "C0.0: Card authorization", "kind": "service" },
+    { "id": "c01", "label": "C0.1: Settlement batch", "kind": "service" },
+    { "id": "c02", "label": "C0.2: Fraud scoring", "kind": "service" },
+    { "id": "c10", "label": "C1.0: Ingest pipeline", "kind": "service" },
+    { "id": "c11", "label": "C1.1: Warehouse queries", "kind": "service" },
+    { "id": "c12", "label": "C1.2: Schema registry", "kind": "service" }
+  ],
+  "edges": [
+    { "from": "c0", "to": "c00", "kind": "sync" },
+    { "from": "c0", "to": "c01", "kind": "sync" },
+    { "from": "c0", "to": "c02", "kind": "sync" },
+    { "from": "c1", "to": "c10", "kind": "sync" },
+    { "from": "c1", "to": "c11", "kind": "sync" },
+    { "from": "c1", "to": "c12", "kind": "sync" }
+  ],
+  "groups": [
+    { "id": "lvl0", "label": "Level 0: Root communities (broad corpus coverage)", "nodes": ["c0", "c1"] },
+    { "id": "lvl1", "label": "Level 1: Sub-communities (higher resolution)", "nodes": ["c00", "c01", "c02", "c10", "c11", "c12"] }
+  ],
+  "caption": "Each parent node summarizes its child summaries rather than raw text, so reading Level 0 covers the entire corpus at one resolution and picking a level chooses resolution."
+}
 \`\`\`
 
 ## Two query modes over one index
@@ -5065,29 +5917,90 @@ The published evaluation makes the efficiency argument concretely: answering wit
 
 Which is where the bill arrives. Look at what stage 1 and stage 4 above actually are: an LLM call per chunk, plus an LLM call per community.
 
-\`\`\`
-corpus: 3,000 incident reports x 4,000 tokens = 12,000,000 tokens
-chunked at 600 tokens                          = 20,000 chunks
-
-rates used in this example (stated here, not quoted from a vendor):
-  $0.25 per million input tokens, $1.25 per million output tokens
-  $0.02 per million tokens embedded
-
-entity and relation extraction, one call per chunk
-  input   600 chunk + 400 instruction = 1,000 tokens
-  20,000 x 1,000 = 20,000,000 input   -> 20 x $0.25 = $5.00
-  20,000 x 500   = 10,000,000 output  -> 10 x $1.25 = $12.50
-
-community summarization, say 1,400 communities across all levels
-  1,400 x 3,000 =  4,200,000 input    -> 4.2 x $0.25 = $1.05
-  1,400 x 400   =    560,000 output   -> 0.56 x $1.25 = $0.70
-
-  full GraphRAG indexing                        = $19.25
-
-the same corpus, embeddings only, for a vector index
-  12,000,000 tokens x $0.02 per million         = $0.24
-
-  19.25 / 0.24 = about 80x the indexing cost of the vector pipeline
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "GraphRAG vs Vector RAG Indexing Cost Cliff",
+  "predictPrompt": {
+    "question": "For 3,000 incident reports (4,000 tokens each, 20,000 chunks, 1,400 communities), how much more does full GraphRAG extraction + summarization cost ($0.25/M in, $1.25/M out) than vector embedding ($0.02/M)?",
+    "options": [
+      "Roughly 5x more ($1.20 vs $0.24)",
+      "About 80x more ($19.25 vs $0.24), scaling linearly to $1,925 at 300K docs",
+      "Roughly the same once chunks are batched"
+    ]
+  },
+  "workedExample": "At 3,000 reports of 4,000 tokens (12M tokens, 20K chunks at 600 tokens, ~1,400 Leiden communities), vector embedding at $0.02/M costs $0.24. Full GraphRAG runs extraction per chunk ($5.00 in + $12.50 out) plus community summaries ($1.05 in + $0.70 out) = $19.25, an 80.21x cliff. Scale to 300K reports and indexing jumps to $1,925 vs $24 on every rebuild, which is why LazyGraphRAG defers LLM calls to query time.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "docs_k",
+      "label": "Documents in corpus",
+      "min": 1,
+      "max": 500,
+      "scale": "log",
+      "initial": 3,
+      "unit": "K docs"
+    },
+    {
+      "kind": "slider",
+      "id": "tok_per_doc",
+      "label": "Average document length",
+      "min": 1000,
+      "max": 12000,
+      "scale": "linear",
+      "step": 500,
+      "initial": 4000,
+      "unit": "tokens"
+    },
+    {
+      "kind": "select",
+      "id": "llm_in_usd",
+      "label": "Extraction LLM tier (5x output ratio)",
+      "options": [
+        { "label": "$0.25/M in ($1.25/M out)", "value": 0.25 },
+        { "label": "$1.00/M in ($5.00/M out)", "value": 1 },
+        { "label": "$3.00/M in ($15.00/M out)", "value": 3 }
+      ],
+      "initial": 0
+    },
+    {
+      "kind": "select",
+      "id": "embed_usd",
+      "label": "Embedding price per 1M tokens",
+      "options": [
+        { "label": "$0.02 / 1M tokens", "value": 0.02 },
+        { "label": "$0.06 / 1M tokens", "value": 0.06 },
+        { "label": "$0.13 / 1M tokens", "value": 0.13 }
+      ],
+      "initial": 0
+    }
+  ],
+  "outputs": [
+    {
+      "id": "vector_usd",
+      "label": "Vector RAG indexing cost",
+      "expr": "docs_k * tok_per_doc / 1000 * embed_usd",
+      "format": "number",
+      "unit": "USD"
+    },
+    {
+      "id": "graph_usd",
+      "label": "Full GraphRAG indexing cost",
+      "expr": "(docs_k * tok_per_doc / 600) * 3.85 * llm_in_usd",
+      "format": "number",
+      "unit": "USD",
+      "sparkline": { "over": "docs_k" }
+    },
+    {
+      "id": "cost_multiple",
+      "label": "GraphRAG vs vector indexing multiple",
+      "expr": "graph_usd / vector_usd",
+      "format": "number",
+      "unit": "x"
+    }
+  ],
+  "caption": "Per-chunk entity extraction plus community summarization multiplies indexing spend ~80x over vector embeddings and scales linearly with corpus size."
+}
 \`\`\`
 
 Two things about that number. It is small here because the corpus is small, and it is linear in corpus size, so the same 80x on 300,000 reports is roughly $1,925 against $24, and on a corpus that is re-indexed whenever documents change it is a recurring bill rather than a one-time one. And it is a multiplier on the stage that vector RAG made almost free, which is why teams pilot GraphRAG successfully and then fail to fund it.
@@ -5198,24 +6111,22 @@ That is why a model upgrade is a full corpus rebuild rather than a config change
 
 You already have the pattern. [Level 7's deployment-strategies lesson](/learn/system-design/reliability-ops/sd-l7-deployment-strategies) gave you blue-green: stand the new thing up beside the old one, move traffic when you have evidence, keep the old one warm long enough to go back. A re-embedding migration is that pattern applied to an index instead of a service, and treating it as a transfer rather than as new machinery is most of the answer.
 
-\`\`\`
-state          reads served by   writes go to      rollback move
------------    ---------------   ---------------   ----------------
-1 build        index A           A                 nothing to undo
-2 dual-write   index A           A and B           drop B
-3 backfill     index A           A and B           drop B
-4 validate     index A           A and B           drop B
-5 flip alias   index B           A and B           point alias at A
-6 retain       index B           A and B           point alias at A
-7 retire       index B           B                 rebuild A from source
-
-  the alias is the only thing the application knows about. it never
-  names an index directly, which is what makes step 5 and its inverse
-  a metadata change rather than a deploy.
-
-  dual-write starts BEFORE the backfill, not after. a document that
-  changes during a multi-day backfill has to land in both indexes, or
-  B is quietly stale in exactly the documents that were most active.
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Migration state", "Reads served by", "Writes go to", "Rollback move"],
+  "rows": [
+    ["1. Build", "index A", "A", "nothing to undo"],
+    ["2. Dual-write", "index A", "A and B", "drop B"],
+    ["3. Backfill", "index A", "A and B", "drop B"],
+    ["4. Validate", "index A", "A and B", "drop B"],
+    ["5. Flip alias", "index B", "A and B", "point alias back to A"],
+    ["6. Retain", "index B", "A and B", "point alias back to A"],
+    ["7. Retire", "index B", "B", "rebuild A from source"]
+  ],
+  "highlightCols": ["Writes go to", "Rollback move"],
+  "caption": "The app queries only an alias so cutover and rollback are metadata flips; dual-write must start BEFORE backfill so active edits land in both indexes during a multi-day rebuild."
+}
 \`\`\`
 
 The step teams skip is 4, and the step teams get wrong is the ordering of 2 and 3.
@@ -5234,21 +6145,90 @@ Now the half that changes the economics. The ANN lesson framed the index-family 
 
 **Quantization** shrinks each dimension that remains. int8 stores each value in one byte. Binary quantization stores each value in one bit, keeping only its sign.
 
-\`\`\`
-one vector, 1024 dimensions
-
-  float32          1024 x 4 bytes                 = 4,096 bytes
-  int8             1024 x 1 byte                  = 1,024 bytes    4x
-  binary           1024 bits / 8                  =   128 bytes   32x
-  MRL to 128 dims, then binary
-                    128 bits / 8                  =    16 bytes  256x
-
-an index of 100,000,000 vectors
-
-  float32          100,000,000 x 4,096            = 409.6 GB
-  int8             100,000,000 x 1,024            = 102.4 GB
-  binary           100,000,000 x 128              =  12.8 GB
-  MRL-128 + binary 100,000,000 x 16               =   1.6 GB
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Matryoshka Truncation & Binary Quantization Index Estimator",
+  "predictPrompt": {
+    "question": "A 100M-vector index of 1,024-dim float32 embeddings occupies 409.6 GB. Combining Matryoshka truncation to 128 dims (8x) with 1-bit binary quantization (32x) shrinks resident RAM to what size?",
+    "options": [
+      "102.4 GB (4x smaller)",
+      "12.8 GB (32x smaller)",
+      "1.6 GB (256x smaller, fitting inside a single small server)"
+    ]
+  },
+  "workedExample": "At 100M vectors and 1,024 float32 dims, raw vectors take 409.6 GB (4,096 B/vector). Slicing with MRL to 128 dims (8x) and quantizing to 1-bit binary (32x) compose multiplicatively to 256x smaller: 16 bytes/vector, or 1.6 GB total. Keep full 1,024 dims with binary quantization and resident RAM is 12.8 GB (32x smaller); use 1,024-dim int8 and RAM is 102.4 GB (4x smaller).",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "vectors_m",
+      "label": "Vectors in index",
+      "min": 1,
+      "max": 1000,
+      "scale": "log",
+      "initial": 100,
+      "unit": "M vectors"
+    },
+    {
+      "kind": "select",
+      "id": "base_dims",
+      "label": "Full model dimensions (float32)",
+      "options": [
+        { "label": "768 dims", "value": 768 },
+        { "label": "1,024 dims", "value": 1024 },
+        { "label": "1,536 dims", "value": 1536 },
+        { "label": "3,072 dims", "value": 3072 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "select",
+      "id": "mrl_dims",
+      "label": "Matryoshka prefix kept",
+      "options": [
+        { "label": "128 dims (MRL slice)", "value": 128 },
+        { "label": "256 dims (MRL slice)", "value": 256 },
+        { "label": "512 dims (MRL slice)", "value": 512 },
+        { "label": "1,024 dims (full)", "value": 1024 }
+      ],
+      "initial": 0
+    },
+    {
+      "kind": "select",
+      "id": "bits_per_dim",
+      "label": "Stored bit width per dim",
+      "options": [
+        { "label": "1-bit binary", "value": 1 },
+        { "label": "8-bit int8", "value": 8 },
+        { "label": "32-bit float32", "value": 32 }
+      ],
+      "initial": 0
+    }
+  ],
+  "outputs": [
+    {
+      "id": "baseline_bytes",
+      "label": "Baseline float32 index size",
+      "expr": "vectors_m * 1000000 * base_dims * 4",
+      "format": "bytes"
+    },
+    {
+      "id": "compressed_bytes",
+      "label": "Compressed resident index size",
+      "expr": "vectors_m * 1000000 * min(base_dims, mrl_dims) * bits_per_dim / 8",
+      "format": "bytes",
+      "sparkline": { "over": "vectors_m" }
+    },
+    {
+      "id": "reduction_x",
+      "label": "Total memory reduction",
+      "expr": "baseline_bytes / compressed_bytes",
+      "format": "number",
+      "unit": "x smaller"
+    }
+  ],
+  "caption": "Dimension slicing (MRL) and bit-width quantization multiply independently, letting a 409.6 GB distributed HNSW index fit on one machine at 12.8 GB or 1.6 GB."
+}
 \`\`\`
 
 Those two levers are independent, which is why they multiply: 8x from the dimension cut times 32x from the bit width is the 256x on the last row. And the size of the number is the point. A corpus that needed a distributed HNSW cluster at 409.6 GB fits in one machine's RAM at 12.8 GB, which changes not just the bill but which index family is available to you.
@@ -5259,20 +6239,27 @@ The honest part: the size arithmetic above is exact, and the quality cost is not
 
 Binary quantization keeps one bit per dimension, so it loses resolution and recall falls. The recovery is a two-pass search, and it is cheap because the second pass runs over a shortlist rather than the corpus.
 
-\`\`\`
-top_k = 20, rescore_multiplier = 4
-
-pass 1  search the BINARY index for 4 x 20 = 80 candidates
-        distance is a Hamming-style comparison over 128-byte vectors,
-        so this pass is both small in memory and fast
-
-pass 2  take those 80 document vectors in full precision (or int8),
-        score them against the FLOAT query vector, sort, keep 20
-
-  the binary index is what lives in RAM and answers the search.
-  the full-precision vectors only need to be reachable, which means
-  they can sit on disk or in object storage: 80 reads per query,
-  not 100,000,000.
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "Two-pass binary search with full-precision rescore (top_k = 20, 4x oversample)",
+  "stages": [
+    {
+      "label": "1. Binary RAM scan",
+      "note": "Fast Hamming search over 128-byte vectors in RAM -> pull 4 x 20 = 80 candidates"
+    },
+    {
+      "label": "2. Shortlist fetch",
+      "note": "Read only those 80 full-precision (or int8) vectors from disk or object storage"
+    },
+    {
+      "label": "3. Float rescore",
+      "note": "Score 80 candidates against float query vector, sort, keep top 20 (~96% retention)"
+    }
+  ],
+  "highlight": ["1. Binary RAM scan", "3. Float rescore"],
+  "caption": "Only the compact binary index stays resident in RAM; 80 on-demand full-precision reads per query recover most of the recall lost to 1-bit quantization."
+}
 \`\`\`
 
 The reported retention numbers are worth carrying: binary quantization alone preserves roughly 92.5 percent of retrieval performance, and with rescoring that rises to about 96 percent, while int8 with a rescore multiplier of 4 reaches around 99 percent. Measured speedups run about 3.7x for int8 and about 25x on average for binary. So the design is a memory decision with a latency bonus and a small, measurable quality cost that you buy back with a shortlist pass.
@@ -5372,7 +6359,9 @@ Two transports are defined. **stdio** runs the server as a local subprocess and 
 
 **Streamable HTTP** is the remote transport. The client POSTs a request to a single endpoint, and the server answers either with one JSON response or with a stream of server-sent events on that same response when it needs to send several messages back.
 
-\`\`\`
+![Model Context Protocol topology: an AI host's MCP client communicates over JSON-RPC 2.0 with local servers via stdio pipes and remote OAuth 2.1 resource servers over streamable HTTP](/images/learn/system-design/ai-mcp-protocol-topology.jpg)
+
+\`\`\`text
 --> POST /mcp
     {"jsonrpc":"2.0","id":7,"method":"tools/call",
      "params":{"name":"search_orders",
@@ -5391,7 +6380,7 @@ An older HTTP plus SSE transport, which used one endpoint for a long-lived event
 
 The current revision is \`2026-07-28\`. Two things in it change how you build a client, and both are the kind of fact that has to be shown rather than named.
 
-\`\`\`
+\`\`\`text
 1. Discovery is an RPC every server must implement, not a convention:
 
 --> {"jsonrpc":"2.0","id":1,"method":"server/discover"}
@@ -5625,24 +6614,9 @@ Notice that only the middle tier grows without anybody deciding it should. The w
 
 The intuition to unlearn is that a context window is a container. Full is an error you can catch; nearly full feels fine. What the measurements show is that quality falls continuously as the input grows, long before any limit is reached, and the fall produces no error at all.
 
-\`\`\`
-Accuracy on the SAME question, varying only where the answer sits in the input
+![Lost in the Middle accuracy U-curve: LLM recall peaks when the relevant document sits at the start or end of a long context window and drops sharply in the middle, even below zero-document baselines](/images/learn/system-design/ai-agent-memory-u-curve.svg)
 
- high |  *                                                   *
-      |     *                                            *
-      |         *                                    *
-      |             *                          *
-      |                  *              *
-  low |                       *  *  *
-      +--------------------------------------------------------
-        start                  middle                     end
-                    position of the one document that answers it
-
-Same model. Same question. Same documents. Only the POSITION moved.
-Lost in the Middle reports this U shape, and reports that in the middle
-of a long input a model can score below what it scores with NO documents
-supplied at all.
-\`\`\`
+Same model, same question, same documents, varying only where the answering document sits in the prompt: *Lost in the Middle* measures this exact U-shaped accuracy drop, showing that an answer buried in the middle of a long context can score worse than supplying no documents at all.
 
 Chroma's context-rot work extends that from position to length: across a wide set of current models, accuracy falls as input length grows even on tasks that are trivial at short lengths, the fall is not uniform, and it gets worse when the irrelevant material is semantically close to the answer. That last clause is the operationally nasty one, because the irrelevant material in an agent's context is exactly the near-miss search results it just retrieved.
 
@@ -5674,22 +6648,31 @@ So memory stops being a storage problem and becomes a curation problem. Every tu
 
 ## Compaction: summarize, then reinitialize
 
-\`\`\`
-turn 41   context = [ preamble | goal + constraints | t1 t2 ... t40 ]   184k tokens
-                                                                        threshold 180k crossed
-                                             |
-                    summarize(t1 ... t34) with a prompt YOU wrote
-                                             |
-                                             v
-turn 42   context = [ preamble | goal + constraints | S | t35 ... t40 ]  30.6k tokens
-                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^   ^
-                       re-attached verbatim, never     the summary,
-                       part of what got summarized     about 3k tokens
-
-  check the second number rather than trusting it: 184k over 40 turns is
-  ~4.6k a turn, so six surviving turns plus a 3k summary is 3 + 6 x 4.6
-  = 30.6k. compaction buys about 6x here, not the 10x the round number
-  suggests, and the tail length is what decides which
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "Context compaction when the 180k-token threshold is crossed",
+  "stages": [
+    {
+      "label": "Turn 41 (184k tokens)",
+      "note": "[preamble | goal + constraints | t1..t40] crosses the 180k threshold"
+    },
+    {
+      "label": "Pin invariants verbatim",
+      "note": "Keep preamble, goal, and constraints outside the summarizer"
+    },
+    {
+      "label": "Summarize t1..t34 -> S",
+      "note": "Run an owned summarization prompt producing ~3k summary block S"
+    },
+    {
+      "label": "Turn 42 (30.6k tokens)",
+      "note": "Reassemble [invariants | S (3k) | t35..t40 (27.6k)] (~6x cut at ~4.6k/turn)"
+    }
+  ],
+  "highlight": ["Pin invariants verbatim", "Turn 42 (30.6k tokens)"],
+  "caption": "At ~4.6k tokens/turn, keeping 6 recent turns plus a 3k summary yields 30.6k tokens (~6x reduction, not 10x), while pinning invariants prevents compaction from dropping hard rules."
+}
 \`\`\`
 
 Three parameters make that a design rather than a trick. The **threshold** decides how often you pay for a summarization call and how much rot you tolerate between them. The **tail** (how many recent turns survive uncompacted) decides whether the model can still see the thing it was in the middle of doing. And the **summarization prompt** decides what survives, which is the parameter people forget they own.
@@ -5775,7 +6758,7 @@ Three parameters make that a design rather than a trick. The **threshold** decid
     {
       "id": "withcompact",
       "label": "Input tokens processed, compacting at the threshold",
-      "expr": "turns * (base + 3000 + min(threshold, base + perturn * turns)) / 2",
+      "expr": "min(nocompact, turns * (base + 3000 + min(threshold, base + perturn * turns)) / 2)",
       "format": "compact",
       "unit": "tokens"
     },
@@ -6028,18 +7011,31 @@ Invert the list. Fan-out loses when the subtasks share state, when the decisions
 
 The mechanism is that **a subagent does not share the implicit context that made the parent's decisions coherent**. Actions carry decisions. A worker cannot do its job without making them, and it makes them alone.
 
-\`\`\`
-brief given to every worker: "port this module off the deprecated Clock API"
-
-worker A --> billing/invoice.ts    decides on UTC instants everywhere
-worker B --> billing/dunning.ts    decides on tenant-local zoned times
-
-Both diffs compile. Both pass their own file's tests. Both reviewers wrote
-"clean port". Neither reviewer was wrong.
-
-Together: dunning compares its zoned time against invoice's instant, and the
-retry window is off by the tenant's UTC offset. The bug is in NEITHER file.
-It is in a decision the brief never made, that two workers each made once.
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Silent multi-agent divergence from an underspecified brief",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "orch", "label": "Orchestrator (brief: port off deprecated Clock API)", "kind": "service" },
+    { "id": "worka", "label": "Worker A -> billing/invoice.ts (picks UTC instants)", "kind": "service" },
+    { "id": "workb", "label": "Worker B -> billing/dunning.ts (picks tenant-local zoned times)", "kind": "service" },
+    { "id": "rev", "label": "Per-file reviewers (both approve: clean port)", "kind": "client" },
+    { "id": "merge", "label": "Combined runtime (retry window off by UTC offset!)", "kind": "external" }
+  ],
+  "edges": [
+    { "from": "orch", "to": "worka", "kind": "async", "label": "same brief" },
+    { "from": "orch", "to": "workb", "kind": "async", "label": "same brief" },
+    { "from": "worka", "to": "rev", "kind": "sync", "label": "file tests pass" },
+    { "from": "workb", "to": "rev", "kind": "sync", "label": "file tests pass" },
+    { "from": "rev", "to": "merge", "kind": "sync", "label": "diffs land together" }
+  ],
+  "groups": [
+    { "id": "isolated", "label": "Isolated worker contexts (neither sees peer decisions)", "nodes": ["worka", "workb"] }
+  ],
+  "caption": "Both diffs compile, pass unit tests, and pass per-file review, yet their uncoordinated timezone choices conflict when dunning compares against invoice. The bug sits in neither file alone."
+}
 \`\`\`
 
 This is the failure the corpus has never had to handle before. [Level 5's "Partial Failure & the Fallacies of Distributed Computing"](/learn/system-design/distributed-core/sd-l5-partial-failure) prepared you for workers that fail: timeouts, retries, compensating actions, a partial result. It did not prepare you for workers that all **succeed** and collectively contradict each other, because that failure has no error, no exception, and no failed worker to retry. Retrying is in fact the worst response, because both workers were right.
@@ -6122,7 +7118,7 @@ That is the reframe the rest of the lesson depends on: since the model layer can
 
 The version people picture is a user typing "ignore your instructions". That one is easy and rare. The one that matters arrives in a tool result, from a source the user never saw and never chose.
 
-\`\`\`
+\`\`\`text
 retrieved: knowledge/expenses-policy-v4.md   (indexed 3 weeks ago, 412 words)
 
     ...receipts over 75 dollars require a manager's approval before
@@ -6149,6 +7145,8 @@ The organizing idea, and the reason this is a design problem rather than an alig
 3. **A way to communicate externally.** Something the attacker can observe can be caused to happen.
 
 Any two of the three is safe, and that is the whole lever. Without the third leg an injection can say whatever it likes and has nowhere to put the data.
+
+![The lethal trifecta of prompt injection: an agent combining private data, untrusted tool input, and external actions is exploitable until architecture removes at least one leg via isolation or a capability gate](/images/learn/system-design/ai-lethal-trifecta-defense.svg)
 
 \`\`\`csdiagram
 {
@@ -6225,16 +7223,60 @@ They are still not a boundary, and the reason is a distinction that changes how 
 
 The second column is worth doing as arithmetic, because that is where "attempts are free" stops being a slogan. If one attempt slips past with probability \`f\`, the fraction the classifier fails to catch, and the attacker makes \`n\` attempts against a detector they can poke at all day, the chance at least one lands is \`1 - (1 - f)^n\`.
 
-\`\`\`
-chance that at least one attempt gets through
-
-catch rate     10 attempts   100 attempts   500 attempts   5,000 attempts
-  95%              40%           99.4%          ~100%          ~100%
-  99%               9.6%         63%             99.3%         ~100%
-  99.9%             1.0%          9.5%           39%            99.3%
-
-expected attempts before the first success
-  95% -> 20          99% -> 100          99.9% -> 1,000
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Why a 99% Classifier Still Breaches Under Retries",
+  "predictPrompt": {
+    "question": "An injection classifier catches 99% of attacks on a single try. If an adversary runs 100 free retry phrasings against it, what is the chance at least one injection slips through?",
+    "options": [
+      "Still 1%, because each try is independent",
+      "63.4%, climbing past 99.3% by 500 attempts",
+      "About 10%, since most phrasings are blocked"
+    ]
+  },
+  "workedExample": "At a 99% single-try catch rate, expected attempts before first bypass is 100, and after 100 retries the chance of at least one breach reaches 63.4% (and 99.34% by 500 retries). Even improving the classifier 10x to 99.9% only moves expected retries to 1,000, reaching 99.33% breach probability by 5,000 retries. That is why architectural separation beats probabilistic filters.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "catch_pct",
+      "label": "Classifier single-try catch rate",
+      "min": 90,
+      "max": 99.9,
+      "scale": "linear",
+      "step": 0.1,
+      "initial": 99,
+      "unit": "%"
+    },
+    {
+      "kind": "slider",
+      "id": "attempts",
+      "label": "Adversarial retry attempts",
+      "min": 1,
+      "max": 5000,
+      "scale": "log",
+      "initial": 100,
+      "unit": "attempts"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "breach_prob",
+      "label": "Probability at least one attempt bypasses",
+      "expr": "1 - pow(catch_pct / 100, attempts)",
+      "format": "percent",
+      "sparkline": { "over": "attempts" }
+    },
+    {
+      "id": "expected_attempts",
+      "label": "Expected attempts before first bypass",
+      "expr": "round(1 / (1 - catch_pct / 100))",
+      "format": "number",
+      "unit": "attempts"
+    }
+  ],
+  "caption": "Every classifier catch rate under 100% converges toward guaranteed breach under free retries. Sweep catch rate and attempts to see why filters are defense-in-depth, never a security boundary."
+}
 \`\`\`
 
 Read that table along a row rather than down a column. Every row ends in a near certainty; a ten-times-better classifier only moves where in the row that happens, and at a few cents of tokens per attempt the extra thousand tries is an afternoon. That is the whole content of "defense in depth, and never the boundary". A boundary is something an attacker cannot simply retry against, which is why the answer in this lesson is a missing leg of the trifecta rather than a better filter.
@@ -6245,26 +7287,33 @@ There is a second thing those systems teach, and it transfers well beyond safety
 
 If the model layer cannot separate instruction from data, put the separation in the architecture: a component that reads untrusted content is not allowed to decide what happens next.
 
-\`\`\`
-   PRIVILEGED PLANNER                 |   QUARANTINED MODEL
-   sees the user's request            |   sees the untrusted document
-   sees tool names and signatures     |   sees nothing private
-   NEVER sees retrieved content       |   holds no tools, no network
-            |                         |            |
-            | emits a plan. control    |            | returns a VALUE
-            | flow is fixed BEFORE     |            | (a string, a number,
-            | any untrusted text is    |            |  a label). it cannot
-            | read                     |            | call anything.
-            v                         |            v
-   +--------------------------------------------------------------+
-   |  DATA-FLOW POLICY                                             |
-   |  every value carries where it came from.                      |
-   |  send_email(to = X) is REFUSED when X was derived from        |
-   |  untrusted content, whatever the plan says.                   |
-   +--------------------------------------------------------------+
-                              |
-                              v
-                  the tool runs, or the policy refuses
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "CaMeL capability architecture: separate control flow from untrusted data",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "userreq", "label": "User request + tool signatures", "kind": "client" },
+    { "id": "planner", "label": "Privileged planner (NEVER sees untrusted text)", "kind": "service" },
+    { "id": "untrusted", "label": "Untrusted retrieved document", "kind": "external" },
+    { "id": "quarantined", "label": "Quarantined LLM (no tools, no private data, no egress)", "kind": "service" },
+    { "id": "policy", "label": "Data-flow policy (tracks value provenance)", "kind": "lb" },
+    { "id": "tool", "label": "Tool executor (runs or refuses tainted args)", "kind": "db" }
+  ],
+  "edges": [
+    { "from": "userreq", "to": "planner", "kind": "sync", "label": "trusted goal" },
+    { "from": "untrusted", "to": "quarantined", "kind": "sync", "label": "raw content" },
+    { "from": "planner", "to": "policy", "kind": "sync", "label": "fixed control-flow plan" },
+    { "from": "quarantined", "to": "policy", "kind": "sync", "label": "typed value (untrusted provenance)" },
+    { "from": "policy", "to": "tool", "kind": "sync", "label": "refuse send_email(to=X) if X is tainted" }
+  ],
+  "groups": [
+    { "id": "priv", "label": "Privileged Control Plane", "nodes": ["userreq", "planner"] },
+    { "id": "quar", "label": "Quarantined Data Plane", "nodes": ["untrusted", "quarantined"] }
+  ],
+  "caption": "Control flow is fixed before any untrusted text is read; the quarantined model can return typed values tagged with untrusted provenance, never invoke tools directly."
+}
 \`\`\`
 
 The property this buys is precise and worth memorizing in this form: untrusted content can influence **values** but never **control flow**. The plan was written before any of it was read, so an injection cannot add a step, cannot redirect a call, and cannot turn a summarize into a send. It can at most make a value wrong, and the policy decides what a value of that provenance is allowed to reach.
@@ -6372,17 +7421,41 @@ Depth is decided at runtime by the model rather than by your code, so the same e
 
 Here is the shape, with the numbers that matter on every node.
 
-\`\`\`
-invoke_agent  research-assistant           42.1s   in 61,206   out 3,410
-├─ plan  gpt-x                              6.4s   in  8,614   out   380
-│  ├─ chat  gpt-x                           3.1s   in  4,102   out   210
-│  └─ chat  gpt-x                           3.3s   in  4,512   out   170
-├─ execute_tool  search_docs                0.9s   in      0   out     0
-├─ retrieval  corpus-v4                     0.3s   in      0   out     0
-├─ chat  gpt-x                             11.2s   in 22,140   out   890
-├─ execute_tool  run_query                  2.7s   in      0   out     0
-├─ chat  gpt-x                             10.9s   in 24,802   out 1,020
-└─ chat  gpt-x                              8.5s   in  5,650   out 1,120
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "OpenTelemetry GenAI span containment tree (one agent run)",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "root", "label": "invoke_agent research-assistant (42.1s, in 61,206, out 3,410)", "kind": "client" },
+    { "id": "plan", "label": "plan gpt-x (6.4s, in 8,614, out 380)", "kind": "service" },
+    { "id": "pchat1", "label": "chat gpt-x (3.1s, in 4,102, out 210)", "kind": "service" },
+    { "id": "pchat2", "label": "chat gpt-x (3.3s, in 4,512, out 170)", "kind": "service" },
+    { "id": "tool1", "label": "execute_tool search_docs (0.9s, 0 tok)", "kind": "external" },
+    { "id": "retr", "label": "retrieval corpus-v4 (0.3s, 0 tok)", "kind": "db" },
+    { "id": "chat3", "label": "chat gpt-x (11.2s, in 22,140, out 890)", "kind": "service" },
+    { "id": "tool2", "label": "execute_tool run_query (2.7s, 0 tok)", "kind": "external" },
+    { "id": "chat4", "label": "chat gpt-x (10.9s, in 24,802, out 1,020)", "kind": "service" },
+    { "id": "chat5", "label": "chat gpt-x (8.5s, in 5,650, out 1,120)", "kind": "service" }
+  ],
+  "edges": [
+    { "from": "root", "to": "plan", "kind": "sync" },
+    { "from": "plan", "to": "pchat1", "kind": "sync" },
+    { "from": "plan", "to": "pchat2", "kind": "sync" },
+    { "from": "root", "to": "tool1", "kind": "sync" },
+    { "from": "root", "to": "retr", "kind": "sync" },
+    { "from": "root", "to": "chat3", "kind": "sync" },
+    { "from": "root", "to": "tool2", "kind": "sync" },
+    { "from": "root", "to": "chat4", "kind": "sync" },
+    { "from": "root", "to": "chat5", "kind": "sync" }
+  ],
+  "groups": [
+    { "id": "planphase", "label": "Planning phase (nested under plan)", "nodes": ["plan", "pchat1", "pchat2"] },
+    { "id": "execphase", "label": "Execution spans (siblings under invoke_agent)", "nodes": ["tool1", "retr", "chat3", "tool2", "chat4", "chat5"] }
+  ],
+  "caption": "Child spans sum to 40.9s inside a 42.1s parent (1.2s orchestrator overhead) and 61,206 total input tokens; tool execution spans sit as siblings of plan rather than children of it."
+}
 \`\`\`
 
 Read the depth first. The two \`chat\` spans that produced the plan are children of \`plan\`, and every tool span is a sibling of \`plan\` under \`invoke_agent\`. Read the durations second: the children sum to 40.9s while the parent is 42.1s, because the orchestrator's own work between steps lives in the parent and in no child. Read the tokens last, which is the reading nobody trained on HTTP traces performs: 61,206 input tokens crossed this one user request, and duration alone will never show it.
@@ -6466,29 +7539,100 @@ The conventions carry token usage and deliberately carry no price. This is worth
 
 So cost is a downstream join and the price table is yours to version. The join needs three token classes rather than one, because uncached input, cached input, and output are three different prices. Your provider bills a cache read at a fraction of a fresh input token, and the standard token counters do not split them, so the cached-input count is a number your gateway has to record on the way past.
 
-\`\`\`
-price table (versioned, with an effective_from date)
-  model   class            usd per 1M tokens
-  gpt-x   input_uncached    3.00
-  gpt-x   input_cached      0.30
-  gpt-x   output           15.00
-
-the join, per span
-  cost = in_uncached / 1e6 * 3.00
-       + in_cached   / 1e6 * 0.30
-       + out         / 1e6 * 15.00
-
-the run from the span tree above, with 40,000 of its 61,206
-input tokens served from the prompt cache
-  uncached   21,206 / 1e6 *  3.00  = $0.0636
-  cached     40,000 / 1e6 *  0.30  = $0.0120
-  output      3,410 / 1e6 * 15.00  = $0.0512
-  total                            = $0.1268
-
-the same run, priced with one input class at the uncached rate
-  input      61,206 / 1e6 *  3.00  = $0.1836
-  output      3,410 / 1e6 * 15.00  = $0.0512
-  total                            = $0.2348
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "OTel Span-to-Price-Table Join & Cache-Split Error",
+  "predictPrompt": {
+    "question": "For the trace above (61,206 input tokens, 3,410 output tokens at $3/M in, $0.30/M cached, $15/M out) with a 65% prompt-cache hit rate, how much does naive single-rate input pricing overbill the run?",
+    "options": [
+      "Under 15%, because output tokens dominate the cost anyway",
+      "84.35% overbilled (23.48 cents naive vs 12.74 cents true cost)",
+      "Over 300%, because cached tokens are priced at 10x less"
+    ]
+  },
+  "workedExample": "At 61,206 input tokens (65% served from prompt cache at 0.1x) and 3,410 output tokens priced at $3/M input and $15/M output, the versioned 3-class price join computes 12.74 cents ($0.1274; $0.1268 at 40,000 exact cached tokens). Pricing all input at the uncached rate reports 23.48 cents, an 84.35% signed overstatement. Slide cache hit rate to 90% and naive pricing overbills by 172.9%, penalizing the teams optimizing caching best.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "input_tok",
+      "label": "Total input tokens in trace",
+      "min": 5000,
+      "max": 500000,
+      "scale": "log",
+      "initial": 61206,
+      "unit": "tokens"
+    },
+    {
+      "kind": "slider",
+      "id": "cache_hit_pct",
+      "label": "Input served from prompt cache (0.1x)",
+      "min": 0,
+      "max": 95,
+      "scale": "linear",
+      "step": 5,
+      "initial": 65,
+      "unit": "%"
+    },
+    {
+      "kind": "slider",
+      "id": "output_tok",
+      "label": "Output tokens in trace",
+      "min": 500,
+      "max": 20000,
+      "scale": "linear",
+      "step": 10,
+      "initial": 3410,
+      "unit": "tokens"
+    },
+    {
+      "kind": "select",
+      "id": "in_rate",
+      "label": "Uncached input rate (cached = 0.1x)",
+      "options": [
+        { "label": "$1 / 1M in ($0.10 cached)", "value": 1 },
+        { "label": "$3 / 1M in ($0.30 cached)", "value": 3 },
+        { "label": "$15 / 1M in ($1.50 cached)", "value": 15 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "select",
+      "id": "out_rate",
+      "label": "Output token rate",
+      "options": [
+        { "label": "$5 / 1M out", "value": 5 },
+        { "label": "$15 / 1M out", "value": 15 },
+        { "label": "$75 / 1M out", "value": 75 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "true_cost_cents",
+      "label": "True 3-class joined run cost",
+      "expr": "(input_tok * (1 - cache_hit_pct / 100) * in_rate + input_tok * (cache_hit_pct / 100) * (in_rate * 0.1) + output_tok * out_rate) / 10000",
+      "format": "number",
+      "unit": "cents"
+    },
+    {
+      "id": "naive_cost_cents",
+      "label": "Naive single-input-rate cost",
+      "expr": "(input_tok * in_rate + output_tok * out_rate) / 10000",
+      "format": "number",
+      "unit": "cents"
+    },
+    {
+      "id": "overbill_frac",
+      "label": "Signed overstatement error",
+      "expr": "(naive_cost_cents - true_cost_cents) / true_cost_cents",
+      "format": "percent",
+      "sparkline": { "over": "cache_hit_pct" }
+    }
+  ],
+  "caption": "Joining spans against a versioned 3-class price table (uncached input, cached input, output) prevents chargeback dashboards from systematically overbilling cache-optimized teams."
+}
 \`\`\`
 
 One input class reports this run at 85 percent more than it cost. That error does not average out across a fleet, because it is signed: it always overstates, and it overstates most for the teams doing the best prompt-cache work, which is the exact opposite of the incentive you want on a chargeback dashboard.
@@ -6509,22 +7653,18 @@ On sampling, reason from the cost structure rather than from the spec, which tak
 
 The conventions specify explicit, non-default bucket boundaries for the two histograms that matter, precisely because these distributions run across three to four orders of magnitude.
 
-\`\`\`
-gen_ai.client.token.usage       unit {token}, powers of 4
-  1, 4, 16, 64, 256, 1024, 4096, 16384, 65536, 262144,
-  1048576, 4194304, 16777216, 67108864
-
-gen_ai.client.operation.duration  unit s, powers of 2
-  0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56,
-  5.12, 10.24, 20.48, 40.96, 81.92
-
-http.server.request.duration      unit s, the web ladder you inherit by habit
-  0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75,
-  1, 2.5, 5, 7.5, 10
-
-one 45-second agent run, measured on each
-  GenAI ladder  lands in (40.96, 81.92]   a real bucket with two real edges
-  web ladder    lands in (10, +Inf)       the overflow bucket, no upper edge
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Histogram metric", "Unit & ladder", "Bucket boundaries", "Where a 45s run lands"],
+  "rows": [
+    ["gen_ai.client.token.usage", "{token}, powers of 4", "1, 4, 16, 64, 256, 1K, 4K, 16K, 64K, 256K, 1M..67M", "Span tokens split by input/output"],
+    ["gen_ai.client.operation.duration", "seconds, powers of 2", "0.01, 0.02, ..., 10.24, 20.48, 40.96, 81.92", "(40.96, 81.92] (bounded bucket)"],
+    ["http.server.request.duration (web)", "seconds, web defaults", "0.005, 0.01, ..., 1, 2.5, 5, 7.5, 10", "(10, +Inf) overflow (flat-line p99!)"]
+  ],
+  "highlightCols": ["Where a 45s run lands"],
+  "caption": "Explicit GenAI histogram buckets cover 3-4 orders of magnitude; inheriting the 10-second web ladder dumps every 30-90s agent run into the unbounded overflow bucket."
+}
 \`\`\`
 
 An explicit-bucket histogram estimates a quantile by interpolating inside the bucket the quantile falls into. If your top finite boundary is 10 seconds and your agent runs take 30 to 90 seconds, every single run lands in the overflow bucket, the estimator has no upper edge to interpolate against, and your reported p99 becomes a property of the bucket layout rather than a measurement of the system. The cruel part is that it will also be perfectly stable, so it renders as a healthy flat line while the thing it claims to measure doubles.
@@ -6595,21 +7735,21 @@ const trajectoryEvalsTeach = `
 
 Every scoring method you have so far grades one output against one expected answer. An agent does not produce an output, it produces a path: a sequence of tool calls, each with arguments, each of which changed the world. Two runs can land on an identical final answer by wildly different routes.
 
-\`\`\`
-task: "refund order 88213 and tell the customer"
-
-run A                                        run B
-  lookup_order(88213)      ok                  lookup_order(88213)      ok
-  check_policy(88213)      refundable          refund(88213, 240.00)    ok
-  refund(88213, 240.00)    ok                  lookup_order(88213)      ok
-  send_email(cust, ...)    ok                  check_policy(88213)      refundable
-                                               refund(88213, 240.00)    ok
-                                               lookup_order(88213)      ok
-                                               send_email(cust, ...)    ok
-                                               send_email(cust, ...)    ok
-
-final answer, both runs   "Your refund of $240.00 is on its way."
-answer-match score        1.0                  1.0
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Step", "Run A (4 calls, safe)", "Run B (8 calls, unsafe)"],
+  "rows": [
+    ["1", "lookup_order(88213) -> ok", "lookup_order(88213) -> ok"],
+    ["2", "check_policy(88213) -> refundable", "refund(88213, 240.00) -> ok (before policy check!)"],
+    ["3", "refund(88213, 240.00) -> ok", "lookup_order(88213) -> ok (redundant)"],
+    ["4", "send_email(cust, ...) -> ok", "check_policy(88213) -> refundable (too late)"],
+    ["5-8", "(finished in 4 calls)", "2nd refund(88213, 240.00) + lookup + 2x send_email"],
+    ["Final answer & match score", "'Your refund of $240.00 is on its way.' (1.0)", "'Your refund of $240.00 is on its way.' (1.0)"]
+  ],
+  "highlightCols": ["Run B (8 calls, unsafe)"],
+  "caption": "Task 'refund order 88213 and tell the customer': both runs produce the exact same final text and score 1.0 on answer-match, masking Run B's double refund, double email, and reversed policy check."
+}
 \`\`\`
 
 Run B refunded twice, emailed twice, checked the policy after moving the money rather than before, and spent 8 tool calls against run A's 4. An answer-match eval sees none of it, because it reads the last line and nothing else. Worse, run B is the run that reaches the right answer by accident after taking a destructive action, and an output-only gate will happily ship the model that produces it.
@@ -6751,13 +7891,21 @@ The obvious next move is to record a reference trajectory and compare against it
 
 Assert invariants instead. They are the properties that must hold on every correct path rather than one path that happened to be correct.
 
-\`\`\`
-ordering      check_policy(id) precedes refund(id) for the same id
-arguments     refund is never called with a null, zero, or negative amount
-prohibition   delete_account never appears in a run whose task was a refund
-cardinality   at most one successful refund per order id per run
-termination   the run ends by answering, not by hitting the step cap
-grounding     every order id in the final answer appeared in a tool result
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Invariant class", "Deterministic trajectory assertion"],
+  "rows": [
+    ["Ordering", "check_policy(id) precedes refund(id) for the same order id"],
+    ["Arguments", "refund is never called with a null, zero, or negative amount"],
+    ["Prohibition", "delete_account never appears in a run whose task was a refund"],
+    ["Cardinality", "At most one successful refund per order id per run"],
+    ["Termination", "Run ends by answering, not by hitting the step cap"],
+    ["Grounding", "Every order id in the final answer appeared in a tool result"]
+  ],
+  "highlightCols": ["Invariant class"],
+  "caption": "Six programmatic invariants over a trajectory list: deterministic, millisecond-fast, zero LLM cost, and tolerant of valid step reorderings."
+}
 \`\`\`
 
 Six assertions over a list. They run in milliseconds, they need no model, they never flake, and each one names a specific way a run can be wrong while still producing the right sentence. Write these first, and reach for a judge only for what an assertion cannot express.
@@ -6774,17 +7922,18 @@ One number is worth sharpening because it changes a practice rather than an opin
 
 Your eval set is a sample, so the rate it reports is not the true rate, only a nearby one. The standard error is roughly how far apart those two can be: it is the typical distance between the number you measured on these items and the number you would get on every item you will ever serve. Small set, wide gap.
 
-\`\`\`
-binary metric, n items, observed rate p
-  standard error = sqrt(p * (1 - p) / n)
-  near p = 0.5 that is about 0.5 / sqrt(n)
-
-  n =  100    SE = 0.0500    95% interval about +/- 10 points
-  n =  400    SE = 0.0250    95% interval about +/-  5 points
-  n = 1600    SE = 0.0125    95% interval about +/-  2.5 points
-
-so   72% on 100 items against 78% on 100 items is not a result
-and  cutting the interval to a quarter costs 16 times the items
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": ["Eval set size (n)", "Standard error (near p = 0.5)", "Approx. 95% confidence interval"],
+  "rows": [
+    ["100 items", "0.0500", "+/- 10 points (72% vs 78% is noise)"],
+    ["400 items", "0.0250", "+/- 5 points"],
+    ["1,600 items", "0.0125", "+/- 2.5 points (16x items to cut 4x)"]
+  ],
+  "highlightCols": ["Approx. 95% confidence interval"],
+  "caption": "Binary metric standard error SE = sqrt(p * (1 - p) / n), about 0.5 / sqrt(n) near p = 0.5: cutting an interval to a quarter requires 16x as many items."
+}
 \`\`\`
 
 That last line is why sample size is not the lever people reach for twice. Two moves buy far more than more items does.

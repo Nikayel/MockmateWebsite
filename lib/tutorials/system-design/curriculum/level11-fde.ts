@@ -124,6 +124,142 @@ The FDE default is **partial progress with an explicit quarantine queue**. Norma
 }
 \`\`\`
 
+\`\`\`cswidget
+{
+  "type": "steps",
+  "title": "Carving a 2-Week Day-1 Pilot Slice From $14M Warehouse Pain",
+  "frames": [
+    {
+      "note": "Start by shadowing dispatchers and plant supervisors, not sketching microservices. The real control loop hides in local Excel sheets, email approvals, and late vendor CSVs.",
+      "rows": [
+        {
+          "label": "Executive brief",
+          "cells": [
+            { "text": "$14M/yr warehouse loss", "state": "active" },
+            { "text": "14 regional sites", "state": "normal" },
+            { "text": "No API contract", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Shadow IT reality",
+          "cells": [
+            { "text": "Local Excel overrides", "state": "new" },
+            { "text": "Email approvals", "state": "new" },
+            { "text": "Late vendor CSVs", "state": "new" }
+          ]
+        },
+        {
+          "label": "Wrong instinct",
+          "cells": [
+            { "text": "18-month ERP rewrite", "state": "dropped" },
+            { "text": "25-table CDC mesh", "state": "dropped" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Break the vague $14M pain into ranked sub-problems by dollar impact and data readiness. Pick one high-value exception class at a single warehouse instead of blocking on a global rewrite.",
+      "rows": [
+        {
+          "label": "Stockout alerts",
+          "cells": [
+            { "text": "$6.2M/yr impact", "state": "active" },
+            { "text": "CSV export ready", "state": "new" },
+            { "text": "1 pilot site", "state": "new" }
+          ]
+        },
+        {
+          "label": "Invoice disputes",
+          "cells": [
+            { "text": "$4.1M/yr impact", "state": "normal" },
+            { "text": "ERP + EDI join", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Carrier SLA fines",
+          "cells": [
+            { "text": "$2.3M/yr impact", "state": "dim" },
+            { "text": "Phase 2", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Global ERP swap",
+          "cells": [
+            { "text": "$1.4M/yr impact", "state": "dropped" },
+            { "text": "18-month block", "state": "dropped" }
+          ]
+        }
+      ]
+    },
+    {
+      "predict": {
+        "question": "The morning warehouse CSV arrives with 2% malformed SKU rows. What should the Day-1 ingestion pipeline do?",
+        "options": [
+          "Fail closed and abort the whole batch",
+          "Auto-reconcile 98% and quarantine 2%",
+          "Drop bad rows silently and coerce nulls"
+        ]
+      },
+      "note": "Ship a 2-week vertical slice for one site leaving SAP read-only. Normalize clean records into the operator triage queue while routing the 2% malformed rows to an explicit quarantine lane with raw payloads and error codes.",
+      "rows": [
+        {
+          "label": "Clean rows (98%)",
+          "cells": [
+            { "text": "Trim & normalize SKU", "state": "normal" },
+            { "text": "Auto-reconcile", "state": "active" },
+            { "text": "Operator triage UI", "state": "new" }
+          ]
+        },
+        {
+          "label": "Bad rows (2%)",
+          "cells": [
+            { "text": "Missing ID / price clash", "state": "active" },
+            { "text": "Quarantine queue", "state": "new" },
+            { "text": "Raw payload + reason", "state": "new" }
+          ]
+        },
+        {
+          "label": "Legacy SAP ERP",
+          "cells": [
+            { "text": "Read-only CSV export", "state": "dim" },
+            { "text": "Untouched on Day 1", "state": "dim" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Gate Phase-2 platform expansion on measured operational ROI within 60 days, not login counts. Treat immediate CSV exports back into Excel as a product bug signaling missing workflow actions.",
+      "rows": [
+        {
+          "label": "Operational KPI",
+          "cells": [
+            { "text": "48h stockout catches", "state": "active" },
+            { "text": "Reconcile hrs/shift", "state": "active" },
+            { "text": "Measured vs baseline", "state": "new" }
+          ]
+        },
+        {
+          "label": "Adoption signal",
+          "cells": [
+            { "text": "In-app actions logged", "state": "normal" },
+            { "text": "Override reasons", "state": "normal" },
+            { "text": "CSV exports -> 0", "state": "new" }
+          ]
+        },
+        {
+          "label": "Phase-2 unlock",
+          "cells": [
+            { "text": "Multi-site rollout", "state": "new" },
+            { "text": "Governed ERP writeback", "state": "new" }
+          ]
+        }
+      ]
+    }
+  ],
+  "caption": "Step through how an FDE decomposes ambiguous $14M operational pain into a shippable 2-week vertical slice with quarantine handling and a 60-day ROI gate."
+}
+\`\`\`
+
 ## Defining measurable operational ROI and adoption gates
 
 Deployed software is not delivered value. Tie every FDE pilot to a concrete **operational KPI** agreed on before launch: reconciliation hours saved per shift, percentage of stockouts intercepted 48 hours early, or invoice disputes resolved within SLA. Vanity metrics like total page views, model accuracy on synthetic samples, or API endpoint counts rarely survive executive renewal reviews.
@@ -165,6 +301,8 @@ const fdeOntologyTeach = `
 Large enterprises rarely store business truth in one database. Customer, order, and facility state lives scattered across SAP ERP tables, COBOL mainframe nightly drops, partner SFTP folders, and SaaS webhooks. Querying raw tables directly forces every downstream app and AI agent to re-implement fragile joins and permission checks.
 
 An **operational Ontology** replaces ad-hoc table joins with a unified domain layer built from four primitives: typed **Objects** (Facility, Shipment, PurchaseOrder), typed **Links** (Facility holds InventoryLot), governed **Actions** (ApproveTransfer, HoldShipment), and **row-level ACLs** enforced uniformly across dashboards, APIs, and agents. Unlike a read-only BI semantic layer that only computes metrics, an operational Ontology governs state transitions with validation rules, role checks, and immutable audit logs.
+
+![Enterprise ontology and safe writeback loop: messy legacy feeds pass through schema-drift quarantine into a unified ACL-enforced ontology, while AI-proposed mutations require confidence checks and human approval before audited writeback](/images/learn/system-design/fde-ontology-writeback.svg)
 
 \`\`\`csdiagram
 {
@@ -300,6 +438,162 @@ Hardened FDE writeback rests on four controls: **idempotency tokens** persisted 
 }
 \`\`\`
 
+\`\`\`cswidget
+{
+  "type": "sequence",
+  "title": "Safe Bidirectional Legacy ERP Writeback: Dry-Run, Idempotency & Outbox",
+  "actors": [
+    { "id": "operator", "label": "Operator UI" },
+    { "id": "ontology", "label": "Ontology API" },
+    { "id": "idemp_db", "label": "Idempotency DB" },
+    { "id": "outbox", "label": "Writeback Outbox" },
+    { "id": "sap_erp", "label": "SAP ERP" }
+  ],
+  "toggles": [
+    {
+      "id": "no_idempotency",
+      "label": "Skip idempotency ledger",
+      "description": "Retry submits a fresh POST request ID without reconciling SAP by correlation key"
+    },
+    {
+      "id": "skip_dry_run",
+      "label": "Bypass dry-run & HITL gate",
+      "description": "Auto-dispatch the $250k writeback without an operator diff approval"
+    }
+  ],
+  "steps": [
+    {
+      "from": "operator",
+      "to": "ontology",
+      "kind": "request",
+      "label": "Approve dry-run diff for PO 88412 ($250k)",
+      "when": "!skip_dry_run",
+      "state": { "po_88412": "HITL_APPROVED" }
+    },
+    {
+      "from": "ontology",
+      "kind": "note",
+      "status": "error",
+      "label": "Auto-dispatch $250k PO without diff review",
+      "when": "skip_dry_run",
+      "state": { "po_88412": "UNREVIEWED_WRITE" }
+    },
+    {
+      "from": "ontology",
+      "to": "idemp_db",
+      "kind": "request",
+      "label": "Reserve key 'po-88412-v1'",
+      "when": "!no_idempotency",
+      "state": { "po_88412": "KEY_LOCKED" }
+    },
+    {
+      "from": "ontology",
+      "to": "outbox",
+      "kind": "event",
+      "label": "Persist durable outbox row + key",
+      "when": "!no_idempotency",
+      "state": { "po_88412": "QUEUED_WITH_KEY" }
+    },
+    {
+      "from": "ontology",
+      "to": "outbox",
+      "kind": "event",
+      "status": "error",
+      "label": "Enqueue raw POST (no ledger key)",
+      "when": "no_idempotency",
+      "state": { "po_88412": "UNTRACKED" }
+    },
+    {
+      "from": "outbox",
+      "to": "sap_erp",
+      "kind": "request",
+      "label": "POST release PO 88412 ($250k)",
+      "state": { "po_88412": "SENT_TO_SAP" }
+    },
+    {
+      "from": "sap_erp",
+      "kind": "note",
+      "label": "SAP commits doc #99104 internally",
+      "state": { "po_88412": "SAP_COMMITTED_1X" }
+    },
+    {
+      "from": "sap_erp",
+      "to": "outbox",
+      "kind": "response",
+      "status": "lost",
+      "label": "TCP reset after 30s (no HTTP body)",
+      "state": { "po_88412": "OUTBOX_UNKNOWN" }
+    },
+    {
+      "from": "outbox",
+      "kind": "timer",
+      "status": "late",
+      "label": "Backoff expires; worker retries",
+      "predict": {
+        "question": "SAP committed doc #99104 before the TCP socket reset at 30s. What stops the outbox retry from creating a second $250k order?",
+        "options": [
+          "Query SAP by correlation key 'po-88412-v1' before retrying",
+          "Generate a new UUID and re-POST immediately",
+          "Mark PO 88412 canceled locally in the Ontology"
+        ]
+      }
+    },
+    {
+      "from": "outbox",
+      "to": "sap_erp",
+      "kind": "request",
+      "label": "Lookup correlation key 'po-88412-v1'",
+      "when": "!no_idempotency"
+    },
+    {
+      "from": "sap_erp",
+      "to": "outbox",
+      "kind": "response",
+      "status": "ok",
+      "label": "Found doc #99104 (skip duplicate POST)",
+      "when": "!no_idempotency",
+      "state": { "po_88412": "RECONCILED_1X" }
+    },
+    {
+      "from": "outbox",
+      "to": "operator",
+      "kind": "event",
+      "status": "ok",
+      "label": "Audit sealed: single $250k commit",
+      "when": "!no_idempotency",
+      "state": { "po_88412": "DONE_SAFE" }
+    },
+    {
+      "from": "outbox",
+      "to": "sap_erp",
+      "kind": "request",
+      "status": "error",
+      "label": "Blind retry POST with fresh UUID",
+      "when": "no_idempotency"
+    },
+    {
+      "from": "sap_erp",
+      "to": "outbox",
+      "kind": "response",
+      "status": "error",
+      "label": "Commits doc #99105 ($500k total!)",
+      "when": "no_idempotency",
+      "state": { "po_88412": "DUPLICATE_PO_2X" }
+    },
+    {
+      "from": "outbox",
+      "to": "operator",
+      "kind": "event",
+      "status": "error",
+      "label": "Compensating credit memo required",
+      "when": "no_idempotency",
+      "state": { "po_88412": "NEEDS_REVERSAL" }
+    }
+  ],
+  "caption": "Step through a 30-second SAP TCP drop after commit, then toggle 'Skip idempotency ledger' to see how blind retries double-book legacy ERPs."
+}
+\`\`\`
+
 **Recap:** model fragmented legacy feeds as governed Ontology Objects, Links, Actions, and ACLs; preserve source provenance for reversible entity resolution; quarantine schema drift at ingest; and guard every legacy writeback with idempotency tokens, dry-run diffs, HITL approvals, and compensating actions.
 
 **Sources:** [Palantir Foundry Ontology Overview](https://www.palantir.com/docs/foundry/ontology/overview/) · [Microservices.io, Saga Pattern](https://microservices.io/patterns/data/saga.html) · [Stripe Engineering, Designing Robust Idempotency](https://stripe.com/blog/idempotency)
@@ -309,6 +603,8 @@ const fdeVpcAirgappedTeach = `
 ## Three enterprise deployment topologies and trust boundaries
 
 In healthcare, banking, and defense, security architecture decides whether an FDE project ever leaves staging. Regulated buyers frequently prohibit sensitive records, embeddings, or prompts from touching a vendor's multi-tenant cloud. Rather than maintaining incompatible code forks per customer, mature FDE platforms ship one containerized product across three deployment tiers: **Multi-Tenant SaaS**, **Customer VPC (BYOC)**, and **Air-Gapped Enclave**. Choosing the narrowest tier that clears legal and infosec review preserves upgrade velocity while avoiding needless enclave overhead.
+
+![Three enterprise AI deployment trust boundaries: multi-tenant Vendor SaaS, Customer VPC (BYOC) keeping data and KMS keys inside the customer perimeter, and Air-Gapped Enclaves with zero outbound egress](/images/learn/system-design/fde-vpc-trust-boundaries.svg)
 
 \`\`\`csdiagram
 {
@@ -470,6 +766,144 @@ Because FDEs cannot SSH into customer enclaves or stream live logs outward, buil
 
 \`\`\`cswidget
 {
+  "type": "steps",
+  "title": "Tracing Trust Boundaries: SaaS to BYOC PrivateLink to Air-Gapped Enclave",
+  "frames": [
+    {
+      "note": "Tier 1 (Multi-Tenant SaaS): Vendor hosts both control and data planes. Shipping speed is daily and live APM traces flow straight to vendor engineers, relying on SOC 2 isolation and ZDR API contracts.",
+      "rows": [
+        {
+          "label": "Prompts & vectors",
+          "cells": [
+            { "text": "Vendor cloud (multi-tenant)", "state": "active" },
+            { "text": "ZDR LLM API", "state": "normal" }
+          ]
+        },
+        {
+          "label": "KMS keys",
+          "cells": [
+            { "text": "Vendor KMS", "state": "normal" }
+          ]
+        },
+        {
+          "label": "Control telemetry",
+          "cells": [
+            { "text": "Live vendor APM & traces", "state": "normal" }
+          ]
+        },
+        {
+          "label": "Container images",
+          "cells": [
+            { "text": "Daily CI push", "state": "normal" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Tier 2 (Customer VPC / BYOC): Data, vectors, CMK envelope keys, and ZDR inference move inside the customer VPC with zero public internet egress. Only signed release digests and scrubbed health signals cross PrivateLink.",
+      "rows": [
+        {
+          "label": "Prompts & vectors",
+          "cells": [
+            { "text": "Customer VPC only", "state": "new" },
+            { "text": "VPC-private Bedrock / vLLM", "state": "active" }
+          ]
+        },
+        {
+          "label": "KMS keys",
+          "cells": [
+            { "text": "Customer KMS (CMK)", "state": "new" },
+            { "text": "Vendor KMS", "state": "dropped" }
+          ]
+        },
+        {
+          "label": "Control telemetry",
+          "cells": [
+            { "text": "Unidirectional PrivateLink", "state": "active" },
+            { "text": "Scrubbed heartbeats only", "state": "normal" }
+          ]
+        },
+        {
+          "label": "Container images",
+          "cells": [
+            { "text": "Pull-based signed digests", "state": "new" }
+          ]
+        }
+      ]
+    },
+    {
+      "predict": {
+        "question": "You deploy the same container stack into a zero-egress Air-Gapped Enclave. Which runtime dependency crashes startup immediately if left unbundled?",
+        "options": [
+          "Floating :latest tags, Hugging Face tokenizer downloads, and OCSP checks",
+          "Local Kubernetes service DNS resolving pods inside the enclave",
+          "Hardware HSM envelope decryption on local NVMe disks"
+        ]
+      },
+      "note": "Tier 3 (Air-Gapped Enclave): Every hidden internet assumption fails closed. Floating :latest tags, runtime Hugging Face tokenizer fetches, external OCSP revocation checks, and SaaS telemetry must be eliminated.",
+      "rows": [
+        {
+          "label": "Hidden internet assumptions",
+          "cells": [
+            { "text": "Floating :latest tag", "state": "dropped" },
+            { "text": "HF tokenizer fetch", "state": "dropped" },
+            { "text": "External OCSP check", "state": "dropped" },
+            { "text": "SaaS error tracker", "state": "dropped" }
+          ]
+        },
+        {
+          "label": "Enclave network",
+          "cells": [
+            { "text": "Zero external routes", "state": "active" },
+            { "text": "No inbound SSH", "state": "active" }
+          ]
+        },
+        {
+          "label": "LLM weights",
+          "cells": [
+            { "text": "Self-hosted on enclave GPUs", "state": "new" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Hardened Air-Gapped Operations: Ship immutable SHA-256 OCI bundles with SBOMs and Sigstore/Cosign signatures verified at admission, and diagnose stalls via allowlist-redacted offline diagnostic archives.",
+      "rows": [
+        {
+          "label": "Prompts & vectors",
+          "cells": [
+            { "text": "On-prem enclave only", "state": "active" }
+          ]
+        },
+        {
+          "label": "KMS keys",
+          "cells": [
+            { "text": "Hardware HSM", "state": "new" }
+          ]
+        },
+        {
+          "label": "Control telemetry",
+          "cells": [
+            { "text": "Redacted diagnostic archive", "state": "new" },
+            { "text": "Security officer review", "state": "normal" }
+          ]
+        },
+        {
+          "label": "Container images",
+          "cells": [
+            { "text": "SHA-256 OCI + SBOM", "state": "new" },
+            { "text": "Cosign signature verified", "state": "active" }
+          ]
+        }
+      ]
+    }
+  ],
+  "caption": "Trace where prompts, KMS keys, telemetry, and container artifacts move as security boundaries tighten from SaaS to BYOC PrivateLink to a zero-egress enclave."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
   "type": "check",
   "kind": "predict",
   "id": "fde-airgap-diagnostics",
@@ -591,17 +1025,17 @@ Enterprise buyers evaluate **total cost per resolution** and reviewer headcount,
     {
       "id": "human_escalations",
       "label": "Daily HITL escalations",
-      "expr": "round(tickets_per_day * (100 - auto_resolve_pct) / 100)",
+      "expr": "tickets_per_day * (100 - auto_resolve_pct) / 100",
       "format": "number",
-      "unit": "/day"
+      "unit": "/day",
+      "sparkline": { "over": "auto_resolve_pct" }
     },
     {
       "id": "monthly_llm_usd",
       "label": "Monthly LLM spend",
-      "expr": "round(tickets_per_day * 30 * llm_cents_per_task / 100)",
+      "expr": "tickets_per_day * 30 * llm_cents_per_task / 100",
       "format": "number",
-      "unit": "USD/mo",
-      "sparkline": { "over": "tickets_per_day" }
+      "unit": "USD/mo"
     },
     {
       "id": "reviewers_needed",
