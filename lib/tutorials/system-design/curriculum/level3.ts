@@ -1477,24 +1477,85 @@ the higher version wherever the two disagree. Nothing is broadcast, yet news rea
 roughly log(N) rounds, because the count of informed nodes multiplies each round. Cassandra and
 Dynamo work this way.
 
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Gossip round (1s/round)",
+    "Nodes informed (100-node cluster, fan-out 3)",
+    "What happens"
+  ],
+  "rows": [
+    [
+      "Round 0",
+      "1",
+      "The detector whose probe to n57 timed out marks n57 DOWN"
+    ],
+    [
+      "Round 1",
+      "~4",
+      "That node gossips its view to 3 random peers"
+    ],
+    [
+      "Round 2",
+      "~16",
+      "Each informed peer fans out to 3 more peers"
+    ],
+    [
+      "Round 3",
+      "~55",
+      "Growth slows as gossip probes begin hitting already-informed nodes"
+    ],
+    [
+      "Round 4",
+      "~99",
+      "Roughly log(N) rounds (~4 seconds) with no central coordinator"
+    ]
+  ],
+  "highlightCols": [
+    "Nodes informed (100-node cluster, fan-out 3)"
+  ],
+  "caption": "Gossip spreads membership changes across 100 nodes in about 4 seconds with no coordinator."
+}
 \`\`\`
-100 nodes, node 57 dies, each node gossips to 3 random peers per second:
 
-  round 0:    1 node knows (the one whose probe to n57 timed out)
-  round 1:   ~4
-  round 2:  ~16
-  round 3:  ~55        growth slows as gossip starts landing on nodes that know
-  round 4:  ~99        about log(N) rounds, so seconds, with no coordinator
+What two nodes actually exchange on each round is a small versioned digest, merged by keeping the
+entry with the higher \`heartbeat_version\` for every node:
 
-what two nodes actually exchange is a small versioned digest:
-
-  node   state   heartbeat_version
-  n12    UP      88214
-  n57    DOWN    41902     <- they disagree here; the peer still lists n57 UP
-  n88    UP      90310
-
-  merge rule: for each node, keep the entry with the higher heartbeat_version.
-  That one rule is what makes independent views converge with no leader.
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Node",
+    "State",
+    "Heartbeat version",
+    "Merge rule outcome"
+  ],
+  "rows": [
+    [
+      "n12",
+      "UP",
+      "88214",
+      "Both peers agree; keep 88214"
+    ],
+    [
+      "n57",
+      "DOWN",
+      "41902",
+      "Disagreement resolved: higher heartbeat_version overrides the peer's older UP entry"
+    ],
+    [
+      "n88",
+      "UP",
+      "90310",
+      "Both peers agree; keep 90310"
+    ]
+  ],
+  "highlightCols": [
+    "Merge rule outcome"
+  ],
+  "caption": "Keeping the higher heartbeat_version per node makes independent membership tables converge without a leader."
+}
 \`\`\`
 
 The hard part is not spreading the news, it is deciding n57 is really down. A fixed timeout is wrong
@@ -1515,15 +1576,40 @@ cluster survives a node loss and you say hash mod N, you have just described the
 consistent hashing with vnodes, quantify the movement, and note that replicas are placed on the next
 distinct physical nodes clockwise.
 
-\`\`\`
-hash mod N: add node -> ~all keys remap  (miss storm / full reshuffle)
-
-consistent hash ring (with vnodes):
-      [n2]...[n1]
-     /            \\      key -> first node clockwise
-  [n3]    o key    [n1]  add node: steals ~1/N keys from one arc
-     \\            /      vnodes: many small arcs -> even load, spread rebalance
-      [n2]...[n3]
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Placement strategy",
+    "How a key picks its owner",
+    "Keys moved on add/remove",
+    "Load and rebalance behavior"
+  ],
+  "rows": [
+    [
+      "hash(key) mod N",
+      "Remainder modulo N",
+      "~(N - 1)/N (almost all keys)",
+      "Even load, but every resize triggers a global miss storm or full reshuffle"
+    ],
+    [
+      "Consistent hash ring (1 token/node)",
+      "First node clockwise on the ring",
+      "~1/N of keys",
+      "Minimal churn, but lumpy arcs and one neighbor inherits a dead node's whole load"
+    ],
+    [
+      "Consistent hash ring + vnodes",
+      "First virtual token clockwise (128-256/node)",
+      "~1/N of keys",
+      "Even load, capacity weighting, and rebalance spread across many neighbors"
+    ]
+  ],
+  "highlightCols": [
+    "Keys moved on add/remove"
+  ],
+  "caption": "Consistent hashing drops resize movement from almost the whole keyspace to ~1/N, and virtual nodes smooth both steady-state skew and failure rebalancing."
+}
 \`\`\`
 
 Recap: hash mod N remaps nearly every key on resize; consistent hashing moves only ~1/N and only
@@ -2226,20 +2312,36 @@ receives thousands of copies of one slow query at once. The guard is **request c
 \`singleflight\` is the canonical implementation): a per-key lock lets exactly one requester rebuild
 while every other waits on that single in-flight rebuild and shares its result.
 
-\`\`\`
-product:42 expires at t=0, 3000 concurrent readers
-
-  without coalescing:
-    3000 misses -> 3000 identical 300ms DB queries -> DB CPU pinned, and each
-    rebuild now takes longer, so more readers pile up behind it
-
-  with coalescing:
-    reader 1        takes the lock on "rebuild:product:42", queries the DB once
-    readers 2..3000 block ~300ms, then read the freshly populated entry
-    DB queries: 1
-
-  a process-local lock protects one app node; a short-lived Redis SET NX key
-  makes it exactly one rebuild across the whole fleet
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Coalescing mode",
+    "Behavior when product:42 expires with 3,000 concurrent readers",
+    "DB queries issued"
+  ],
+  "rows": [
+    [
+      "Without coalescing",
+      "All 3,000 misses launch identical 300ms DB queries, pinning DB CPU and stretching rebuild time",
+      "3,000"
+    ],
+    [
+      "Process-local singleflight",
+      "Reader 1 takes a local lock per app node; local waiters block ~300ms and read the fresh value",
+      "1 per app node"
+    ],
+    [
+      "Distributed lock (Redis SET NX)",
+      "One caller across the fleet takes 'rebuild:product:42'; fleet waiters share the repopulated key",
+      "1 across the fleet"
+    ]
+  ],
+  "highlightCols": [
+    "DB queries issued"
+  ],
+  "caption": "Request coalescing collapses thousands of concurrent misses on one expired key into a single rebuild per app node or per fleet."
+}
 \`\`\`
 
 **The hot key, and the in-process L1 cache.** The second gap is volume rather than expiry. Every
@@ -2249,15 +2351,35 @@ the value is present the entire time. Coalescing does nothing here, because noth
 standard answer is an **in-process near cache (L1)** on each app server: a small map holding the few
 hottest keys with a sub-second TTL, so most reads for a hot key never leave the process.
 
-\`\`\`
-500,000 reads/sec for product:42, spread over 100 app servers
-
-  no L1:        500,000 ops/sec all land on the one shard that owns product:42
-  L1 at 1s TTL: each server refreshes once per second -> 100 ops/sec at that
-                shard, and 499,900 reads/sec served from local memory
-
-  the price is a staleness window equal to the L1 TTL, and it is per server, so
-  two app servers can show different values for the same key inside that window
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Setup (500,000 reads/sec on product:42, 100 app servers)",
+    "Ops hitting the owning Redis shard",
+    "Reads served from local RAM",
+    "Consistency tradeoff"
+  ],
+  "rows": [
+    [
+      "No L1 near cache",
+      "500,000 ops/sec on one shard",
+      "0 reads/sec",
+      "Single shared view across servers"
+    ],
+    [
+      "In-process L1 (1s TTL)",
+      "100 ops/sec (1 refresh/sec per app server)",
+      "499,900 reads/sec",
+      "Up to 1s per-server staleness window; two servers can briefly show different values"
+    ]
+  ],
+  "highlightCols": [
+    "Ops hitting the owning Redis shard",
+    "Reads served from local RAM"
+  ],
+  "caption": "A short-TTL in-process L1 cache absorbs 99.98% of viral hot-key reads locally in exchange for a bounded per-server staleness window."
+}
 \`\`\`
 
 Recap: default to cache-aside reads plus invalidate-on-write, pick a write policy by its durability

@@ -1640,12 +1640,12 @@ keep stable internal RPC on H2/gRPC.
 const requestLifecycleTeach = `
 ## What happens when you hit enter
 
-This is the integrative lesson: "what happens when you type a URL and hit enter" for a signed-in user
-loading a dynamic page. Everything from the previous five lessons appears as one hop in this chain.
-The skill is naming every hop, the RTT it adds, the cache that can short-circuit it, and how it can
-fail.
+This is the integrative map: "what happens when you type a URL and hit enter" for a signed-in user
+loading a dynamic page. Every networking and caching layer across Level 1 appears as one hop in this
+chain. The skill is naming every hop, the RTT it adds, the cache that can short-circuit it, and how
+it can fail.
 
-![End-to-end request lifecycle from browser through DNS, TLS 1.3, CDN, load balancer, app server, cache, and database](/images/learn/system-design/request-lifecycle-journey.jpg)
+![End-to-end request lifecycle: browser resolves DNS out-of-band, opens TCP and TLS 1.3 to the CDN edge, then routes through load balancer and app server to cache or database](/images/learn/system-design/request-lifecycle-journey.jpg)
 
 The path, hop by hop. Each stage below adds the next hop and says what it buys you:
 
@@ -1673,7 +1673,7 @@ The path, hop by hop. Each stage below adds the next hop and says what it buys y
     { "from": "lb", "to": "gateway", "kind": "sync" },
     { "from": "gateway", "to": "app", "kind": "sync", "label": "routing, rate limit" },
     { "from": "app", "to": "redis", "kind": "sync", "label": "hit: ~1 ms, done" },
-    { "from": "redis", "to": "db", "kind": "sync", "label": "miss: cache-aside" },
+    { "from": "app", "to": "db", "kind": "sync", "label": "miss: read DB, fill Redis" },
     { "from": "app", "to": "downstream", "kind": "sync", "label": "fan-out, own timeout" }
   ],
   "stages": [
@@ -1817,15 +1817,41 @@ Step 9 hides a failure mode that only shows up under load. Cache-aside says: on 
 database, then populate the cache. That is fine while misses are spread out. It stops being fine the
 moment a large share of live traffic wants the same key and that key expires at once.
 
-\`\`\`
-# One product page, 10,000 req/s all reading product:42. The rebuild query takes 300ms.
-t=0.000   product:42 TTL expires
-t=0.000   request 1 misses  -> starts the 300ms rebuild
-t=0.001   requests 2..11 miss as well (nothing has repopulated yet) -> 10 more rebuilds
-t=0.002   requests 12..21 miss  -> 10 more
-  ...
-t=0.300   ~3,000 concurrent copies of the SAME query are in the database
-t=0.300   rebuild 1 finishes and writes the key; the other 2,999 finish and write it again
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Time",
+    "Event (10,000 req/s on product:42, 300ms rebuild)",
+    "Concurrent DB rebuilds"
+  ],
+  "rows": [
+    [
+      "t = 0.000s",
+      "product:42 TTL expires; request 1 misses and starts the 300ms rebuild",
+      "1"
+    ],
+    [
+      "t = 0.001s",
+      "Requests 2..11 miss before repopulation finishes and launch more rebuilds",
+      "11"
+    ],
+    [
+      "t = 0.002s",
+      "Requests 12..21 miss and keep piling identical queries onto the DB",
+      "21"
+    ],
+    [
+      "t = 0.300s",
+      "Rebuild 1 finishes and writes the key; the other 2,999 finish and write it again",
+      "~3,000"
+    ]
+  ],
+  "highlightCols": [
+    "Concurrent DB rebuilds"
+  ],
+  "caption": "Without coalescing, one expired hot key at 10,000 req/s with a 300ms rebuild fans out into ~3,000 concurrent copies of the same database query."
+}
 \`\`\`
 
 No individual request did anything wrong. The cache simply stopped answering for 300ms, and 300ms of
@@ -1837,11 +1863,36 @@ database, the slower rebuild widens the window, and the window admits more of th
 perform the rebuild and make the rest wait on its result, so concurrent misses collapse into one
 query:
 
-\`\`\`
-t=0.000  request 1 misses, takes the lock on product:42, starts the rebuild
-t=0.001  requests 2..3000 miss, find the lock already held, wait
-t=0.300  request 1 writes the key and releases the lock; the other 2,999 read the fresh value
-# database queries for this key across the window: 1, not 3,000
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Time",
+    "Event with single-flight coalescing",
+    "DB queries in flight"
+  ],
+  "rows": [
+    [
+      "t = 0.000s",
+      "Request 1 misses, takes the lock on product:42, and starts the rebuild",
+      "1"
+    ],
+    [
+      "t = 0.001s",
+      "Requests 2..3,000 miss, see the lock already held, and wait on request 1",
+      "1"
+    ],
+    [
+      "t = 0.300s",
+      "Request 1 writes the fresh key and releases the lock; the 2,999 waiters share the value",
+      "1 (not 3,000)"
+    ]
+  ],
+  "highlightCols": [
+    "DB queries in flight"
+  ],
+  "caption": "Single flight collapses 3,000 concurrent cache misses during a 300ms rebuild into 1 database query."
+}
 \`\`\`
 
 **Jittered TTLs** stop keys from dying in lockstep. A batch warmed together with an identical TTL
@@ -2845,20 +2896,34 @@ is removed when it is read, and a consumer group stores one number back in the b
 **committed offset**, meaning "the next record I still need". A restarted consumer resumes from that
 number and from nothing else, so when you commit it decides what a crash costs:
 
-\`\`\`
-# Option A: do the work, then commit.
-poll     -> record at offset 41
-process  -> charge the card   [succeeded]
-crash before the commit lands
-restart  -> committed offset is still 41 -> record 41 is delivered AGAIN
-# at-least-once: nothing is lost, some records are handled twice
-
-# Option B: commit, then do the work.
-poll     -> record at offset 41
-commit   -> 42
-crash before processing
-restart  -> committed offset is 42 -> record 41 is never delivered again
-# at-most-once: nothing is handled twice, some records are silently lost
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Commit order",
+    "Execution sequence on offset 41",
+    "Crash before the other step lands",
+    "Delivery guarantee"
+  ],
+  "rows": [
+    [
+      "Option A: work, then commit",
+      "Poll offset 41 -> charge card -> commit offset 42",
+      "Committed offset stays 41; restart delivers record 41 again",
+      "At-least-once (no loss; duplicates absorbed by dedup)"
+    ],
+    [
+      "Option B: commit, then work",
+      "Poll offset 41 -> commit offset 42 -> charge card",
+      "Committed offset is already 42; record 41 is never replayed",
+      "At-most-once (no duplicates; silent record loss)"
+    ]
+  ],
+  "highlightCols": [
+    "Delivery guarantee"
+  ],
+  "caption": "Where you commit the consumer offset decides which failure mode a crash produces: commit after work and dedupe on an event id so replays stay safe."
+}
 \`\`\`
 
 No ordering gives you both, because the commit lands in the broker and the side effect lands in the
@@ -3252,6 +3317,8 @@ You pick from short-poll, long-poll, SSE, WebSocket, and webhooks by four axes: 
 cost at your fan-out (how many people one update has to reach: 50 in a chat room, 5 million on a
 live scoreboard), direction of data flow, and delivery guarantee. Getting this right is mostly
 about not paying for a duplex, stateful connection when the workload is one-directional.
+
+![Wire-pattern comparison of five real-time mechanisms: short-polling, long-polling, one-way SSE streams, full-duplex WebSockets, and server-to-server webhooks](/images/learn/system-design/realtime-comms-spectrum.svg)
 
 **Short-polling**: the client re-requests every N seconds. Dead simple and fully stateless (any
 server can answer any poll), so it plays nicely with load balancers. The cost is wasted requests

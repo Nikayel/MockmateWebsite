@@ -3070,10 +3070,41 @@ A Kafka partition is a strictly ordered log, and a consumer processes it in orde
 }
 \`\`\`
 
-\`\`\`
-  partition:  ... 98  99  [100 FAILS] 101  102  103 ...
-                            ^ retrying in place
-                            everything behind 100 is stuck
+\`\`\`csdiagram
+{
+  "type": "pipeline",
+  "title": "Head-of-line blocking on an ordered Kafka partition",
+  "stages": [
+    {
+      "label": "Offset 98",
+      "note": "Committed"
+    },
+    {
+      "label": "Offset 99",
+      "note": "Committed"
+    },
+    {
+      "label": "Offset 100 FAILS",
+      "note": "Retrying in place; cursor stuck"
+    },
+    {
+      "label": "Offset 101",
+      "note": "Blocked behind 100"
+    },
+    {
+      "label": "Offset 102",
+      "note": "Blocked behind 100"
+    },
+    {
+      "label": "Offset 103",
+      "note": "Blocked behind 100"
+    }
+  ],
+  "highlight": [
+    "Offset 100 FAILS"
+  ],
+  "caption": "Because a Kafka consumer advances one sequential offset per partition, retrying offset 100 in place stalls every healthy message queued behind it."
+}
 \`\`\`
 
 The fix is to **not retry in place on the ordered partition**. Two standard patterns: (a) move the failed message to a **retry topic** (often a tiered set: \`retry-5s\`, \`retry-1m\`, \`retry-10m\`) with a delay, commit the original offset, and let the main partition flow; a separate consumer drains the retry topic after the delay. (b) After N retries, move it to the DLQ. Either way the main partition never blocks on one bad message. The tradeoff: moving a message off the ordered partition **breaks strict ordering** for that key, so this is for workloads where per-message success matters more than strict order, or where you accept reordering on failure.
