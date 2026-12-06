@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="URL shortener architecture showing 100 to 1 read-write asymmetry: compact 1x Write Path into KV Store versus prominent 100x Read Path serving 302 redirects from Redis Cache">
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+
+    <marker id="arrow-teal" viewBox="0 0 12 12" refX="9.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2 2 L 9.5 6 L 2 10" fill="none" stroke="#245A5E" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-terracotta-lg" viewBox="0 0 16 16" refX="12" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2.5 2 L 12 8 L 2.5 14" fill="none" stroke="#B85028" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+
+    <!-- Monoline Laptop Icon (36x26) -->
+    <g id="icon-laptop">
+      <rect x="5" y="0" width="26" height="18" rx="2.5" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.1"/>
+      <path d="M 0 21 L 36 21 L 33 25 L 3 25 Z" fill="#FAF7F2" stroke="#1E293B" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Monoline Server Rack Icon (28x28) -->
+    <g id="icon-server">
+      <rect x="0" y="0" width="28" height="8" rx="2" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+      <circle cx="22" cy="4" r="1.4" fill="#1E293B"/>
+      <rect x="0" y="10" width="28" height="8" rx="2" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+      <circle cx="22" cy="14" r="1.4" fill="#1E293B"/>
+      <rect x="0" y="20" width="28" height="8" rx="2" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+      <circle cx="22" cy="24" r="1.4" fill="#1E293B"/>
+    </g>
+
+    <!-- Teal KV Cylinder Icon (40x46) -->
+    <g id="icon-kv">
+      <path d="M 0 8 L 0 38 A 20 8 0 0 0 40 38 L 40 8 Z" fill="#245A5E" stroke="#1E293B" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M 0 18 A 20 7.5 0 0 0 40 18" fill="none" stroke="#1E293B" stroke-width="1.8"/>
+      <path d="M 0 28 A 20 7.5 0 0 0 40 28" fill="none" stroke="#1E293B" stroke-width="1.8"/>
+      <ellipse cx="20" cy="8" rx="20" ry="8" fill="#327075" stroke="#1E293B" stroke-width="2.1"/>
+    </g>
+
+    <clipPath id="clip-write">
+      <rect x="76" y="62" width="1128" height="198" rx="14"/>
+    </clipPath>
+    <clipPath id="clip-read">
+      <rect x="76" y="294" width="1128" height="364" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .f { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .lane-title { font-size: 22px; font-weight: 700; fill: #1E293B; }
+    .badge-teal { font-size: 14px; font-weight: 700; fill: #FAF7F2; }
+    .badge-terra { font-size: 15px; font-weight: 700; fill: #FAF7F2; }
+    .node { font-size: 17.5px; font-weight: 700; fill: #1E293B; }
+    .node-sub { font-size: 13.5px; font-weight: 600; fill: #475569; }
+    .node-inv { font-size: 19px; font-weight: 700; fill: #FAF7F2; }
+    .node-inv-sub { font-size: 13.5px; font-weight: 600; fill: #FDE8DF; }
+    .lbl-teal { font-size: 14.5px; font-weight: 700; fill: #245A5E; }
+    .lbl-terra { font-size: 15.5px; font-weight: 700; fill: #B85028; }
+    .lbl-muted { font-size: 13.5px; font-weight: 600; fill: #475569; }
+  </style>
+
+  <!-- Canvas & Uniform Drafting Dot-Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== TOP COMPACT LANE: WRITE PATH · 1x (y=62..260, h=198) ==================== -->
+  <rect x="76" y="62" width="1128" height="198" rx="14" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.5"/>
+  <rect x="76" y="62" width="1128" height="7" fill="#245A5E" clip-path="url(#clip-write)"/>
+
+  <!-- Lane Header -->
+  <text x="106" y="106" class="f lane-title">Write Path</text>
+  <rect x="228" y="84" width="60" height="28" rx="14" fill="#245A5E"/>
+  <text x="258" y="103" text-anchor="middle" class="f badge-teal">1x</text>
+
+  <!-- Write Pipeline Nodes (centered at y=184) -->
+  <!-- Client -->
+  <rect x="106" y="140" width="152" height="84" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3"/>
+  <use href="#icon-laptop" transform="translate(124, 170)"/>
+  <text x="174" y="188" class="f node">Client</text>
+
+  <!-- Arrow 1 -->
+  <path d="M 258 182 L 320 182" fill="none" stroke="#245A5E" stroke-width="2.3" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+  <text x="290" y="170" text-anchor="middle" class="f lbl-muted">POST</text>
+
+  <!-- Write API -->
+  <rect x="326" y="140" width="182" height="84" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3"/>
+  <use href="#icon-server" transform="translate(346, 168)"/>
+  <text x="388" y="188" class="f node">Write API</text>
+
+  <!-- Arrow 2 -->
+  <path d="M 508 182 L 568 182" fill="none" stroke="#245A5E" stroke-width="2.3" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+
+  <!-- Base62 Key Gen -->
+  <rect x="574" y="140" width="234" height="84" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.3"/>
+  <!-- Key / Hash icon -->
+  <g transform="translate(594, 170)">
+    <circle cx="9" cy="12" r="7" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.1"/>
+    <path d="M 16 12 L 30 12 M 24 12 L 24 18 M 29 12 L 29 17" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="636" y="178" class="f node">Base62</text>
+  <text x="636" y="200" class="f node-sub">Key Generator</text>
+
+  <!-- Arrow 3 -->
+  <path d="M 808 182 L 930 182" fill="none" stroke="#245A5E" stroke-width="2.3" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+  <text x="869" y="170" text-anchor="middle" class="f lbl-teal">Put</text>
+
+  <!-- KV Store (Primary) — aligned with Read Path KV Store column (x=936..1174) -->
+  <rect x="936" y="134" width="238" height="96" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.5"/>
+  <use href="#icon-kv" transform="translate(960, 159)"/>
+  <text x="1020" y="178" class="f node">KV Store</text>
+  <text x="1020" y="200" class="f node-sub">(Primary)</text>
+
+  <!-- ==================== BOTTOM PROMINENT LANE: READ PATH · 100x (y=294..658, h=364) ==================== -->
+  <rect x="76" y="294" width="1128" height="364" rx="14" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.5"/>
+  <rect x="76" y="294" width="1128" height="8" fill="#B85028" clip-path="url(#clip-read)"/>
+
+  <!-- Lane Header -->
+  <text x="106" y="342" class="f lane-title">Read Path</text>
+  <rect x="224" y="318" width="94" height="32" rx="16" fill="#B85028"/>
+  <text x="271" y="339" text-anchor="middle" class="f badge-terra">100x</text>
+  <text x="334" y="340" class="f lbl-muted">Read-Heavy Hot Path</text>
+
+  <!-- Read Pipeline Nodes (centered at y=432) -->
+  <!-- Client -->
+  <rect x="106" y="384" width="152" height="96" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <use href="#icon-laptop" transform="translate(124, 419)"/>
+  <text x="174" y="438" class="f node">Client</text>
+
+  <!-- Thick Terracotta Arrow 1 -->
+  <path d="M 258 432 L 326 432" fill="none" stroke="#B85028" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow-terracotta-lg)"/>
+  <text x="292" y="416" text-anchor="middle" class="f lbl-terra">GET</text>
+
+  <!-- Read API -->
+  <rect x="334" y="384" width="182" height="96" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <use href="#icon-server" transform="translate(354, 418)"/>
+  <text x="396" y="438" class="f node">Read API</text>
+
+  <!-- Thick Terracotta Arrow 2 -->
+  <path d="M 516 432 L 584 432" fill="none" stroke="#B85028" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow-terracotta-lg)"/>
+
+  <!-- Hero Focal Node: Redis Cache (Terracotta Filled Card) -->
+  <rect x="592" y="374" width="232" height="116" rx="14" fill="#B85028" stroke="#1E293B" stroke-width="2.4"/>
+  <!-- Crisp White Lightning Cylinder Icon -->
+  <g transform="translate(616, 405)">
+    <path d="M 0 7 L 0 43 A 20 7 0 0 0 40 43 L 40 7 Z" fill="#9A401E" stroke="#FAF7F2" stroke-width="2.1" stroke-linejoin="round"/>
+    <ellipse cx="20" cy="7" rx="20" ry="7" fill="#B85028" stroke="#FAF7F2" stroke-width="2.1"/>
+    <path d="M 22 17 L 13 30 L 20 30 L 18 42 L 27 28 L 20 28 Z" fill="#FAF7F2"/>
+  </g>
+  <text x="674" y="428" class="f node-inv">Redis Cache</text>
+  <text x="674" y="452" class="f node-inv-sub">In-Memory Hot Tier</text>
+
+  <!-- Thin Teal Fallback Arrow: Miss -> KV Store -->
+  <path d="M 824 432 L 930 432" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+  <rect x="844" y="394" width="68" height="28" rx="14" fill="#FFFFFF" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="878" y="413" text-anchor="middle" class="f lbl-teal">Miss</text>
+
+  <!-- KV Store (Read Fallback) — aligned with Write Path KV Store column (x=936..1174) -->
+  <rect x="936" y="384" width="238" height="96" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.4"/>
+  <use href="#icon-kv" transform="translate(960, 409)"/>
+  <text x="1020" y="428" class="f node">KV Store</text>
+  <text x="1020" y="450" class="f node-sub">Fallback</text>
+
+  <!-- ==================== THICK TERRACOTTA RETURN ARC: HOT HIT -> 302 REDIRECT ==================== -->
+  <path d="M 708 490 L 708 574 Q 708 592 690 592 L 200 592 Q 182 592 182 574 L 182 488" fill="none" stroke="#B85028" stroke-width="4.2" stroke-linecap="round" marker-end="url(#arrow-terracotta-lg)"/>
+
+  <!-- Return Pill on Arc -->
+  <rect x="276" y="570" width="338" height="44" rx="22" fill="#FFFFFF" stroke="#B85028" stroke-width="2.5"/>
+  <text x="445" y="598" text-anchor="middle" class="f lbl-terra">Hot Hit &#x2192; 302 Redirect (~1ms)</text>
+</svg>

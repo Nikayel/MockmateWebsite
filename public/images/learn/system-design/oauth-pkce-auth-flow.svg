@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="OAuth 2.1 with PKCE and OpenID Connect flow showing Access Token authorizing Resource API and ID Token verifying User Identity at Client App">
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+
+    <marker id="arrow-ink" viewBox="0 0 12 12" refX="9.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2 2 L 9.5 6 L 2 10" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 12 12" refX="9.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2 2 L 9.5 6 L 2 10" fill="none" stroke="#245A5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-terracotta" viewBox="0 0 14 14" refX="10.5" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2.5 2 L 10.5 7 L 2.5 12" fill="none" stroke="#B85028" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <style>
+    .f { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .actor { font-size: 19px; font-weight: 700; fill: #1E293B; }
+    .phase { font-size: 13px; font-weight: 700; fill: #475569; letter-spacing: 0.5px; }
+    .step-ink { font-size: 15.5px; font-weight: 700; fill: #1E293B; }
+    .step-muted { font-size: 15px; font-weight: 600; fill: #475569; }
+    .step-teal { font-size: 15.5px; font-weight: 700; fill: #245A5E; }
+    .pill-inv { font-size: 14.5px; font-weight: 700; fill: #FAF7F2; }
+    .card-teal { font-size: 17.5px; font-weight: 700; fill: #245A5E; }
+    .card-terra { font-size: 17.5px; font-weight: 700; fill: #B85028; }
+    .card-sub { font-size: 13.5px; font-weight: 600; fill: #475569; }
+  </style>
+
+  <!-- Canvas & Uniform Drafting Dot-Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== 3 HORIZONTAL PHASE BANDS ==================== -->
+  <!-- Phase 1 Band: PKCE Authorization -->
+  <rect x="76" y="168" width="1128" height="122" rx="12" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.5"/>
+  <text x="1038" y="196" text-anchor="end" class="f phase">STEP 1 · PKCE AUTH</text>
+
+  <!-- Phase 2 Band: Token Exchange -->
+  <rect x="76" y="308" width="1128" height="184" rx="12" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.5"/>
+  <text x="1038" y="336" text-anchor="end" class="f phase">STEP 2 · TOKEN EXCHANGE</text>
+
+  <!-- Phase 3 Band: Token Roles (OAuth vs OIDC) -->
+  <rect x="76" y="510" width="1128" height="150" rx="12" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.5"/>
+  <text x="1038" y="536" text-anchor="end" class="f phase">STEP 3 · TOKEN USAGE</text>
+
+  <!-- ==================== VERTICAL LIFELINES ==================== -->
+  <!-- Client App lifeline -->
+  <line x1="210" y1="146" x2="210" y2="542" stroke="#64748B" stroke-width="2" stroke-dasharray="6 6"/>
+  <!-- Auth Server lifeline (ends after Step 2 token issuance) -->
+  <line x1="640" y1="146" x2="640" y2="476" stroke="#64748B" stroke-width="2" stroke-dasharray="6 6"/>
+  <!-- Resource API lifeline -->
+  <line x1="1070" y1="146" x2="1070" y2="544" stroke="#64748B" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <!-- ==================== TOP ACTOR CARDS ==================== -->
+  <!-- Col 1: Client App -->
+  <rect x="92" y="62" width="236" height="84" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <g transform="translate(118, 91)">
+    <rect x="4" y="0" width="24" height="16" rx="2.5" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.1"/>
+    <path d="M 0 20 L 32 20 L 30 24 L 2 24 Z" fill="#FAF7F2" stroke="#1E293B" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <text x="166" y="111" class="f actor">Client App</text>
+
+  <!-- Col 2: Auth Server -->
+  <rect x="522" y="62" width="236" height="84" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <g transform="translate(546, 88)">
+    <!-- Monoline Shield Icon -->
+    <path d="M 14 0 L 27 5 L 27 14 C 27 22 21 27 14 30 C 7 27 1 22 1 14 L 1 5 Z" fill="#D9E6E5" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M 9 15 L 12.5 18.5 L 19.5 11.5" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="588" y="111" class="f actor">Auth Server</text>
+
+  <!-- Col 3: Resource API -->
+  <rect x="952" y="62" width="236" height="84" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <g transform="translate(974, 89)">
+    <!-- Monoline Server Rack Icon -->
+    <rect x="0" y="0" width="26" height="8" rx="2" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+    <circle cx="20" cy="4" r="1.4" fill="#1E293B"/>
+    <rect x="0" y="10" width="26" height="8" rx="2" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+    <circle cx="20" cy="14" r="1.4" fill="#1E293B"/>
+    <rect x="0" y="20" width="26" height="8" rx="2" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+    <circle cx="20" cy="24" r="1.4" fill="#1E293B"/>
+  </g>
+  <text x="1012" y="111" class="f actor">Resource API</text>
+
+  <!-- ==================== ACTIVATION BARS ==================== -->
+  <!-- Client App bar -->
+  <rect x="203" y="196" width="14" height="330" rx="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <!-- Auth Server bar (Step 1) -->
+  <rect x="633" y="196" width="14" height="78" rx="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <!-- Auth Server bar (Step 2) -->
+  <rect x="633" y="336" width="14" height="140" rx="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- ==================== STEP 1: PKCE CHALLENGE & AUTH CODE ==================== -->
+  <!-- 1a: Client App -> Auth Server (1. PKCE Challenge) -->
+  <path d="M 217 210 L 627 210" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+  <text x="425" y="199" text-anchor="middle" class="f step-ink">1. PKCE Challenge</text>
+
+  <!-- 1b: Auth Server -> Client App (Auth Code) -->
+  <path d="M 633 262 L 223 262" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-dasharray="7 6" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+  <text x="425" y="250" text-anchor="middle" class="f step-muted">Auth Code</text>
+
+  <!-- ==================== STEP 2: CODE + VERIFIER -> TWO TOKENS ==================== -->
+  <!-- 2a: Client App -> Auth Server (2. Code + Verifier) -->
+  <path d="M 217 348 L 627 348" fill="none" stroke="#245A5E" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+  <text x="425" y="336" text-anchor="middle" class="f step-teal">2. Code + Verifier</text>
+
+  <!-- 2b: Return Access Token (OAuth) — Terracotta Pill -->
+  <path d="M 633 404 L 223 404" fill="none" stroke="#B85028" stroke-width="2.7" stroke-linecap="round" marker-end="url(#arrow-terracotta)"/>
+  <rect x="307" y="387" width="236" height="34" rx="17" fill="#B85028"/>
+  <text x="425" y="409" text-anchor="middle" class="f pill-inv">Access Token (OAuth)</text>
+
+  <!-- 2c: Return ID Token (OIDC) — Teal Pill -->
+  <path d="M 633 458 L 223 458" fill="none" stroke="#245A5E" stroke-width="2.7" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+  <rect x="307" y="441" width="236" height="34" rx="17" fill="#245A5E"/>
+  <text x="425" y="463" text-anchor="middle" class="f pill-inv">ID Token (OIDC)</text>
+
+  <!-- ==================== STEP 3: TOKEN USAGE SPLIT ==================== -->
+  <!-- Teal vertical connector: ID Token stays at Client App -->
+  <path d="M 210 526 L 210 544" fill="none" stroke="#245A5E" stroke-width="2.7" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+
+  <!-- Left Card: User Identity (ID Token stays at Client App) -->
+  <rect x="92" y="550" width="236" height="92" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.6"/>
+  <!-- User Badge Icon -->
+  <g transform="translate(114, 578)">
+    <circle cx="14" cy="10" r="6.5" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.1"/>
+    <path d="M 3 31 C 3 23 8 20 14 20 C 20 20 25 23 25 31" fill="none" stroke="#245A5E" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+  <text x="154" y="592" class="f card-teal">User Identity</text>
+  <text x="154" y="616" class="f card-sub">ID Token stays local</text>
+
+  <!-- Bold Terracotta Route: Access Token unlocks Resource API -->
+  <path d="M 217 522 L 352 522 Q 368 522 368 538 L 368 580 Q 368 596 384 596 L 944 596" fill="none" stroke="#B85028" stroke-width="3.2" stroke-linecap="round" marker-end="url(#arrow-terracotta)"/>
+  <rect x="526" y="578" width="246" height="36" rx="18" fill="#B85028"/>
+  <text x="649" y="601" text-anchor="middle" class="f pill-inv">3. Send Access Token</text>
+
+  <!-- Right Card: API Authorization (Access Token unlocks Resource API) -->
+  <rect x="952" y="550" width="236" height="92" rx="12" fill="#FFFFFF" stroke="#B85028" stroke-width="2.6"/>
+  <!-- Unlocked Padlock Icon -->
+  <g transform="translate(972, 577)">
+    <path d="M 6 14 L 6 8 A 7 7 0 0 1 20 6" fill="none" stroke="#B85028" stroke-width="2.3" stroke-linecap="round"/>
+    <rect x="2" y="14" width="22" height="18" rx="4" fill="#FAF7F2" stroke="#B85028" stroke-width="2.3"/>
+    <circle cx="13" cy="23" r="2.3" fill="#B85028"/>
+  </g>
+  <text x="1008" y="592" class="f card-terra">API Authorization</text>
+  <text x="1008" y="616" class="f card-sub">Unlocks Resource API</text>
+</svg>

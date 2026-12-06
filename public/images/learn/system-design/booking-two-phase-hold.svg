@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Two-phase reservation hold showing Concurrency Guard atomic lock for Seat 12A and three-state machine from AVAILABLE to HELD with 10m TTL to CONFIRMED or TTL Expired">
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+
+    <marker id="arrow-ink" viewBox="0 0 12 12" refX="9.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2 2 L 9.5 6 L 2 10" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 14 14" refX="10.5" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2.5 2 L 10.5 7 L 2.5 12" fill="none" stroke="#245A5E" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-terracotta" viewBox="0 0 14 14" refX="10.5" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 2.5 2 L 10.5 7 L 2.5 12" fill="none" stroke="#B85028" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+
+    <!-- Monoline Buyer / User Icon (26x26) -->
+    <g id="icon-user">
+      <circle cx="13" cy="8" r="5.5" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.1"/>
+      <path d="M 3 25 C 3 18.5 7.5 16 13 16 C 18.5 16 23 18.5 23 25" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>
+    </g>
+
+    <clipPath id="clip-guard">
+      <rect x="76" y="58" width="1128" height="256" rx="14"/>
+    </clipPath>
+    <clipPath id="clip-fsm">
+      <rect x="76" y="342" width="1128" height="320" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .f { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .zone-title { font-size: 20px; font-weight: 700; fill: #1E293B; }
+    .node { font-size: 18px; font-weight: 700; fill: #1E293B; }
+    .seat-title { font-size: 22px; font-weight: 700; fill: #1E293B; }
+    .state { font-size: 18px; font-weight: 700; fill: #1E293B; letter-spacing: 0.6px; }
+    .state-inv { font-size: 18px; font-weight: 700; fill: #FAF7F2; letter-spacing: 0.6px; }
+    .pill-teal { font-size: 15px; font-weight: 700; fill: #245A5E; }
+    .pill-terra { font-size: 15px; font-weight: 700; fill: #B85028; }
+    .pill-ochre { font-size: 14px; font-weight: 700; fill: #B85028; }
+    .lbl-teal { font-size: 15px; font-weight: 700; fill: #245A5E; }
+  </style>
+
+  <!-- Canvas & Uniform Drafting Dot-Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- ==================== TOP ZONE: CONCURRENCY GUARD (y=58..314, h=256) ==================== -->
+  <rect x="76" y="58" width="1128" height="256" rx="14" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.5"/>
+  <rect x="76" y="58" width="1128" height="7" fill="#1E293B" clip-path="url(#clip-guard)"/>
+  <text x="108" y="98" class="f zone-title">Concurrency Guard</text>
+
+  <!-- Buyer A -->
+  <rect x="150" y="124" width="184" height="66" rx="11" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.5"/>
+  <use href="#icon-user" transform="translate(174, 144)"/>
+  <text x="216" y="163" class="f node">Buyer A</text>
+
+  <!-- Buyer B -->
+  <rect x="150" y="216" width="184" height="66" rx="11" fill="#FFFFFF" stroke="#B85028" stroke-width="2.5"/>
+  <use href="#icon-user" transform="translate(174, 236)"/>
+  <text x="216" y="255" class="f node">Buyer B</text>
+
+  <!-- Race Arrow A: Solid Teal -> Lock Won -> Seat 12A -->
+  <path d="M 334 157 L 758 157" fill="none" stroke="#245A5E" stroke-width="3.2" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+  <!-- Lock Won Badge Pill -->
+  <rect x="462" y="138" width="166" height="38" rx="19" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.2"/>
+  <circle cx="485" cy="157" r="10.5" fill="#245A5E"/>
+  <path d="M 480.5 157 L 483.8 160.3 L 490 153.8" fill="none" stroke="#FAF7F2" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="556" y="162" text-anchor="middle" class="f pill-teal">Lock Won</text>
+
+  <!-- Race Arrow B: Dashed Terracotta -> Hits Terracotta X Rejected Wall -->
+  <path d="M 334 249 L 688 249" fill="none" stroke="#B85028" stroke-width="2.8" stroke-dasharray="7 6" stroke-linecap="round"/>
+  <!-- Hard Rejection Stopper + X Icon -->
+  <line x1="712" y1="226" x2="712" y2="272" stroke="#B85028" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="688" cy="249" r="14" fill="#B85028"/>
+  <path d="M 682.5 243.5 L 693.5 254.5 M 693.5 243.5 L 682.5 254.5" fill="none" stroke="#FAF7F2" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Rejected Badge Pill -->
+  <rect x="454" y="230" width="154" height="38" rx="19" fill="#FAF7F2" stroke="#B85028" stroke-width="2.2"/>
+  <text x="531" y="254" text-anchor="middle" class="f pill-terra">Rejected</text>
+
+  <!-- Seat 12A (Atomic Lock) Card — cleanly centered internal group -->
+  <rect x="768" y="122" width="356" height="162" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.6"/>
+  <!-- Monoline Padlock Icon -->
+  <g transform="translate(836, 174)">
+    <path d="M 8 22 L 8 13 A 12 12 0 0 1 32 13 L 32 22" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>
+    <rect x="2" y="22" width="36" height="28" rx="6" fill="#D9E6E5" stroke="#1E293B" stroke-width="2.6"/>
+    <circle cx="20" cy="34" r="3.2" fill="#245A5E"/>
+    <line x1="20" y1="36" x2="20" y2="42" stroke="#245A5E" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <text x="900" y="194" class="f seat-title">Seat 12A</text>
+  <rect x="900" y="210" width="156" height="32" rx="16" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="978" y="231" text-anchor="middle" class="f pill-teal">Atomic Lock</text>
+
+  <!-- ==================== BOTTOM ZONE: TWO-PHASE STATE MACHINE (y=342..662, h=320) ==================== -->
+  <rect x="76" y="342" width="1128" height="320" rx="14" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.5"/>
+  <rect x="76" y="342" width="1128" height="7" fill="#245A5E" clip-path="url(#clip-fsm)"/>
+  <text x="108" y="384" class="f zone-title">Two-Phase State Machine</text>
+
+  <!-- State 1: AVAILABLE -->
+  <rect x="132" y="424" width="228" height="84" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <circle cx="172" cy="466" r="7" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="256" y="472" text-anchor="middle" class="f state">AVAILABLE</text>
+
+  <!-- Arrow 1: AVAILABLE -> HELD -->
+  <path d="M 360 466 L 490 466" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+  <text x="425" y="451" text-anchor="middle" class="f lbl-teal">Lock Won</text>
+
+  <!-- State 2: HELD (10m TTL) -->
+  <rect x="498" y="416" width="272" height="100" rx="12" fill="#FFFFFF" stroke="#B85028" stroke-width="2.8"/>
+  <!-- Hourglass Icon -->
+  <g transform="translate(534, 448)">
+    <line x1="2" y1="2" x2="22" y2="2" stroke="#B85028" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="2" y1="34" x2="22" y2="34" stroke="#B85028" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 4 2 C 4 13 12 16 12 18 C 12 20 4 23 4 34 M 20 2 C 20 13 12 16 12 18 C 12 20 20 23 20 34" fill="none" stroke="#B85028" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="652" y="457" text-anchor="middle" class="f state">HELD</text>
+  <rect x="596" y="470" width="112" height="28" rx="14" fill="#FAF7F2" stroke="#B85028" stroke-width="1.8"/>
+  <text x="652" y="489" text-anchor="middle" class="f pill-ochre">10m TTL</text>
+
+  <!-- Arrow 2: HELD -> CONFIRMED (Payment OK) -->
+  <path d="M 770 466 L 910 466" fill="none" stroke="#245A5E" stroke-width="3.2" stroke-linecap="round" marker-end="url(#arrow-teal)"/>
+  <text x="840" y="449" text-anchor="middle" class="f lbl-teal">Payment OK</text>
+
+  <!-- State 3: CONFIRMED (Solid Teal Fill) -->
+  <rect x="918" y="424" width="234" height="84" rx="12" fill="#245A5E" stroke="#1E293B" stroke-width="2.4"/>
+  <circle cx="956" cy="466" r="11" fill="#FAF7F2"/>
+  <path d="M 951 466 L 954.5 469.5 L 961.5 462.5" fill="none" stroke="#245A5E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1050" y="472" text-anchor="middle" class="f state-inv">CONFIRMED</text>
+
+  <!-- Dashed Terracotta Expiry Loop Underneath: HELD -> AVAILABLE (TTL Expired) -->
+  <path d="M 634 516 L 634 584 Q 634 602 616 602 L 264 602 Q 246 602 246 584 L 246 516" fill="none" stroke="#B85028" stroke-width="2.8" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arrow-terracotta)"/>
+
+  <!-- TTL Expired Pill centered on loop -->
+  <rect x="352" y="582" width="176" height="40" rx="20" fill="#FFFFFF" stroke="#B85028" stroke-width="2.2"/>
+  <!-- Mini Clock Icon inside pill -->
+  <g transform="translate(369, 592)">
+    <circle cx="10" cy="10" r="8.5" fill="#FAF7F2" stroke="#B85028" stroke-width="2"/>
+    <path d="M 10 5.5 L 10 10 L 13.5 12" fill="none" stroke="#B85028" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="454" y="607" text-anchor="middle" class="f pill-terra">TTL Expired</text>
+</svg>
