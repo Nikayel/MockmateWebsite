@@ -71,7 +71,7 @@ export function EditorialFigure({ src, alt }: { src: string; alt?: string }) {
       </div>
       {alt && (
         <figcaption className="border-border/60 bg-muted/25 text-muted-foreground border-t px-4 py-2 text-xs leading-relaxed">
-          <span className="text-accent-strong/80 mr-1.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+          <span className="text-accent-strong mr-1.5 font-mono text-xs font-semibold tracking-wider uppercase">
             FIG.
           </span>
           {alt}
@@ -104,7 +104,7 @@ export function EditorialFigure({ src, alt }: { src: string; alt?: string }) {
             </div>
             {alt && (
               <p className="border-border/60 bg-muted/25 text-muted-foreground border-t px-4 py-2.5 text-xs leading-relaxed">
-                <span className="text-accent-strong/80 mr-1.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+                <span className="text-accent-strong mr-1.5 font-mono text-xs font-semibold tracking-wider uppercase">
                   FIG.
                 </span>
                 {alt}

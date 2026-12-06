@@ -50,7 +50,7 @@ export function WidgetSlider({
           <label htmlFor={id} className="text-foreground/90 text-xs font-medium">
             {label}
           </label>
-          {hint && <span className="text-muted-foreground text-[11px]">{hint}</span>}
+          {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
         </div>
         <span className="border-border/80 bg-card text-foreground shrink-0 rounded border px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
           {displayValue}
@@ -89,7 +89,7 @@ export function WidgetSlider({
       />
       {(minLabel !== undefined || maxLabel !== undefined) && (
         <div
-          className="text-muted-foreground/80 flex items-center justify-between font-mono text-[10px] tabular-nums"
+          className="text-muted-foreground flex items-center justify-between font-mono text-xs tabular-nums"
           aria-hidden="true"
         >
           <span>{minLabel ?? ""}</span>

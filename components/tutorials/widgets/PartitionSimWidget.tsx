@@ -112,6 +112,7 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
 
   const chip = (label: string, on: boolean, flip: () => void, enabled: boolean, warn = false) => (
     <button
+      key={label}
       type="button"
       aria-pressed={on}
       disabled={!enabled}
