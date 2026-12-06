@@ -623,7 +623,7 @@ tail-latency cost, not a philosophical one.
       "expr": "(slo - local - posture * cross) / 1000",
       "format": "duration",
       "sparkline": {
-        "over": "cross"
+        "over": "slo"
       }
     }
   ],
@@ -4183,6 +4183,7 @@ And a node that misses a probe is not declared dead, it is declared **suspect**:
 \`\`\`csdiagram
 {
   "type": "pipeline",
+  "title": "SWIM suspicion lifecycle",
   "stages": [
     { "label": "Alive", "note": "answering direct probes" },
     { "label": "Suspect", "note": "missed a probe; gossiped as suspect, not as dead" },

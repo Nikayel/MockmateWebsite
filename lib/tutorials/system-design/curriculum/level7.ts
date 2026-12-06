@@ -3045,7 +3045,7 @@ The three columns above are the trade-off, and it stays vague until you put numb
       "About 140 million"
     ]
   },
-  "workedExample": "At the initial values, 200 pods serving roughly 200 requests a second each is 40,000 requests a second. About half the fleet runs the new version while a rolling deploy is in flight, so 12 minutes of detection ruins about 14 million responses. Send the same bad build to a 1 percent canary instead and the same 12 minutes ruin about 288,000, which is fifty times fewer, and the extra hardware for that canary is one pod. The third line prices the other lever: at roughly 0.15 dollars per pod-hour, keeping a second full fleet warm for blue-green costs about 30 dollars an hour, which is what instant rollback is actually priced at. Now drag detection down to 2 minutes and see how much of the canary's advantage was really about noticing faster.",
+  "workedExample": "At the initial values, 200 pods serving roughly 200 requests a second each is 40,000 requests a second. About half the fleet runs the new version while a rolling deploy is in flight, so 12 minutes of detection ruins about 14 million responses. Send the same bad build to a 1 percent canary instead and the same 12 minutes ruin about 288,000, which is fifty times fewer, and the extra hardware for that canary is two pods. The third line prices the other lever: at roughly 0.15 dollars per pod-hour, keeping a second full fleet warm for blue-green costs about 30 dollars an hour, which is what instant rollback is actually priced at. Now drag detection down to 2 minutes and see how much of the canary's advantage was really about noticing faster.",
   "inputs": [
     {
       "kind": "slider",

@@ -18,6 +18,99 @@ The URL shortener is the canonical warm-up because it forces you to demonstrate 
 
 At 100M new links per day, writes are 100M / 86,400s which is roughly 1,160 writes/sec, call it about 1.2K QPS write (queries per second, the unit [Level 0 sizes systems in](/learn/system-design/interview-method/sd-l0-qps-read-write)). At 100:1 read:write that is roughly 116K reads/sec. Storage: each row is a short key (7 bytes), a long URL (say ~500 bytes), plus metadata, call it ~600 bytes. 100M/day times 365 is 36.5B links/year, times 600 bytes is roughly 20 TB/year of raw rows. That is small enough that the interesting problem is latency and throughput, not capacity.
 
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "URL Shortener QPS, Storage & Cache Offload Estimator",
+  "predictPrompt": {
+    "question": "At 100M new links/day and a 100:1 read-to-write ratio, total reads sit near 116K QPS. If Redis hit rate slips from 99% down to 80%, roughly how many reads/sec spill onto the backing KV store?",
+    "options": [
+      "About 1,160 QPS",
+      "About 11,600 QPS",
+      "About 23,100 QPS",
+      "About 92,600 QPS"
+    ]
+  },
+  "workedExample": "At the initial settings (100M links/day, 100:1 read-to-write, 99% cache hit rate, 600 B rows), writes average 1.16K QPS, total reads reach 116K QPS, and raw storage grows by 21.9 TB/year. Because Redis absorbs 99% of reads, the KV store only handles 1.16K origin reads/sec, matching the write rate. Now drag cache hit rate from 99% down to 80%: origin KV reads jump twentyfold to 23.1K QPS even though user traffic never changed, proving why cache hit ratio dominates read-tier sizing.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "links_per_day_m",
+      "label": "New links per day",
+      "min": 1,
+      "max": 500,
+      "scale": "log",
+      "initial": 100,
+      "unit": "M links/day"
+    },
+    {
+      "kind": "slider",
+      "id": "rw_ratio",
+      "label": "Read-to-write ratio",
+      "min": 10,
+      "max": 200,
+      "scale": "linear",
+      "step": 10,
+      "initial": 100,
+      "unit": ":1"
+    },
+    {
+      "kind": "slider",
+      "id": "cache_hit_pct",
+      "label": "Redis cache hit rate",
+      "min": 50,
+      "max": 99,
+      "scale": "linear",
+      "step": 1,
+      "initial": 99,
+      "unit": "%"
+    },
+    {
+      "kind": "select",
+      "id": "row_bytes",
+      "label": "Average row size",
+      "options": [
+        { "label": "500 B (compact)", "value": 500 },
+        { "label": "600 B (typical)", "value": 600 },
+        { "label": "1,000 B (rich metadata)", "value": 1000 }
+      ],
+      "initial": 1
+    }
+  ],
+  "outputs": [
+    {
+      "id": "write_qps",
+      "label": "Average write throughput",
+      "expr": "links_per_day_m * 1000000 / 86400",
+      "format": "compact",
+      "unit": "QPS"
+    },
+    {
+      "id": "read_qps",
+      "label": "Total read throughput",
+      "expr": "write_qps * rw_ratio",
+      "format": "compact",
+      "unit": "QPS"
+    },
+    {
+      "id": "origin_read_qps",
+      "label": "KV store reads on cache miss",
+      "expr": "read_qps * (1 - cache_hit_pct / 100)",
+      "format": "compact",
+      "unit": "QPS",
+      "sparkline": { "over": "cache_hit_pct" }
+    },
+    {
+      "id": "storage_bytes_yr",
+      "label": "Raw storage per year",
+      "expr": "links_per_day_m * 1000000 * 365 * row_bytes",
+      "format": "bytes"
+    }
+  ],
+  "caption": "Writes stay light and annual storage fits on a handful of nodes; origin KV read load is controlled almost entirely by how close Redis stays to a 99% hit rate."
+}
+\`\`\`
+
 ## Key generation is the heart
 
 Base62 (0-9, a-z, A-Z) gives 62^7 which is about 3.5 trillion combinations for a 7-char key, plenty of headroom. There are three real strategies. First, encode a globally unique counter (or a Snowflake ID: a 64-bit number stitched together from a timestamp, a per-machine id, and a small counter, so every server mints ids alone without asking anyone) into base62. This is collision-free by construction and needs no read-before-write, but a naive single counter is a coordination bottleneck, so use ranged counter allocation (each app server leases a block of 10,000 ids) or a Snowflake generator, which gets a whole lesson two along: [Design a Distributed Unique ID Generator](/learn/system-design/case-studies/sd-l10-unique-id-generator). Second, hash the long URL (MD5/SHA) and take the first 7 chars. This gives idempotency for free (same URL maps to same key) but you must detect collisions with a read and retry with a salt. Third, pre-generate a large pool of unused keys offline and hand them out; this moves collision work out of the request path entirely.
@@ -55,6 +148,8 @@ Base62 (0-9, a-z, A-Z) gives 62^7 which is about 3.5 trillion combinations for a
 
 Because reads outnumber writes 100:1 and the mapping is immutable once created, this is the ideal caching workload: put Redis (or Memcached) in front of a sharded KV store (DynamoDB, Cassandra, or even sharded Postgres used as a KV table). Shard by the short key so lookups hit exactly one partition. A modest cache holding the hot working set absorbs the vast majority of the 116K reads/sec, and the KV store handles the long tail and all writes.
 
+![URL shortener read and write paths showing the 100-to-1 asymmetry: writes allocate a Base62 key into a KV store while reads serve 302 redirects from a hot Redis cache](/images/learn/system-design/url-shortener-read-write.svg)
+
 ## Redirect semantics
 
 A 301 (permanent) is cacheable by browsers and proxies, so the follow-up request may never reach your servers, which is great for load but blinds you to click analytics. A 302 (found/temporary) is not cached the same way, so every click hits you, which is what you want if analytics or per-click logic (expiry, A/B) is the product. Pick 302 when clicks are the business, 301 when raw redirect throughput is.
@@ -62,6 +157,7 @@ A 301 (permanent) is cacheable by browsers and proxies, so the follow-up request
 \`\`\`csdiagram
 {
   "type": "pipeline",
+  "title": "URL shortener read path (116K reads/sec)",
   "stages": [
     { "label": "GET /aX9k2Bq", "note": "the short code is the cache key, so no lookup is needed to build it" },
     { "label": "Redis GET", "note": "hits roughly 99% of the time: the working set is tiny and links are read-heavy" },
@@ -206,10 +302,27 @@ Clock skew: token buckets computed from wall-clock refill must tolerate small sk
 
 The response contract: return HTTP 429 Too Many Requests with a \`Retry-After\` header and \`RateLimit-Limit\` / \`RateLimit-Remaining\` / \`RateLimit-Reset\` headers so clients can back off gracefully, and support per-tier quotas (free vs paid API keys).
 
-\`\`\`
-Node A, Node B  ->  Redis (atomic Lua): count = INCR key; if first, EXPIRE 60
-                    if count > 100  -> 429 + Retry-After
-                    else            -> allow
+\`\`\`csdiagram
+{
+  "type": "topology",
+  "title": "Shared atomic rate limiting across stateless nodes",
+  "layout": "tb",
+  "reveal": "all",
+  "nodes": [
+    { "id": "node_a", "label": "App Node A", "kind": "service" },
+    { "id": "node_b", "label": "App Node B", "kind": "service" },
+    { "id": "redis", "label": "Redis (atomic Lua: INCR + EXPIRE 60)", "kind": "cache" },
+    { "id": "allow", "label": "Allow to Backend (count <= 100)", "kind": "service" },
+    { "id": "reject", "label": "429 + Retry-After (count > 100)", "kind": "external" }
+  ],
+  "edges": [
+    { "from": "node_a", "to": "redis", "kind": "sync", "label": "eval Lua script" },
+    { "from": "node_b", "to": "redis", "kind": "sync", "label": "eval Lua script" },
+    { "from": "redis", "to": "allow", "kind": "sync", "label": "within budget" },
+    { "from": "redis", "to": "reject", "kind": "sync", "label": "over limit" }
+  ],
+  "caption": "Stateless nodes share one counter in Redis and run the check-and-increment inside a single atomic Lua script so concurrent requests never race past the cap."
+}
 \`\`\`
 
 > **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar by clarifying the limit key (user, IP, or API key), choosing one clear algorithm such as token bucket or sliding window, placing enforcement at the API gateway with a shared counter store, and returning HTTP 429 with \`Retry-After\`. A senior or staff round pushes deeper into atomic Lua scripts or race-free updates across fleets, local-cache hybrid sync for ultra-high QPS, Redis-side clock handling, hot-key sharding, and per-endpoint fail-open vs. fail-closed policy.
@@ -1453,20 +1566,20 @@ Do not scatter APNs, FCM, Twilio, and SES calls through your code. Define one in
     {
       "from": "render",
       "to": "lanes",
-      "kind": "sync",
-      "label": "rendered per channel"
+      "kind": "async",
+      "label": "enqueue per priority lane"
     },
     {
       "from": "lanes",
-      "to": "dedup",
-      "kind": "sync",
-      "label": "check the key before dispatch"
+      "to": "adapters",
+      "kind": "async",
+      "label": "consume by priority"
     },
     {
-      "from": "dedup",
-      "to": "adapters",
+      "from": "adapters",
+      "to": "dedup",
       "kind": "sync",
-      "label": "first time only"
+      "label": "check key before dispatch"
     },
     {
       "from": "adapters",
@@ -6055,6 +6168,7 @@ A metric is a name plus a set of labels plus a timestamped value: \`http_request
       "label": "service label values",
       "min": 1,
       "max": 2000,
+      "step": 1,
       "initial": 200,
       "unit": "services"
     },
@@ -6064,6 +6178,7 @@ A metric is a name plus a set of labels plus a timestamped value: \`http_request
       "label": "region label values",
       "min": 1,
       "max": 40,
+      "step": 1,
       "initial": 5,
       "unit": "regions"
     },
@@ -6073,6 +6188,7 @@ A metric is a name plus a set of labels plus a timestamped value: \`http_request
       "label": "status label values",
       "min": 1,
       "max": 40,
+      "step": 1,
       "initial": 8,
       "unit": "codes"
     },
@@ -7225,15 +7341,15 @@ Start with quick sizing. At 1M new pastes per day, writes average about 12 req/s
   "type": "calc",
   "title": "Pastebin Storage & Write Throughput Estimator",
   "predictPrompt": {
-    "question": "At 1M new pastes per day averaging 10 KB each, average write throughput is only 12 writes/sec. Roughly how much raw blob storage accumulates over 5 years without expiration?",
+    "question": "At 1M new pastes per day averaging 10 KB each, average write throughput is about 11.6 writes/sec. Roughly how much raw blob storage accumulates over 5 years without expiration?",
     "options": [
       "About 180 GB",
       "About 1.8 TB",
-      "About 18.7 TB",
-      "About 187 TB"
+      "About 18.3 TB",
+      "About 183 TB"
     ]
   },
-  "workedExample": "At the initial settings (1M pastes/day, 10 KB average paste size, 5-year retention), average write throughput is round(1,000,000 / 86,400) = 12 wps, trivially light for one metadata database. Yet daily raw content is 10.24 GB, and over 5 years without expiration that compounds to 18.69 TB of blobs. Slide average paste size up to 100 KB or push daily volume to 10M pastes/day: write QPS stays manageable while retained storage surges past 180 TB, showing why megabyte payloads belong in object storage with TTL lifecycle rules rather than relational table pages.",
+  "workedExample": "At the initial settings (1M pastes/day, 10 KB average paste size, 5-year retention), average write throughput is 1,000,000 / 86,400 = ~11.6 wps, trivially light for one metadata database. Yet daily raw content is 10 GB (in 1,000-byte KB decimal units), and over 5 years without expiration that compounds to 18.25 TB of blobs. Slide average paste size up to 100 KB or push daily volume to 10M pastes/day: write QPS stays manageable while retained storage surges past 180 TB, showing why megabyte payloads belong in object storage with TTL lifecycle rules rather than relational table pages.",
   "inputs": [
     {
       "kind": "slider",
@@ -7272,14 +7388,14 @@ Start with quick sizing. At 1M new pastes per day, writes average about 12 req/s
     {
       "id": "writes_per_sec",
       "label": "Average write throughput",
-      "expr": "round(pastes_per_day / 86400)",
-      "format": "number",
+      "expr": "pastes_per_day / 86400",
+      "format": "compact",
       "unit": "wps"
     },
     {
       "id": "daily_bytes",
       "label": "Daily raw paste storage",
-      "expr": "pastes_per_day * avg_kb * 1024",
+      "expr": "pastes_per_day * avg_kb * 1000",
       "format": "bytes"
     },
     {
@@ -7301,6 +7417,8 @@ Start with quick sizing. At 1M new pastes per day, writes average about 12 req/s
 Storing multi-megabyte bodies directly inside relational table pages evicts hot index entries from memory, stretches autovacuum pauses, and saturates database storage bandwidth. Keep the database small and predictable by storing only lightweight metadata rows: \`paste_key\`, \`object_key\`, \`size_bytes\`, \`created_at\`, \`expires_at\`, \`visibility\`, and \`owner_id\`.
 
 Write the raw UTF-8 paste payload to object storage (Amazon S3 or GCS), keyed by \`paste_key\`. On reads, serve small hot pastes (say under 1 MB) from a cache-aside Redis cluster and put a CDN in front of public object-storage blobs so viral traffic never melts origin servers.
+
+![Presigned URL upload pattern: the app server authorizes the client and stores only the metadata pointer while raw file bytes flow directly from client to object storage](/images/learn/system-design/presigned-url-blob-upload.svg)
 
 \`\`\`cswidget
 {
@@ -7347,13 +7465,14 @@ Write the raw UTF-8 paste payload to object storage (Amazon S3 or GCS), keyed by
   ],
   "edges": [
     { "from": "client", "to": "gw", "kind": "sync", "label": "POST / GET" },
+    { "from": "client", "to": "cdn", "kind": "sync", "label": "viral public reads" },
     { "from": "gw", "to": "api", "kind": "sync" },
     { "from": "api", "to": "redis", "kind": "sync", "label": "cache-aside" },
     { "from": "api", "to": "meta", "kind": "sync", "label": "TTL + key lookup" },
     { "from": "api", "to": "s3", "kind": "sync", "label": "put / get body" },
-    { "from": "s3", "to": "cdn", "kind": "async", "label": "public viral reads" }
+    { "from": "cdn", "to": "s3", "kind": "sync", "label": "origin fetch on miss" }
   ],
-  "caption": "Transitional metadata lives in a small indexed database while megabyte payloads live in object storage, fronted by Redis for hot small reads and a CDN for viral public links."
+  "caption": "Transactional metadata lives in a small indexed database while megabyte payloads live in object storage, fronted by Redis for hot small reads and a CDN for viral public links."
 }
 \`\`\`
 
@@ -7394,6 +7513,8 @@ Enforce expiration in two layers. First, perform **lazy expiration** on every re
 ## Abuse defense and viral read spikes
 
 Anonymous write endpoints attract spam bots, malware payloads, and credential dumps within hours of launch. Enforce a strict payload size cap (such as 10 MB) at the API gateway before buffering the whole body, apply per-IP and per-account token-bucket rate limits, and require sign-in or challenge gates during bursty anonymous writes. Serve raw paste downloads with \`Content-Type: text/plain; charset=utf-8\` and \`X-Content-Type-Options: nosniff\` so stored HTML or JavaScript snippets cannot trigger stored XSS in a reader's browser. Because pastes are immutable once created (or versioned on edit), viral reads are cheap: set immutable cache headers on public blobs, keep hot small pastes in Redis, and let the CDN absorb read spikes without scaling the metadata database.
+
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar with clean create and read APIs, a relational metadata table paired with S3 blob storage, non-sequential base62 keys, and lazy TTL checks on read. A senior or staff round pushes deeper into presigned direct-to-S3 uploads, async expiry sweepers with object lifecycle policies, Redis plus CDN caching for viral spikes, safe raw download headers, and anti-spam rate limiting.
 
 \`\`\`cswidget
 {
@@ -7536,6 +7657,101 @@ Never broadcast on every individual vote. Instead, have the tally aggregator pub
 
 \`\`\`cswidget
 {
+  "type": "calc",
+  "title": "Live Poll Fan-Out & Sharded Counter Estimator",
+  "predictPrompt": {
+    "question": "500,000 viewers watch a livestream poll receiving 50,000 votes/sec. Switching from naive per-vote push to a 1-second debounced SSE snapshot drops outbound frames from 25 billion/sec to roughly what?",
+    "options": [
+      "About 50,000 frames/sec",
+      "About 500,000 frames/sec",
+      "About 50 million frames/sec",
+      "About 2.5 billion frames/sec"
+    ]
+  },
+  "workedExample": "At the initial settings (500,000 viewers, 50,000 votes/sec, 16 counter shards, 1-second SSE broadcast), splitting writes across 16 Redis keys cuts hot-key load from 50K to 3.13K writes/sec per shard. Meanwhile, naive per-vote broadcasting would emit 25B frames/sec, whereas a 1-second debounced snapshot sends 500K frames/sec (100 MB/sec at 200 bytes per JSON tally). Drag incoming votes up to 200K/sec and notice debounced SSE frames and egress stay completely flat while per-shard writes scale up, then widen the broadcast interval to 2s or 5s to cut egress proportionally.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "viewers",
+      "label": "Concurrent livestream viewers",
+      "min": 10000,
+      "max": 2000000,
+      "scale": "log",
+      "initial": 500000,
+      "unit": "viewers"
+    },
+    {
+      "kind": "slider",
+      "id": "votes_sec",
+      "label": "Incoming vote spike",
+      "min": 100,
+      "max": 200000,
+      "scale": "log",
+      "initial": 50000,
+      "unit": "votes/sec"
+    },
+    {
+      "kind": "slider",
+      "id": "shards",
+      "label": "Redis counter shards (K)",
+      "min": 1,
+      "max": 128,
+      "scale": "linear",
+      "step": 1,
+      "initial": 16,
+      "unit": "shards"
+    },
+    {
+      "kind": "select",
+      "id": "interval_s",
+      "label": "SSE tally broadcast interval",
+      "options": [
+        { "label": "Every 1 s", "value": 1 },
+        { "label": "Every 2 s", "value": 2 },
+        { "label": "Every 5 s", "value": 5 }
+      ],
+      "initial": 0
+    }
+  ],
+  "outputs": [
+    {
+      "id": "writes_per_shard",
+      "label": "Peak writes per counter shard",
+      "expr": "ceil(votes_sec / shards)",
+      "format": "compact",
+      "unit": "writes/s"
+    },
+    {
+      "id": "naive_frames",
+      "label": "Naive per-vote fan-out",
+      "expr": "viewers * votes_sec",
+      "format": "compact",
+      "unit": "frames/s"
+    },
+    {
+      "id": "debounced_frames",
+      "label": "Debounced SSE frames",
+      "expr": "viewers / interval_s",
+      "format": "compact",
+      "unit": "frames/s",
+      "sparkline": { "over": "viewers" }
+    },
+    {
+      "id": "egress_bytes_s",
+      "label": "SSE egress bandwidth (200 B/frame)",
+      "expr": "debounced_frames * 200",
+      "format": "bytes",
+      "unit": "per second"
+    }
+  ],
+  "caption": "Debouncing breaks the quadratic product of viewers times votes/sec: outbound frames scale only with viewers divided by broadcast interval, while sharding divides hot-key write pressure by K."
+}
+\`\`\`
+
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar by separating a unique per-user votes table from tally counting, avoiding a single hot SQL counter row, and pushing debounced results over SSE instead of naive client polling. A senior or staff round pushes deeper into sharded Redis counters or Kafka batch rollups, idempotent vote-change deltas via upsert, Redis Pub/Sub fan-out tiers for hundreds of thousands of viewers, and anonymous abuse mitigation.
+
+\`\`\`cswidget
+{
   "type": "check",
   "kind": "classify",
   "id": "polling-component-roles",
@@ -7616,6 +7832,8 @@ The first instinct many candidates reach for is wrapping the entire checkout flo
 ## The two-phase 10-minute temporary hold
 
 Solve long checkout latency by splitting reservation into two short transactions connected by an explicit state machine: \`AVAILABLE -> HELD -> CONFIRMED\`.
+
+![Two-phase reservation state machine: an atomic lock grants one buyer a 10-minute HELD state on Seat 12A while rejecting concurrent buyers, transitioning to CONFIRMED on payment or back to AVAILABLE on expiry](/images/learn/system-design/booking-two-phase-hold.svg)
 
 1. **Acquire hold (few milliseconds):** atomically transition the slot from \`AVAILABLE\` to \`HELD\`, stamping a unique \`hold_token\` and \`hold_expires_at = now() + 10 minutes\`. Commit immediately and release the DB connection.
 2. **Checkout (minutes, zero DB lock held):** the user completes payment while the UI displays a countdown timer.
@@ -7718,6 +7936,186 @@ For general restaurant tables or unassigned rooms, \`SELECT ... FOR UPDATE SKIP 
 \`\`\`
 
 The classic edge case strikes at minute 9:59: Buyer A submits payment right before expiry, the payment provider captures the card at 10:02, and Buyer B has already claimed the expired seat. Prevent split-brain between money and seats with two safeguards. First, attach the \`reservation_id\` as an **idempotency key** to the payment API so retries never double-charge. Second, issue the confirmation update conditionally on \`WHERE id = ? AND hold_token = ? AND status = 'HELD' AND hold_expires_at > now()\`; if zero rows update after payment authorization (or if you authorize-then-capture only after confirming), immediately void or refund the charge and notify Buyer A cleanly.
+
+\`\`\`cswidget
+{
+  "type": "sequence",
+  "title": "Two-Phase 10-Minute Hold & Late Payment Race",
+  "actors": [
+    { "id": "buyer_a", "label": "Buyer A" },
+    { "id": "buyer_b", "label": "Buyer B" },
+    { "id": "api", "label": "Booking API" },
+    { "id": "db", "label": "Inventory DB" },
+    { "id": "stripe", "label": "Stripe" }
+  ],
+  "toggles": [
+    {
+      "id": "late_payment",
+      "label": "Late payment (10:02)",
+      "description": "Buyer A's card captures at 10:02 after the 10-minute hold expires and Buyer B already confirms Seat 12A."
+    },
+    {
+      "id": "skip_guard",
+      "label": "Omit hold_token check",
+      "description": "Use with Late payment on: confirm UPDATE skips WHERE hold_token = tok_A AND hold_expires_at > now()."
+    }
+  ],
+  "steps": [
+    {
+      "from": "buyer_a",
+      "to": "api",
+      "label": "Reserve Seat 12A (00:00)",
+      "kind": "request",
+      "state": { "seat_12A": "AVAILABLE" }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "Atomic hold (tok_A, 10m)",
+      "kind": "request",
+      "state": { "seat_12A": "HELD(A)" }
+    },
+    {
+      "from": "buyer_b",
+      "to": "api",
+      "label": "Reserve Seat 12A (00:01)",
+      "kind": "request"
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "label": "0 rows matched (409 Taken)",
+      "kind": "response",
+      "status": "error"
+    },
+    {
+      "from": "buyer_a",
+      "to": "stripe",
+      "label": "Pay card on time (04:30)",
+      "kind": "request",
+      "when": "!late_payment"
+    },
+    {
+      "from": "stripe",
+      "to": "api",
+      "label": "Charge captured (04:32)",
+      "kind": "response",
+      "when": "!late_payment"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "Confirm WHERE tok_A",
+      "kind": "request",
+      "when": "!late_payment",
+      "state": { "seat_12A": "CONFIRMED(A)" }
+    },
+    {
+      "from": "api",
+      "to": "buyer_a",
+      "label": "200 OK: Ticket issued",
+      "kind": "response",
+      "when": "!late_payment"
+    },
+    {
+      "from": "db",
+      "label": "10:00 hold expires",
+      "kind": "timer",
+      "status": "late",
+      "when": "late_payment",
+      "state": { "seat_12A": "AVAILABLE" }
+    },
+    {
+      "from": "buyer_b",
+      "to": "api",
+      "label": "Retry Reserve 12A (10:01)",
+      "kind": "request",
+      "when": "late_payment"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "Atomic hold (tok_B, 10m)",
+      "kind": "request",
+      "when": "late_payment",
+      "state": { "seat_12A": "HELD(B)" }
+    },
+    {
+      "from": "buyer_b",
+      "to": "stripe",
+      "label": "Buyer B pays (10:01)",
+      "kind": "request",
+      "when": "late_payment"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "Confirm WHERE tok_B",
+      "kind": "request",
+      "when": "late_payment",
+      "state": { "seat_12A": "CONFIRMED(B)" }
+    },
+    {
+      "from": "stripe",
+      "to": "api",
+      "label": "Buyer A late capture (10:02)",
+      "kind": "response",
+      "status": "late",
+      "when": "late_payment",
+      "predict": {
+        "question": "It is 10:02: Buyer A's card just captured, but Buyer B already confirmed Seat 12A under tok_B. How must the confirm step respond?",
+        "options": [
+          "Reject via hold_token guard and refund Buyer A",
+          "Overwrite Seat 12A to Buyer A",
+          "Confirm both buyers on Seat 12A"
+        ]
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "Guarded UPDATE (tok_A & HELD)",
+      "kind": "request",
+      "when": "late_payment"
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "label": "0 rows (tok_B owns 12A)",
+      "kind": "response",
+      "status": "error",
+      "when": "late_payment",
+      "state": { "seat_12A": "CONFIRMED(B)" }
+    },
+    {
+      "from": "api",
+      "to": "stripe",
+      "label": "Void or refund Buyer A",
+      "kind": "request",
+      "when": "late_payment"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "No guard: blind UPDATE 12A",
+      "kind": "request",
+      "status": "error",
+      "when": "skip_guard"
+    },
+    {
+      "from": "db",
+      "label": "Overwrites B: DOUBLE_BOOKED!",
+      "kind": "note",
+      "status": "error",
+      "when": "skip_guard",
+      "state": { "seat_12A": "DOUBLE_BOOKED!" }
+    }
+  ],
+  "caption": "Step through the on-time hold first, then toggle Late payment (10:02) to see how checking hold_token and active TTL protects Buyer B and triggers a clean refund instead of a double-booking."
+}
+\`\`\`
+
+> **Intern vs. Senior bar:** In a 30-minute intern or new-grad round, you clear the bar with a two-phase hold state machine (AVAILABLE, HELD with TTL, CONFIRMED), a short atomic DB lock or conditional update instead of holding transactions across payment, and an explicit cleanup path for expired holds. A senior or staff round pushes deeper into FOR UPDATE vs. optimistic CAS vs. SKIP LOCKED contention tradeoffs, Redis hold acceleration backed by a durable DB unique constraint, payment idempotency keys, and late-capture refund races.
 
 **Sources:** [PostgreSQL explicit locking](https://www.postgresql.org/docs/current/explicit-locking.html) · [Redis SET NX expiration pattern](https://redis.io/docs/latest/commands/set/) · [Stripe idempotent requests](https://docs.stripe.com/api/idempotent-requests)
 `.trim()
@@ -8393,6 +8791,8 @@ Enterprise value compounds when the copilot moves beyond chat to real ERP mutati
 
 A deterministic **policy gate** evaluates financial blast radius, live caller RBAC (never stale cached groups), and calibrated model confidence. Low-risk metadata tags above confidence threshold can auto-execute; high-value mutations (for example, orders above $5,000) or lower-confidence proposals pause in a **human-in-the-loop (HITL)** approval queue where a manager reviews cited evidence and signs off before ERP dispatch.
 
+![Enterprise ontology and safe writeback loop: messy legacy feeds pass through schema-drift quarantine into a unified ACL-enforced ontology, while AI-proposed mutations require confidence checks and human approval before audited writeback](/images/learn/system-design/fde-ontology-writeback.svg)
+
 \`\`\`csdiagram
 {
   "type": "topology",
@@ -8428,6 +8828,145 @@ A deterministic **policy gate** evaluates financial blast radius, live caller RB
     { "from": "gate", "to": "sources", "kind": "feedback", "label": "idempotent ERP writeback" }
   ],
   "caption": "All customer records, ACL indexes, policy gates, and WORM audit trails remain inside the customer VPC, with ERP writebacks gated behind deterministic rules and manager approval."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "sequence",
+  "title": "Customer-VPC Copilot: Pre-Retrieval ACL & Confidence-Gated HITL Action",
+  "actors": [
+    { "id": "analyst", "label": "Ops Analyst" },
+    { "id": "vpc_rag", "label": "VPC Copilot" },
+    { "id": "ontology", "label": "Ontology & ACL" },
+    { "id": "policy_gate", "label": "Policy Gate" },
+    { "id": "sme_queue", "label": "SME Queue" },
+    { "id": "erp", "label": "SAP ERP" }
+  ],
+  "toggles": [
+    {
+      "id": "low_confidence",
+      "label": "Low confidence (< 0.85)",
+      "description": "Calibrated confidence drops to 0.72, routing the ERP mutation into the SME human approval queue."
+    },
+    {
+      "id": "post_filter_bug",
+      "label": "Skip pre-retrieval ACL",
+      "description": "Run global top-K search before IdP group trimming, leaking restricted CFO records into prompt context."
+    }
+  ],
+  "steps": [
+    {
+      "from": "analyst",
+      "to": "vpc_rag",
+      "label": "Release PO-88412 (live IdP)",
+      "kind": "request",
+      "state": { "acl": "ops_plant_3", "po_88412": "BLOCKED" }
+    },
+    {
+      "from": "vpc_rag",
+      "to": "ontology",
+      "label": "Hybrid search + ACL filter",
+      "kind": "request",
+      "when": "!post_filter_bug"
+    },
+    {
+      "from": "ontology",
+      "to": "vpc_rag",
+      "label": "Authorized PO + SOP chunks",
+      "kind": "response",
+      "when": "!post_filter_bug",
+      "state": { "context": "ACL-trimmed (safe)", "po_88412": "BLOCKED" }
+    },
+    {
+      "from": "vpc_rag",
+      "to": "ontology",
+      "label": "Global top-K (no ACL filter)",
+      "kind": "request",
+      "status": "error",
+      "when": "post_filter_bug"
+    },
+    {
+      "from": "ontology",
+      "to": "vpc_rag",
+      "label": "Leaks CFO margin memo!",
+      "kind": "response",
+      "status": "error",
+      "when": "post_filter_bug",
+      "state": { "context": "LEAKED restricted doc!", "po_88412": "BLOCKED" }
+    },
+    {
+      "from": "vpc_rag",
+      "to": "policy_gate",
+      "label": "Propose ReleasePO ($2,400)",
+      "kind": "request",
+      "predict": {
+        "question": "The copilot proposes a typed ReleasePO action with an idempotency key. If calibrated confidence falls below 0.85, what must the deterministic policy gate do?",
+        "options": [
+          "Route the diff and citations to the SME approval queue",
+          "Execute against SAP ERP now and audit asynchronously",
+          "Re-prompt the model until confidence passes 0.85"
+        ]
+      }
+    },
+    {
+      "from": "policy_gate",
+      "label": "Score 0.94 + RBAC ok (auto)",
+      "kind": "note",
+      "status": "ok",
+      "when": "!low_confidence",
+      "state": { "gate": "AUTO_APPROVED", "po_88412": "PENDING_WRITE" }
+    },
+    {
+      "from": "policy_gate",
+      "to": "erp",
+      "label": "Idempotent writeback (PO-88412)",
+      "kind": "request",
+      "when": "!low_confidence"
+    },
+    {
+      "from": "erp",
+      "to": "vpc_rag",
+      "label": "200 OK + WORM audit receipt",
+      "kind": "response",
+      "when": "!low_confidence",
+      "state": { "gate": "AUTO_APPROVED", "po_88412": "RELEASED (audited)" }
+    },
+    {
+      "from": "policy_gate",
+      "to": "sme_queue",
+      "label": "Score 0.72 < 0.85: hold for SME",
+      "kind": "request",
+      "status": "late",
+      "when": "low_confidence",
+      "state": { "gate": "AWAITING_SME", "po_88412": "BLOCKED" }
+    },
+    {
+      "from": "sme_queue",
+      "to": "policy_gate",
+      "label": "Manager signs cited diff",
+      "kind": "response",
+      "status": "ok",
+      "when": "low_confidence",
+      "state": { "gate": "SME_SIGNED", "po_88412": "PENDING_WRITE" }
+    },
+    {
+      "from": "policy_gate",
+      "to": "erp",
+      "label": "Idempotent writeback (signed)",
+      "kind": "request",
+      "when": "low_confidence"
+    },
+    {
+      "from": "erp",
+      "to": "vpc_rag",
+      "label": "200 OK + WORM audit receipt",
+      "kind": "response",
+      "when": "low_confidence",
+      "state": { "gate": "SME_SIGNED", "po_88412": "RELEASED (audited)" }
+    }
+  ],
+  "caption": "Both toggles operate independently on the two enterprise safety planes: flip Skip pre-retrieval ACL to see unauthorized documents leak into model context, and flip Low confidence to see the policy gate pause the ERP writeback for SME sign-off."
 }
 \`\`\`
 
@@ -8545,11 +9084,107 @@ Cloning a 4 GB monorepo and running \`pnpm install\` cold takes minutes. To reac
 }
 \`\`\`
 
+![Sandboxed coding agent architecture: warm snapshot pools restore Firecracker microVMs with copy-on-write repo overlays in under 200ms, while a secret-injecting egress proxy enforces allowlists without exposing credentials inside the VM](/images/learn/system-design/ai-firecracker-sandbox-pool.svg)
+
 ## Prefix-cache routing and credential-isolated proxies
 
 Multi-turn agents resend a growing 40K-to-150K token conversation history on every turn. Keeping the system prompt, tool definitions, and base repository summary byte-identical at the start of the prompt lets inference engines reuse **KV prefix caches**, cutting prompt token cost and time-to-first-token by up to 90 percent. A **prefix-cache affinity router** consistently hashes \`session_id\` to the same inference replica (with bounded-load spillover) so consecutive turns hit warm GPU memory instead of recomputing prefill.
 
 Never mount GitHub personal access tokens, cloud keys, or private registry credentials inside the microVM filesystem, where a prompt-injected test script could read and exfiltrate them. Route all Git push, PR creation, and private package fetches through a host-side **credential-isolated proxy** that validates the task's allowed branch prefix (such as \`agent/*\`) and injects short-lived scoped tokens strictly outside the sandbox.
+
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Multi-Turn Coding Agent Prefix-Cache Savings",
+  "predictPrompt": {
+    "question": "A 50-turn coding agent resends a 60K-token immutable prefix plus 1,500 new diff and tool tokens each turn ($3/M uncached, $0.30/M cached read). If sticky routing keeps prefix hits at 90%, roughly how much of the $14.74 prompt bill is saved?",
+    "options": [
+      "About 10 percent ($1.50)",
+      "About 50 percent ($7.29)",
+      "About 85 percent ($12.50)",
+      "About 95 percent ($14.00)"
+    ]
+  },
+  "workedExample": "At the initial settings (50 turns, 60K immutable prefix, 1,500 new tokens per turn, 90% prefix cache hit rate at $3/M uncached and $0.30/M cached read), total prompt tokens reach 4.91M (3.0M from resending the base prefix plus 1.91M from growing turn diffs). Without prefix caching, that run costs $14.74; with 90% hit rate on the shared prefix (a 90% read discount), the bill drops to $7.45, saving $7.29 (49.5%). Now drag prefix cache hit rate down to 20% to model round-robin routing across five replicas: the bill jumps back to $13.12 (only 11% saved). Then raise new tokens per turn to 4,000 to see how growing conversation deltas eventually outgrow the static prefix and force context compaction.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "turns",
+      "label": "Agent turns in run",
+      "min": 5,
+      "max": 100,
+      "scale": "linear",
+      "step": 5,
+      "initial": 50,
+      "unit": "turns"
+    },
+    {
+      "kind": "slider",
+      "id": "prefix_tok",
+      "label": "Shared immutable prefix",
+      "min": 10000,
+      "max": 150000,
+      "scale": "linear",
+      "step": 5000,
+      "initial": 60000,
+      "unit": "tokens"
+    },
+    {
+      "kind": "slider",
+      "id": "delta_tok",
+      "label": "New tool/diff tokens per turn",
+      "min": 500,
+      "max": 4000,
+      "scale": "linear",
+      "step": 250,
+      "initial": 1500,
+      "unit": "tokens/turn"
+    },
+    {
+      "kind": "slider",
+      "id": "prefix_hit_pct",
+      "label": "Prefix cache hit rate",
+      "min": 0,
+      "max": 95,
+      "scale": "linear",
+      "step": 5,
+      "initial": 90,
+      "unit": "%"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "total_prompt_tok",
+      "label": "Total prompt tokens across run",
+      "expr": "turns * prefix_tok + delta_tok * turns * (turns + 1) / 2",
+      "format": "compact",
+      "unit": "tokens"
+    },
+    {
+      "id": "uncached_usd",
+      "label": "Uncached prompt cost ($3/M)",
+      "expr": "total_prompt_tok / 1000000 * 3",
+      "format": "number",
+      "unit": "USD"
+    },
+    {
+      "id": "cached_usd",
+      "label": "Cached prompt cost (90% prefix discount)",
+      "expr": "(total_prompt_tok - turns * prefix_tok * (prefix_hit_pct / 100) * 0.9) / 1000000 * 3",
+      "format": "number",
+      "unit": "USD",
+      "sparkline": { "over": "prefix_hit_pct" }
+    },
+    {
+      "id": "savings_frac",
+      "label": "Prompt spend saved",
+      "expr": "(uncached_usd - cached_usd) / uncached_usd",
+      "format": "percent"
+    }
+  ],
+  "caption": "Sticky session routing keeps the shared immutable prefix hot in GPU KV memory across turns, cutting multi-turn coding bills nearly in half before context compaction even starts."
+}
+\`\`\`
 
 \`\`\`csdiagram
 {

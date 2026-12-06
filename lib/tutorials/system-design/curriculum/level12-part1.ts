@@ -128,7 +128,7 @@ Even with a CSPRNG, random 96-bit nonces collide far sooner than intuition sugge
       "Every single day, because 10,000 enc/s burns 864M nonces per day"
     ]
   },
-  "workedExample": "At the starting rate of 10,000 encryptions per second, the fleet runs 864M encryptions every day. Keeping a conservative 25% margin below NIST's 2^32 (4.29B) random-nonce cap leaves a budget of 1.07B messages, forcing key rotation every 1 day. Even relaxing to 100% of the NIST cap buys only 4 days. Slide the rate up to 50,000 enc/s and a single shared key exhausts its safe budget within hours, which is why high-throughput fleets use per-record DEKs, 192-bit XChaCha20 nonces, or AES-GCM-SIV.",
+  "workedExample": "At the starting rate of 10,000 encryptions per second, the fleet runs 864M encryptions every day. Keeping a conservative 25% margin below NIST's 2^32 (4.29B) random-nonce cap leaves a budget of 1.07B messages, forcing key rotation every 1.24 days. Even relaxing to 100% of the NIST cap buys only 4.97 days. Slide the rate up to 50,000 enc/s and the safe window collapses to 5.97 hours (and 35.8 minutes at 500,000 enc/s), which is why high-throughput fleets use per-record DEKs, 192-bit XChaCha20 nonces, or AES-GCM-SIV.",
   "inputs": [
     {
       "kind": "slider",
@@ -168,11 +168,10 @@ Even with a CSPRNG, random 96-bit nonces collide far sooner than intuition sugge
       "unit": "msgs"
     },
     {
-      "id": "days_to_rotate",
+      "id": "rotation_interval",
       "label": "Max key rotation interval",
-      "expr": "max(1, floor(max_messages / daily_encryptions))",
-      "format": "number",
-      "unit": "days",
+      "expr": "max_messages / encryptions_per_sec",
+      "format": "duration",
       "sparkline": { "over": "encryptions_per_sec" }
     }
   ],
