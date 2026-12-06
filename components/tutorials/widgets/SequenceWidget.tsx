@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { activeSteps } from "@/lib/tutorials/widgets/families/sequence"
 import type { SequenceSpec, SequenceStep } from "@/lib/tutorials/widgets/schema"
-import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { GuessCallout, useWidgetA11y, WidgetFrame } from "./WidgetFrame"
 
 /**
  * The `sequence` family: a learner-stepped sequence diagram with failure toggles.
@@ -16,9 +16,6 @@ import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
  * always rendered as TEXT under the controls (and narrated through the frame's live
  * region), so the SVG lanes stay decorative (aria-hidden) and status is never color
  * alone: lost/late/error are words in the step line and markers on the arrow.
- *
- * No animation runs; a revealed arrow appears instantly, so reduced motion renders
- * the same discrete stills as everyone gets.
  */
 export function SequenceWidget({ spec }: { spec: SequenceSpec }) {
   const [resetKey, setResetKey] = useState(0)
@@ -44,10 +41,14 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
   const [on, setOn] = useState<ReadonlySet<string>>(new Set())
   const [revealed, setRevealed] = useState(0)
   const [pendingPredict, setPendingPredict] = useState(false)
-  const [answeredPredicts, setAnsweredPredicts] = useState<ReadonlySet<number>>(new Set())
+  const [answeredPredicts, setAnsweredPredicts] = useState<ReadonlyMap<number, string>>(
+    () => new Map()
+  )
 
   const steps = useMemo(() => activeSteps(spec, on), [spec, on])
   const current = revealed > 0 ? steps[revealed - 1] : null
+  const currentGuess = revealed > 0 ? answeredPredicts.get(revealed - 1) : undefined
+
   // The latest revealed step that carries a state map drives the shared-variable row.
   const stateRow = useMemo(() => {
     for (let i = revealed - 1; i >= 0; i--) if (steps[i].state) return steps[i].state!
@@ -61,7 +62,7 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
     setOn(next)
     setRevealed(0)
     setPendingPredict(false)
-    setAnsweredPredicts(new Set())
+    setAnsweredPredicts(new Map())
     const count = activeSteps(spec, next).length
     announce(`Timeline changed: ${count} steps. Step through from the start.`)
   }
@@ -80,8 +81,10 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
     announce(stepText(nextStep, revealed, steps.length))
   }
 
-  const answerPredict = () => {
-    setAnsweredPredicts(new Set([...answeredPredicts, revealed]))
+  const answerPredict = (chosenOption: string) => {
+    const nextMap = new Map(answeredPredicts)
+    nextMap.set(revealed, chosenOption)
+    setAnsweredPredicts(nextMap)
     setPendingPredict(false)
     const nextStep = steps[revealed]
     const next = revealed + 1
@@ -142,6 +145,10 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
         </div>
       )}
 
+      {currentGuess !== undefined && !pendingPredict && (
+        <GuessCallout guess={currentGuess} note="Compare with the revealed step." />
+      )}
+
       {pendingPredict && steps[revealed]?.predict ? (
         <div className="border-accent/40 bg-accent/[0.06] flex flex-col gap-2 rounded-md border px-3 py-2.5">
           <p className="text-foreground/90 text-sm">{steps[revealed].predict!.question}</p>
@@ -150,7 +157,7 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
               <button
                 key={i}
                 type="button"
-                onClick={answerPredict}
+                onClick={() => answerPredict(option)}
                 className="border-border/70 text-foreground/90 hover:bg-muted/50 focus-visible:ring-accent/50 cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 {option}
@@ -190,10 +197,17 @@ function SequenceBody({ spec }: { spec: SequenceSpec }) {
   )
 }
 
-const LANE_W = 128
-const LEFT_PAD = 24
-const HEADER_H = 30
-const ROW_H = 40
+const LANE_W = 156
+const LEFT_PAD = 28
+const HEADER_H = 32
+const BASE_ROW_H = 44
+const TALL_ROW_H = 56
+
+interface RowLayout {
+  y: number
+  lines: string[]
+  isNote: boolean
+}
 
 /** Decorative lanes-and-arrows rendering of the revealed prefix. */
 function SequenceSvg({
@@ -208,7 +222,24 @@ function SequenceSvg({
   const laneX = (id: string) =>
     LEFT_PAD + LANE_W / 2 + spec.actors.findIndex((a) => a.id === id) * LANE_W
   const W = LEFT_PAD * 2 + spec.actors.length * LANE_W
-  const H = HEADER_H + Math.max(steps.length, 2) * ROW_H + 8
+
+  const layouts: RowLayout[] = []
+  let cursorY = HEADER_H
+  for (const step of steps) {
+    const isNote = !step.to || step.to === step.from
+    const fullLabel =
+      !isNote && step.status !== "ok" ? `${step.label} (${step.status})` : step.label
+    let maxChars = 22
+    if (!isNote && step.to) {
+      const spanPx = Math.abs(laneX(step.to) - laneX(step.from))
+      maxChars = Math.max(20, Math.floor((spanPx - 14) / 5.8))
+    }
+    const lines = wrapSvgText(fullLabel, maxChars, 2)
+    const rowH = lines.length > 1 ? TALL_ROW_H : BASE_ROW_H
+    layouts.push({ y: cursorY + rowH / 2 + (lines.length > 1 ? 4 : 0), lines, isNote })
+    cursorY += rowH
+  }
+  const H = Math.max(HEADER_H + BASE_ROW_H * 2, cursorY) + 10
 
   return (
     <svg
@@ -224,7 +255,7 @@ function SequenceSvg({
           <g key={actor.id}>
             <text
               x={x}
-              y={14}
+              y={15}
               textAnchor="middle"
               className="fill-current text-[12px] font-semibold"
             >
@@ -243,34 +274,46 @@ function SequenceSvg({
         )
       })}
       {steps.slice(0, revealed).map((step, i) => {
-        const y = HEADER_H + i * ROW_H + ROW_H / 2
+        const layout = layouts[i]
+        const y = layout.y
         const x1 = laneX(step.from)
         const bad = step.status !== "ok"
-        const stroke = bad ? "#d97706" : "currentColor"
-        if (!step.to || step.to === step.from) {
-          // Single-actor timer/note: a small tag on the lifeline.
+        const stroke = bad ? "#B85028" : "currentColor"
+        if (layout.isNote) {
+          const longest = Math.max(...layout.lines.map((l) => l.length))
+          const boxW = Math.max(96, Math.min(LANE_W - 10, Math.ceil(longest * 6.2) + 18))
+          const boxH = layout.lines.length > 1 ? 32 : 22
+          const boxX = Math.max(4, Math.min(W - boxW - 4, x1 - boxW / 2))
+          const textX = boxX + boxW / 2
+          const firstLineY = layout.lines.length > 1 ? y - 3 : y + 3
           return (
             <g key={i}>
               <rect
-                x={x1 - 52}
-                y={y - 12}
-                width={104}
-                height={20}
+                x={boxX}
+                y={y - boxH / 2}
+                width={boxW}
+                height={boxH}
                 rx={4}
                 fill="currentColor"
                 fillOpacity="0.06"
                 stroke={stroke}
                 strokeOpacity="0.5"
               />
-              <text x={x1} y={y + 2} textAnchor="middle" className="fill-current text-xs">
-                {truncate(step.label, 18)}
+              <text textAnchor="middle" className="fill-current text-[10.5px]">
+                {layout.lines.map((line, lineIdx) => (
+                  <tspan key={lineIdx} x={textX} y={firstLineY + lineIdx * 12}>
+                    {line}
+                  </tspan>
+                ))}
               </text>
             </g>
           )
         }
-        const x2 = laneX(step.to)
+        const x2 = laneX(step.to!)
         const dir = x2 > x1 ? 1 : -1
         const xEnd = step.status === "lost" ? x1 + (x2 - x1) * 0.55 : x2 - dir * 6
+        const labelX = (x1 + x2) / 2
+        const labelTopY = y - 7 - (layout.lines.length - 1) * 12
         return (
           <g key={i} stroke={stroke} strokeOpacity={bad ? 0.9 : 0.75}>
             <line
@@ -294,15 +337,12 @@ function SequenceSvg({
                 fillOpacity={bad ? 0.9 : 0.75}
               />
             )}
-            <text
-              x={(x1 + x2) / 2}
-              y={y - 6}
-              textAnchor="middle"
-              stroke="none"
-              className="fill-current text-xs"
-            >
-              {truncate(step.label, 30)}
-              {step.status !== "ok" ? ` (${step.status})` : ""}
+            <text textAnchor="middle" stroke="none" className="fill-current text-[10.5px]">
+              {layout.lines.map((line, lineIdx) => (
+                <tspan key={lineIdx} x={labelX} y={labelTopY + lineIdx * 12}>
+                  {line}
+                </tspan>
+              ))}
             </text>
           </g>
         )
@@ -311,6 +351,29 @@ function SequenceSvg({
   )
 }
 
+function wrapSvgText(text: string, maxChars: number, maxLines = 2): string[] {
+  const words = text.split(/\s+/).filter(Boolean)
+  if (words.length === 0) return [text]
+  const lines: string[] = []
+  let current = ""
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word
+    if (candidate.length <= maxChars || !current) {
+      current = candidate
+    } else {
+      lines.push(current)
+      current = word
+    }
+  }
+  if (current) lines.push(current)
+  if (lines.length <= maxLines) {
+    return lines.map((line) => truncate(line, maxChars + 2))
+  }
+  const head = lines.slice(0, maxLines - 1)
+  const tail = lines.slice(maxLines - 1).join(" ")
+  return [...head, truncate(tail, maxChars)]
+}
+
 function truncate(text: string, max: number): string {
-  return text.length > max ? text.slice(0, max - 1) + "…" : text
+  return text.length > max ? text.slice(0, Math.max(1, max - 1)) + "…" : text
 }

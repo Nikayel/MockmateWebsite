@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useId, useMemo } from "react"
 import { DiagramFrame } from "./primitives/DiagramFrame"
 import { StepControls } from "./primitives/StepControls"
 import { useStepPlayer } from "./primitives/useStepPlayer"
@@ -18,44 +18,21 @@ import type { TopologySpec } from "@/lib/tutorials/diagrams/schema"
  * solid (sync), dashed (async), dotted (replication) or a curved return arc (feedback),
  * with the kind carried by the stroke pattern and never by color alone.
  *
- * ## Three things this file gets right that it previously got wrong
- *
- * **1. Everything is in the server HTML.** The staged reveal used to FILTER nodes and edges
- * to the visible set, and `useStepPlayer` starts at index 0, so `renderToStaticMarkup`
- * emitted stage 1 of N and nothing else. Measured on 2026-08-13: 57 of 87 node labels were
- * missing from the server HTML across all 14 authored diagrams. `/learn` lesson pages are
- * statically generated and are the site's main organic-traffic surface, so Googlebot was
- * indexing a fraction of each architecture we were trying to rank on, and every reader
- * before hydration saw a truncated system. The reveal is now a client ENHANCEMENT that
- * dims later stages after mount, rather than a client feature that adds them. That inverts
- * the default from "nothing until JS" to "everything until JS narrows it", which is the
- * correct default for indexed content and for `prefers-reduced-motion`.
- *
- * Later-stage nodes are dimmed with opacity rather than removed, and `aria-hidden` on the
- * SVG means no assistive technology ever sees a half-built graph regardless of step.
- *
- * **2. Labels wrap instead of truncating.** `NODE_W` was 116 with labels sliced at 18
- * characters, which truncated 45 of the corpus's node labels. That matters more than it
- * looks: the ASCII drawings being replaced integrate the qualifier BESIDE the component
- * ("Redis (atomic Lua)"), and slicing evicts it, introducing a split-attention cost the
- * drawing did not have. Nodes now size to their wrapped label.
- *
- * **3. The structure reaches a screen reader.** The `<svg>` stays `aria-hidden` — a
- * two-dimensional graph read as a flat label is worse than useless — and a visually-hidden
- * adjacency list carries the same information in navigable form. See
- * `lib/tutorials/diagrams/topology-description.ts`.
+ * Every node is in the server HTML (dimmed, never filtered, for later stages) and a
+ * visually-hidden adjacency list exposes the graph structure to assistive tech.
  */
 
+/** Warm-editorial categorical accents aligned to CodeSparring's house palette. */
 const KIND_TINT: Record<TopologySpec["nodes"][number]["kind"], string> = {
-  client: "#64748b",
-  lb: "#059669",
-  service: "#2563eb",
-  db: "#d97706",
-  cache: "#7c3aed",
-  queue: "#0891b2",
-  cdn: "#0d9488",
-  zone: "#a1a1aa",
-  external: "#78716c",
+  client: "#6C685F",
+  lb: "#1D9E75",
+  service: "#245A5E",
+  db: "#BD6A39",
+  cache: "#7E4E76",
+  queue: "#B87D2A",
+  cdn: "#3B6E8C",
+  zone: "#8A847A",
+  external: "#78716C",
 }
 
 /** Wrapped labels need a wider box than the old 116, and a per-line height to stack into. */
@@ -69,6 +46,8 @@ const COL_GAP = 64
 const ROW_GAP = 30
 const PAD = 18
 const GROUP_PAD = 12
+const GROUP_HEADER_H = 14
+const PARALLEL_OFFSET_STEP = 12
 
 /**
  * Greedy word wrap to at most three lines.
@@ -91,8 +70,6 @@ function wrapLabel(label: string, maxChars: number): string[] {
   }
   if (current) lines.push(current)
   if (lines.length <= 3) return lines
-  // Fold the tail into the third line rather than dropping it: an over-long third line is
-  // ugly, and losing the end of a component name is wrong.
   return [lines[0], lines[1], lines.slice(2).join(" ")]
 }
 
@@ -100,6 +77,14 @@ interface NodeBox {
   lines: string[]
   width: number
   height: number
+}
+
+interface PlacedNode {
+  cx: number
+  cy: number
+  w: number
+  h: number
+  lines: string[]
 }
 
 function measureNode(label: string): NodeBox {
@@ -110,9 +95,47 @@ function measureNode(label: string): NodeBox {
   return { lines, width, height: NODE_PAD_Y + lines.length * LINE_H }
 }
 
+/**
+ * Intersect a ray leaving `(originX, originY)` along `(dirX, dirY)` with the axis-aligned
+ * rectangle of `box` expanded by `pad` pixels on every side. Used to clip edges cleanly to
+ * source and target box perimeters so arrowheads sit visibly on node borders.
+ */
+function clipRayToBox(
+  originX: number,
+  originY: number,
+  dirX: number,
+  dirY: number,
+  box: PlacedNode,
+  pad: number
+): { x: number; y: number } {
+  const left = box.cx - box.w / 2 - pad
+  const right = box.cx + box.w / 2 + pad
+  const top = box.cy - box.h / 2 - pad
+  const bottom = box.cy + box.h / 2 + pad
+
+  const tx =
+    dirX > 1e-6
+      ? (right - originX) / dirX
+      : dirX < -1e-6
+        ? (left - originX) / dirX
+        : Number.POSITIVE_INFINITY
+  const ty =
+    dirY > 1e-6
+      ? (bottom - originY) / dirY
+      : dirY < -1e-6
+        ? (top - originY) / dirY
+        : Number.POSITIVE_INFINITY
+
+  const t = Math.max(0, Math.min(tx, ty))
+  if (!Number.isFinite(t)) return { x: originX, y: originY }
+  return { x: originX + dirX * t, y: originY + dirY * t }
+}
+
 export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
+  const rawId = useId()
+  const markerId = `topo-arrow-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`
   const staged = spec.reveal !== "all" && !!spec.stages
-  const stages = spec.stages ?? []
+  const stages = useMemo(() => spec.stages ?? [], [spec.stages])
   const player = useStepPlayer(Math.max(1, stages.length))
 
   const positions = useMemo(() => layoutTopology(spec), [spec])
@@ -136,58 +159,120 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
   }, [stages])
 
   const horizontal = spec.layout !== "tb"
+  const hasGroups = (spec.groups?.length ?? 0) > 0
 
-  // Column and row extents drive the canvas. Both are derived from the widest box in each
-  // track so a wrapped three-line label cannot overlap its neighbour.
+  // Column and row extents drive the canvas. Reserve extra top/side margin whenever
+  // swimlane groups are present so group borders and headers stay strictly inside 0..W / 0..H.
   const geometry = useMemo(() => {
+    const padLeft = hasGroups ? PAD + GROUP_PAD : PAD
+    const padRight = hasGroups ? PAD + GROUP_PAD : PAD
+    const padTop = hasGroups ? PAD + GROUP_PAD + GROUP_HEADER_H : PAD
+    const padBottom = hasGroups ? PAD + GROUP_PAD : PAD
+
+    const alongStartPad = horizontal ? padLeft : padTop
+    const alongEndPad = horizontal ? padRight : padBottom
+    const acrossStartPad = horizontal ? padTop : padLeft
+    const acrossEndPad = horizontal ? padBottom : padRight
+
     const colSize = new Map<number, number>()
     const rowSize = new Map<number, number>()
     for (const node of spec.nodes) {
       const p = positions.get(node.id) ?? { col: 0, row: 0 }
       const box = boxes.get(node.id)!
-      // In LR the column advances along x (node width); in TB it advances along y (height).
       const along = horizontal ? box.width : box.height
       const across = horizontal ? box.height : box.width
       colSize.set(p.col, Math.max(colSize.get(p.col) ?? 0, along))
       rowSize.set(p.row, Math.max(rowSize.get(p.row) ?? 0, across))
     }
+
     const colOffset = new Map<number, number>()
-    let running = PAD
+    let running = alongStartPad
     for (const col of [...colSize.keys()].sort((a, b) => a - b)) {
       colOffset.set(col, running)
       running += colSize.get(col)! + COL_GAP
     }
-    const alongTotal = running - COL_GAP + PAD
+    const alongTotal = running - COL_GAP + alongEndPad
 
     const rowOffset = new Map<number, number>()
-    let acrossRunning = PAD
+    let acrossRunning = acrossStartPad
     for (const row of [...rowSize.keys()].sort((a, b) => a - b)) {
       rowOffset.set(row, acrossRunning)
       acrossRunning += rowSize.get(row)! + ROW_GAP
     }
-    const acrossTotal = acrossRunning - ROW_GAP + PAD
+    const acrossTotal = acrossRunning - ROW_GAP + acrossEndPad
 
-    return { colSize, rowSize, colOffset, rowOffset, alongTotal, acrossTotal }
-  }, [spec, positions, boxes, horizontal])
+    const placed = new Map<string, PlacedNode>()
+    for (const node of spec.nodes) {
+      const p = positions.get(node.id) ?? { col: 0, row: 0 }
+      const box = boxes.get(node.id)!
+      const alongStart = colOffset.get(p.col) ?? alongStartPad
+      const alongSpan = colSize.get(p.col) ?? 0
+      const acrossStart = rowOffset.get(p.row) ?? acrossStartPad
+      const acrossSpan = rowSize.get(p.row) ?? 0
+      const alongCentre = alongStart + alongSpan / 2
+      const acrossCentre = acrossStart + acrossSpan / 2
+      placed.set(node.id, {
+        cx: horizontal ? alongCentre : acrossCentre,
+        cy: horizontal ? acrossCentre : alongCentre,
+        w: box.width,
+        h: box.height,
+        lines: box.lines,
+      })
+    }
 
-  /** Top-left and centre of one node in canvas coordinates. */
-  const rect = (id: string) => {
-    const p = positions.get(id) ?? { col: 0, row: 0 }
-    const box = boxes.get(id)!
-    const alongStart = geometry.colOffset.get(p.col) ?? PAD
-    const alongSpan = geometry.colSize.get(p.col) ?? 0
-    const acrossStart = geometry.rowOffset.get(p.row) ?? PAD
-    const acrossSpan = geometry.rowSize.get(p.row) ?? 0
-    // Centre each node inside its track so a fan-out of unequal boxes reads straight.
-    const alongCentre = alongStart + alongSpan / 2
-    const acrossCentre = acrossStart + acrossSpan / 2
-    const cx = horizontal ? alongCentre : acrossCentre
-    const cy = horizontal ? acrossCentre : alongCentre
-    return { cx, cy, w: box.width, h: box.height, lines: box.lines }
-  }
+    let baseW = horizontal ? alongTotal : acrossTotal
+    let baseH = horizontal ? acrossTotal : alongTotal
 
-  const W = horizontal ? geometry.alongTotal : geometry.acrossTotal
-  const H = horizontal ? geometry.acrossTotal : geometry.alongTotal
+    // Reserve canvas space for return arcs and their labels so curves never clip outside viewBox.
+    if (returns.size > 0) {
+      spec.edges.forEach((edge, i) => {
+        if (!returns.has(i)) return
+        const a = placed.get(edge.from)
+        const b = placed.get(edge.to)
+        if (!a || !b) return
+        const bow = horizontal ? Math.max(46, Math.abs(a.cx - b.cx) / 3) : 46
+        if (horizontal) {
+          const y1 = a.cy + a.h / 2
+          const y2 = b.cy + b.h / 2 + 2
+          const maxCurveY = Math.max(y1, y2) + bow * 0.75
+          baseH = Math.max(baseH, Math.ceil(maxCurveY + 20))
+        } else {
+          const x1 = a.cx + a.w / 2
+          const x2 = b.cx + b.w / 2 + 2
+          const maxCurveX = Math.max(x1, x2) + bow * 0.75
+          const labelHalfW = edge.label ? Math.ceil(edge.label.length * 2.8) + 8 : 0
+          baseW = Math.max(baseW, Math.ceil(maxCurveX + Math.max(18, labelHalfW + 8)))
+        }
+      })
+    }
+
+    return { placed, W: Math.ceil(baseW), H: Math.ceil(baseH) }
+  }, [spec, positions, boxes, horizontal, hasGroups, returns])
+
+  // Group parallel/bidirectional non-return edges by unordered endpoint pair for lateral offsets.
+  const parallelMeta = useMemo(() => {
+    const groups = new Map<string, number[]>()
+    spec.edges.forEach((edge, i) => {
+      if (returns.has(i) || edge.from === edge.to) return
+      const key = edge.from < edge.to ? `${edge.from}\0${edge.to}` : `${edge.to}\0${edge.from}`
+      const list = groups.get(key)
+      if (list) list.push(i)
+      else groups.set(key, [i])
+    })
+    const meta = new Map<number, { offset: number; firstId: string; secondId: string }>()
+    for (const [key, indexes] of groups) {
+      if (indexes.length <= 1) continue
+      const [firstId, secondId] = key.split("\0")
+      indexes.forEach((edgeIdx, slot) => {
+        const offset = (slot - (indexes.length - 1) / 2) * PARALLEL_OFFSET_STEP
+        meta.set(edgeIdx, { offset, firstId, secondId })
+      })
+    }
+    return meta
+  }, [spec.edges, returns])
+
+  const rect = (id: string) => geometry.placed.get(id)
+  const { W, H } = geometry
 
   const stage = stages[player.index]
   const description = useMemo(() => buildTopologyDescription(spec), [spec])
@@ -195,10 +280,7 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
 
   /**
    * Opacity for a node or edge at the current step.
-   *
    * Full for anything already revealed, dimmed (never removed) for what is still to come.
-   * Keeping the later stages in the DOM is what makes the server HTML complete; dimming is
-   * what preserves the staged reveal for a reader who has JavaScript.
    */
   const revealOpacity = (id: string): number => {
     if (!staged) return 1
@@ -225,7 +307,8 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          style={{ width: W, height: H, maxWidth: "100%" }}
+          style={{ width: W, height: H }}
+          className="shrink-0"
           // Hidden on purpose: the adjacency list below carries the same information in a
           // form a screen reader can navigate, which a flat label on a 2-D graph cannot.
           aria-hidden="true"
@@ -233,7 +316,7 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
         >
           <defs>
             <marker
-              id="topo-arrow"
+              id={markerId}
               viewBox="0 0 8 8"
               refX="7"
               refY="4"
@@ -241,17 +324,17 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 0 0 L 8 4 L 0 8 z" fill="currentColor" opacity="0.6" />
+              <path d="M 0 0 L 8 4 L 0 8 z" fill="currentColor" opacity="0.7" />
             </marker>
           </defs>
 
           {/* Swimlanes first, so every box and arrow draws on top of its container. */}
           {spec.groups?.map((group) => {
-            const members = group.nodes.map(rect).filter(Boolean)
+            const members = group.nodes.map(rect).filter((m): m is PlacedNode => m !== undefined)
             if (members.length === 0) return null
             const left = Math.min(...members.map((m) => m.cx - m.w / 2)) - GROUP_PAD
             const right = Math.max(...members.map((m) => m.cx + m.w / 2)) + GROUP_PAD
-            const top = Math.min(...members.map((m) => m.cy - m.h / 2)) - GROUP_PAD - 10
+            const top = Math.min(...members.map((m) => m.cy - m.h / 2)) - GROUP_PAD - 12
             const bottom = Math.max(...members.map((m) => m.cy + m.h / 2)) + GROUP_PAD
             return (
               <g key={group.id} opacity={Math.max(...group.nodes.map(revealOpacity))}>
@@ -271,7 +354,7 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
                 <text
                   x={left + 8}
                   y={top + 12}
-                  className="fill-current text-[9px] font-semibold uppercase opacity-60"
+                  className="fill-current text-[9px] font-semibold uppercase opacity-65"
                 >
                   {group.label}
                 </text>
@@ -285,50 +368,109 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
             if (!a || !b) return null
             const dash =
               edge.kind === "async" ? "6 4" : edge.kind === "replication" ? "2 3" : undefined
-            const isReturn = returns.has(i)
-            // A return arc bows away from the flow so it reads as deliberate rather than as
-            // the layout bug a backwards straight line used to be.
-            const bow = horizontal ? Math.max(46, Math.abs(a.cx - b.cx) / 3) : 46
-            const path = isReturn
-              ? horizontal
-                ? `M ${a.cx} ${a.cy + a.h / 2} C ${a.cx} ${a.cy + a.h / 2 + bow}, ${b.cx} ${b.cy + b.h / 2 + bow}, ${b.cx} ${b.cy + b.h / 2}`
-                : `M ${a.cx + a.w / 2} ${a.cy} C ${a.cx + a.w / 2 + bow} ${a.cy}, ${b.cx + b.w / 2 + bow} ${b.cy}, ${b.cx + b.w / 2} ${b.cy}`
-              : `M ${a.cx} ${a.cy} L ${b.cx} ${b.cy}`
-            const midX = isReturn
-              ? horizontal
-                ? (a.cx + b.cx) / 2
-                : (a.cx + b.cx) / 2 + bow * 0.75
-              : (a.cx + b.cx) / 2
-            const midY = isReturn
-              ? horizontal
-                ? (a.cy + b.cy) / 2 + a.h / 2 + bow * 0.75
-                : (a.cy + b.cy) / 2
-              : (a.cy + b.cy) / 2 - 5
+            const isReturn = returns.has(i) || edge.from === edge.to
+
+            let path: string
+            let midX: number
+            let midY: number
+
+            if (isReturn) {
+              const bow = horizontal ? Math.max(46, Math.abs(a.cx - b.cx) / 3) : 46
+              if (horizontal) {
+                const x1 = a.cx
+                const y1 = a.cy + a.h / 2
+                const x2 = b.cx
+                const y2 = b.cy + b.h / 2 + 2
+                path = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${(y1 + bow).toFixed(1)}, ${x2.toFixed(1)} ${(y2 + bow).toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`
+                midX = (x1 + x2) / 2
+                midY = (y1 + y2) / 2 + bow * 0.75
+              } else {
+                const x1 = a.cx + a.w / 2
+                const y1 = a.cy
+                const x2 = b.cx + b.w / 2 + 2
+                const y2 = b.cy
+                path = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + bow).toFixed(1)} ${y1.toFixed(1)}, ${(x2 + bow).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`
+                midX = (x1 + x2) / 2 + bow * 0.75
+                midY = (y1 + y2) / 2
+              }
+            } else {
+              const parallel = parallelMeta.get(i)
+              let nx = 0
+              let ny = 0
+              let offset = 0
+              if (parallel) {
+                const p1 = rect(parallel.firstId) ?? a
+                const p2 = rect(parallel.secondId) ?? b
+                const cdx = p2.cx - p1.cx
+                const cdy = p2.cy - p1.cy
+                const clen = Math.hypot(cdx, cdy) || 1
+                nx = -cdy / clen
+                ny = cdx / clen
+                const maxSafeOffset = Math.max(4, Math.min(a.w, a.h, b.w, b.h) / 2 - 6)
+                offset = Math.max(-maxSafeOffset, Math.min(maxSafeOffset, parallel.offset))
+              }
+
+              const ax = a.cx + nx * offset
+              const ay = a.cy + ny * offset
+              const bx = b.cx + nx * offset
+              const by = b.cy + ny * offset
+              const dx = bx - ax
+              const dy = by - ay
+              const dist = Math.hypot(dx, dy) || 1
+              const ux = dx / dist
+              const uy = dy / dist
+
+              const start = clipRayToBox(ax, ay, ux, uy, a, 0)
+              const end = clipRayToBox(bx, by, -ux, -uy, b, 2)
+              const startDist = Math.hypot(start.x - ax, start.y - ay)
+              const endDist = Math.hypot(end.x - bx, end.y - by)
+              const safeStart = startDist + endDist < dist ? start : { x: ax, y: ay }
+              const safeEnd = startDist + endDist < dist ? end : { x: bx, y: by }
+
+              path = `M ${safeStart.x.toFixed(1)} ${safeStart.y.toFixed(1)} L ${safeEnd.x.toFixed(1)} ${safeEnd.y.toFixed(1)}`
+              const labelShift = offset === 0 ? 0 : Math.sign(offset) * 5
+              midX = (safeStart.x + safeEnd.x) / 2 + nx * labelShift
+              midY = (safeStart.y + safeEnd.y) / 2 + ny * labelShift - (offset === 0 ? 5 : 0)
+            }
+
+            const labelWidth = edge.label ? Math.ceil(edge.label.length * 5.1) + 8 : 0
+
             return (
               <g
                 key={`${edge.from}-${edge.to}-${i}`}
                 stroke="currentColor"
-                strokeOpacity="0.5"
+                strokeOpacity="0.55"
                 opacity={edgeOpacity(edge.from, edge.to)}
                 data-edge-kind={edge.kind}
+                data-edge-index={i}
               >
                 <path
                   d={path}
                   fill="none"
                   strokeWidth={1.5}
                   strokeDasharray={isReturn && !dash ? "5 3" : dash}
-                  markerEnd="url(#topo-arrow)"
+                  markerEnd={`url(#${markerId})`}
                 />
                 {edge.label && (
-                  <text
-                    x={midX}
-                    y={midY}
-                    textAnchor="middle"
-                    stroke="none"
-                    className="fill-current text-[9px] opacity-70"
-                  >
-                    {edge.label}
-                  </text>
+                  <g stroke="none">
+                    <rect
+                      x={midX - labelWidth / 2}
+                      y={midY - 9}
+                      width={labelWidth}
+                      height={12}
+                      rx={3}
+                      fill="var(--card)"
+                      fillOpacity="0.9"
+                    />
+                    <text
+                      x={midX}
+                      y={midY}
+                      textAnchor="middle"
+                      className="fill-current text-[9px] opacity-80"
+                    >
+                      {edge.label}
+                    </text>
+                  </g>
                 )}
               </g>
             )
@@ -336,6 +478,7 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
 
           {spec.nodes.map((node) => {
             const r = rect(node.id)
+            if (!r) return null
             const tint = KIND_TINT[node.kind]
             const firstLineY = r.cy - (r.lines.length - 1) * (LINE_H / 2) - 3
             return (
@@ -349,7 +492,7 @@ export function TopologyDiagram({ spec }: { spec: TopologySpec }) {
                   fill={tint}
                   fillOpacity="0.1"
                   stroke={tint}
-                  strokeOpacity="0.7"
+                  strokeOpacity="0.75"
                   strokeWidth={1.5}
                   strokeDasharray={
                     node.kind === "zone" || node.kind === "external" ? "5 4" : undefined

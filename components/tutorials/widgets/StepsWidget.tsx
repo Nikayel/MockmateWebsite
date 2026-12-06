@@ -53,11 +53,22 @@ function StepsBody({ spec }: { spec: StepsSpec }) {
   const onNext = () => {
     if (index >= last) return
     const next = index + 1
-    if (spec.frames[next].predict && !answered.has(next)) {
+    const nextPredict = spec.frames[next].predict
+    if (nextPredict && !answered.has(next)) {
       setGate(next)
+      announce(`Before frame ${next + 1}: ${nextPredict.question}`)
       return
     }
     goTo(next)
+  }
+
+  const onPrev = () => {
+    if (gate !== null) {
+      setGate(null)
+      announce(`Returned to frame ${index + 1} of ${spec.frames.length}.`)
+      return
+    }
+    if (index > 0) goTo(index - 1)
   }
 
   const gatedPredict = gate !== null ? spec.frames[gate].predict : undefined
@@ -97,9 +108,12 @@ function StepsBody({ spec }: { spec: StepsSpec }) {
         <>
           <div className="flex flex-col gap-1.5">
             {frame.rows.map((row, r) => (
-              <div key={r} className="flex items-center gap-1.5">
+              <div key={r} className="flex items-start gap-2">
                 {row.label !== undefined && (
-                  <span className="text-muted-foreground w-24 shrink-0 truncate text-right text-xs">
+                  <span
+                    title={row.label}
+                    className="text-muted-foreground w-32 shrink-0 pt-0.5 text-right text-xs leading-snug break-words sm:w-40"
+                  >
                     {row.label}
                   </span>
                 )}
@@ -120,7 +134,7 @@ function StepsBody({ spec }: { spec: StepsSpec }) {
             ))}
           </div>
 
-          <p className="text-foreground/90 border-border/70 bg-muted/20 rounded-md border px-3 py-2 text-sm">
+          <p className="text-foreground/90 border-border/70 bg-card/80 rounded-md border px-3 py-2 text-sm">
             {frame.note}
           </p>
         </>
@@ -131,8 +145,8 @@ function StepsBody({ spec }: { spec: StepsSpec }) {
           type="button"
           size="sm"
           variant="outline"
-          disabled={index === 0 || gate !== null}
-          onClick={() => goTo(index - 1)}
+          disabled={index === 0 && gate === null}
+          onClick={onPrev}
         >
           Prev
         </Button>

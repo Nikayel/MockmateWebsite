@@ -11,15 +11,15 @@ import {
   kafkaAckedWriteSurvives,
 } from "@/lib/tutorials/widgets/quorum-math"
 import type { QuorumSpec } from "@/lib/tutorials/widgets/schema"
-import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { GuessCallout, useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { WidgetSlider } from "./WidgetSlider"
 
 /**
- * The `quorum` family: N/R/W sliders plus kill-a-replica over pure overlap math.
+ * The `quorum` family: N/R/W sliders plus kill/corrupt controls over pure overlap math.
  * Directly confronts the R+W>N misconception: the overlap verdict is a word plus an
- * icon, and killing replicas shows write/read availability changing live. Presets
- * relabel the same engine for Kafka (RF / min.insync, acked-write survival) and BFT
- * (3f+1). Sliders are native ranges with aria-valuetext; replica dots pair with the
- * text read-outs, never color alone.
+ * icon, and failing replicas shows write/read availability or BFT consensus safety
+ * changing live. Presets relabel the same engine for Kafka (RF / min.insync) and BFT
+ * (3f+1). Once exploring, every control unlocks immediately.
  */
 export function QuorumWidget({ spec }: { spec: QuorumSpec }) {
   const [resetKey, setResetKey] = useState(0)
@@ -36,6 +36,29 @@ export function QuorumWidget({ spec }: { spec: QuorumSpec }) {
 
 type Phase = "predict" | "worked" | "explore"
 
+function describeQuorum(spec: QuorumSpec, n: number, r: number, w: number, killed: number): string {
+  if (spec.preset === "bft") {
+    const f = bftTolerated(n)
+    if (f === 0) {
+      return `${n} nodes cannot tolerate even 1 Byzantine fault (minimum is 3f + 1 = 4). ${killed} corrupted.`
+    }
+    const holds = killed <= f
+    return `${n} nodes tolerate ${f} Byzantine ${f === 1 ? "node" : "nodes"}. With ${killed} corrupted: ${holds ? "consensus holds" : "consensus broken, faulty nodes exceed f"}.`
+  }
+  if (spec.preset === "kafka") {
+    const kafka = kafkaAckedWriteSurvives({
+      replicationFactor: n,
+      minInsync: w,
+      killedBrokers: killed,
+    })
+    return `RF ${n}, min.insync ${w}, ${killed} down: ${kafka.writable ? "still writable" : "writes rejected"}; acked writes ${kafka.ackedSurvives ? "survive" : "can be lost"}.`
+  }
+  const analysis = analyzeQuorum(n, r, w)
+  const writeOk = availableUnderFailures(n, w, killed)
+  const readOk = availableUnderFailures(n, r, killed)
+  return `N ${n}, R ${r}, W ${w}: overlap ${analysis.overlapGuaranteed ? "guaranteed" : "NOT guaranteed"}; with ${killed} down, writes ${writeOk ? "available" : "blocked"} and reads ${readOk ? "available" : "blocked"}.`
+}
+
 function QuorumBody({ spec }: { spec: QuorumSpec }) {
   const { announce } = useWidgetA11y()
   const [phase, setPhase] = useState<Phase>("predict")
@@ -44,7 +67,6 @@ function QuorumBody({ spec }: { spec: QuorumSpec }) {
   const [r, setR] = useState(Math.min(spec.r ?? 1, spec.n))
   const [w, setW] = useState(Math.min(spec.w ?? spec.n, spec.n))
   const [killed, setKilled] = useState(0)
-  const [unlocked, setUnlocked] = useState(1)
 
   const clampAll = (nextN: number) => {
     setN(nextN)
@@ -61,48 +83,13 @@ function QuorumBody({ spec }: { spec: QuorumSpec }) {
       ? kafkaAckedWriteSurvives({ replicationFactor: n, minInsync: w, killedBrokers: killed })
       : null
   const f = bftTolerated(n)
+  const isBft = spec.preset === "bft"
+  const bftHolds = f > 0 && killed <= f
 
-  const describe = () => {
-    if (spec.preset === "bft")
-      return `${n} nodes tolerate ${f} Byzantine ${f === 1 ? "node" : "nodes"} (3f plus 1).`
-    if (spec.preset === "kafka")
-      return `RF ${n}, min.insync ${w}, ${killed} down: ${kafka!.writable ? "still writable" : "writes rejected"}; acked writes ${kafka!.ackedSurvives ? "survive" : "can be lost"}.`
-    return `N ${n}, R ${r}, W ${w}: overlap ${analysis.overlapGuaranteed ? "guaranteed" : "NOT guaranteed"}; with ${killed} down, writes ${writeOk ? "available" : "blocked"} and reads ${readOk ? "available" : "blocked"}.`
-  }
-
-  const slider = (
-    label: string,
-    value: number,
-    set: (v: number) => void,
-    min: number,
-    max: number,
-    enabled: boolean,
-    unlockTo: number
-  ) => (
-    <div className={cn("flex items-center gap-2", !enabled && "opacity-60")}>
-      <span className="text-muted-foreground w-40 shrink-0 text-xs">{label}</span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={1}
-        value={value}
-        disabled={!enabled}
-        aria-label={label}
-        aria-valuetext={String(value)}
-        onChange={(e) => {
-          set(Number(e.target.value))
-          setUnlocked((u) => Math.max(u, unlockTo))
-        }}
-        onPointerUp={() => announce(describe())}
-        onKeyUp={(e) => {
-          if (e.key.startsWith("Arrow")) announce(describe())
-        }}
-        className="accent-accent h-1.5 flex-1 cursor-pointer disabled:cursor-not-allowed"
-      />
-      <span className="text-foreground w-6 text-right font-mono text-sm tabular-nums">{value}</span>
-    </div>
-  )
+  const failLabel =
+    spec.preset === "kafka" ? "Kill a broker" : isBft ? "Corrupt a node" : "Kill a replica"
+  const failActionLabel = isBft ? "Corrupt a node" : "Kill one"
+  const restoreLabel = isBft ? "Restore all" : "Revive all"
 
   return (
     <div className="flex flex-col gap-3">
@@ -131,65 +118,100 @@ function QuorumBody({ spec }: { spec: QuorumSpec }) {
       ) : (
         <>
           {guess !== null && (
-            <p className="text-muted-foreground text-xs">
-              Your guess: {spec.predictPrompt.options[guess]}.
-            </p>
+            <GuessCallout
+              guess={spec.predictPrompt.options[guess]}
+              note={phase === "worked" ? "Compare with the worked example below." : ""}
+            />
           )}
 
-          {/* Replica dots: filled = alive, crossed = killed. Text read-outs carry meaning. */}
+          {/* Replica dots: filled = healthy/honest, crossed = killed/corrupted. Text carries meaning. */}
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: n }, (_, i) => (
-              <span
-                key={i}
-                className={cn(
-                  "flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold",
-                  i < n - killed
-                    ? "border-success/60 bg-success/10 text-success"
-                    : "border-border text-muted-foreground bg-transparent line-through"
-                )}
-              >
-                {i + 1}
-              </span>
-            ))}
+            {Array.from({ length: n }, (_, i) => {
+              const healthy = i < n - killed
+              return (
+                <span
+                  key={i}
+                  className={cn(
+                    "flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold",
+                    healthy
+                      ? "border-success/60 bg-success/10 text-success"
+                      : isBft
+                        ? "border-warning/60 bg-warning/10 text-warning line-through"
+                        : "border-border text-muted-foreground bg-transparent line-through"
+                  )}
+                >
+                  {i + 1}
+                </span>
+              )
+            })}
           </div>
 
-          <div className="flex flex-col gap-2">
-            {slider(
-              spec.preset === "kafka" ? "Replication factor (RF)" : "Replicas (N)",
-              n,
-              clampAll,
-              3,
-              7,
-              phase === "explore",
-              2
+          <div className="flex flex-col gap-3">
+            <WidgetSlider
+              label={spec.preset === "kafka" ? "Replication factor (RF)" : "Replicas (N)"}
+              min={3}
+              max={7}
+              step={1}
+              value={n}
+              displayValue={String(n)}
+              valuetext={String(n)}
+              minLabel="3"
+              maxLabel="7"
+              disabled={phase !== "explore"}
+              onChange={clampAll}
+              onCommit={() => announce(describeQuorum(spec, n, r, w, killed))}
+            />
+            {!isBft && (
+              <WidgetSlider
+                label={spec.preset === "kafka" ? "min.insync.replicas" : "Write quorum (W)"}
+                min={1}
+                max={n}
+                step={1}
+                value={w}
+                displayValue={String(w)}
+                valuetext={String(w)}
+                minLabel="1"
+                maxLabel={String(n)}
+                disabled={phase !== "explore"}
+                onChange={setW}
+                onCommit={() => announce(describeQuorum(spec, n, r, w, killed))}
+              />
             )}
-            {spec.preset !== "bft" &&
-              slider(
-                spec.preset === "kafka" ? "min.insync.replicas" : "Write quorum (W)",
-                w,
-                setW,
-                1,
-                n,
-                phase === "explore" && unlocked >= 2,
-                3
+            {spec.preset === "dynamo" && (
+              <WidgetSlider
+                label="Read quorum (R)"
+                min={1}
+                max={n}
+                step={1}
+                value={r}
+                displayValue={String(r)}
+                valuetext={String(r)}
+                minLabel="1"
+                maxLabel={String(n)}
+                disabled={phase !== "explore"}
+                onChange={setR}
+                onCommit={() => announce(describeQuorum(spec, n, r, w, killed))}
+              />
+            )}
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-2",
+                phase !== "explore" && "opacity-60"
               )}
-            {spec.preset === "dynamo" &&
-              slider("Read quorum (R)", r, setR, 1, n, phase === "explore" && unlocked >= 3, 3)}
-            <div className={cn("flex items-center gap-2", phase !== "explore" && "opacity-60")}>
-              <span className="text-muted-foreground w-40 shrink-0 text-xs">
-                {spec.preset === "kafka" ? "Kill a broker" : "Kill a replica"}
-              </span>
+            >
+              <span className="text-muted-foreground w-40 shrink-0 text-xs">{failLabel}</span>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 disabled={phase !== "explore" || killed >= n - 1}
                 onClick={() => {
-                  setKilled((k) => k + 1)
-                  announce(describe())
+                  const nextKilled = Math.min(n - 1, killed + 1)
+                  setKilled(nextKilled)
+                  announce(describeQuorum(spec, n, r, w, nextKilled))
                 }}
               >
-                Kill one
+                {failActionLabel}
               </Button>
               <Button
                 type="button"
@@ -198,15 +220,15 @@ function QuorumBody({ spec }: { spec: QuorumSpec }) {
                 disabled={phase !== "explore" || killed === 0}
                 onClick={() => {
                   setKilled(0)
-                  announce("All replicas restored.")
+                  announce(describeQuorum(spec, n, r, w, 0))
                 }}
               >
-                Revive all
+                {restoreLabel}
               </Button>
             </div>
           </div>
 
-          <div className="border-border/70 bg-muted/20 flex flex-col gap-1 rounded-md border px-3 py-2 text-sm">
+          <div className="border-border/70 bg-card/80 flex flex-col gap-1 rounded-md border px-3 py-2 text-sm">
             {spec.preset === "dynamo" && (
               <>
                 <Readout ok={analysis.overlapGuaranteed}>
@@ -237,11 +259,29 @@ function QuorumBody({ spec }: { spec: QuorumSpec }) {
                 </Readout>
               </>
             )}
-            {spec.preset === "bft" && (
-              <Readout ok={f > 0}>
-                {n} nodes tolerate {f} Byzantine {f === 1 ? "node" : "nodes"}: quorums of{" "}
-                {2 * f + 1} overlap in at least {f + 1} nodes, so one honest node bridges them.
-              </Readout>
+            {isBft && (
+              <>
+                {f === 0 ? (
+                  <Readout ok={false}>
+                    {n} nodes cannot tolerate even 1 Byzantine fault (minimum is 3f + 1 = 4).
+                  </Readout>
+                ) : (
+                  <Readout ok={true}>
+                    {n} nodes tolerate {f} Byzantine {f === 1 ? "node" : "nodes"}: quorums of{" "}
+                    {2 * f + 1} overlap in at least {f + 1} {f + 1 === 1 ? "node" : "nodes"}, so one
+                    honest node bridges them.
+                  </Readout>
+                )}
+                <Readout ok={bftHolds}>
+                  {killed === 0
+                    ? f > 0
+                      ? `0 corrupted nodes: consensus holds (at most ${f} faulty tolerated).`
+                      : "0 corrupted nodes, but any single Byzantine fault breaks safety."
+                    : killed <= f
+                      ? `${killed} corrupted ${killed === 1 ? "node" : "nodes"} (<= f = ${f}): consensus holds.`
+                      : `${killed} corrupted ${killed === 1 ? "node" : "nodes"} (> f = ${f}): consensus BROKEN; faulty nodes exceed f.`}
+                </Readout>
+              </>
             )}
           </div>
 

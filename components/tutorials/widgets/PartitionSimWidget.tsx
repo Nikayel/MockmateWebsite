@@ -14,15 +14,13 @@ import {
   type WorldState,
 } from "@/lib/tutorials/widgets/partition-math"
 import type { PartitionSimSpec } from "@/lib/tutorials/widgets/schema"
-import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { GuessCallout, useWidgetA11y, WidgetFrame } from "./WidgetFrame"
 
 /**
  * The `partition-sim` family: the learner GENERATES the divergence themselves.
- * Story-ordered controls: partition the network, pick CP or AP, fire the scripted
- * writes one by one (watching each side's state and the refusals), then heal under a
- * merge strategy and read the baked outcome: LWW names the write it silently
- * dropped; version vectors surface siblings; CRDTs lose nothing. All outcomes come
- * from partition-math; the widget renders and narrates.
+ * Partition the network, pick CP or AP, fire the scripted writes one by one, then heal
+ * under any merge strategy — and switch strategies after heal to compare LWW, version
+ * vectors, and CRDTs side-by-side without resetting.
  */
 export function PartitionSimWidget({ spec }: { spec: PartitionSimSpec }) {
   const [resetKey, setResetKey] = useState(0)
@@ -46,6 +44,18 @@ const STRATEGY_LABEL: Record<MergeStrategy, string> = {
   "crdt-set": "set-union CRDT",
 }
 
+function formatReplicaValue(
+  state: ReplicaState,
+  kind: PartitionSimSpec["kind"],
+  siblings?: string[]
+): string {
+  if (siblings && siblings.length > 0) return siblings.join(" | ")
+  if (kind === "register") return state.register ? state.register.value : "empty"
+  if (kind === "counter") return String(state.counter.A + state.counter.B)
+  if (kind === "set") return state.elements.length ? state.elements.join(", ") : "empty"
+  return "empty"
+}
+
 function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
   const { announce } = useWidgetA11y()
   const [phase, setPhase] = useState<Phase>("predict")
@@ -57,6 +67,12 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
   const [fired, setFired] = useState(0)
   const [log, setLog] = useState<string[]>([])
   const [outcome, setOutcome] = useState<MergeOutcome | null>(null)
+
+  const togglePartition = () => {
+    const next = !partitioned
+    setPartitioned(next)
+    announce(next ? "The link between A and B is cut." : "Network healthy.")
+  }
 
   const fireNext = () => {
     if (outcome || fired >= spec.writes.length) return
@@ -83,6 +99,17 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
     announce(`Partition healed. ${merged.narrative}`)
   }
 
+  const selectStrategy = (nextStrategy: MergeStrategy) => {
+    setStrategy(nextStrategy)
+    if (outcome !== null) {
+      const nextOutcome = heal(world, spec.kind, nextStrategy)
+      setOutcome(nextOutcome)
+      announce(`Re-merged with ${STRATEGY_LABEL[nextStrategy]}. ${nextOutcome.narrative}`)
+    } else {
+      announce(`Merge strategy: ${STRATEGY_LABEL[nextStrategy]}.`)
+    }
+  }
+
   const chip = (label: string, on: boolean, flip: () => void, enabled: boolean, warn = false) => (
     <button
       type="button"
@@ -101,6 +128,10 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
       {label}
     </button>
   )
+
+  const mergedDisplay = outcome
+    ? formatReplicaValue(outcome.merged, spec.kind, outcome.siblings)
+    : null
 
   return (
     <div className="flex flex-col gap-3">
@@ -129,23 +160,18 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
       ) : (
         <>
           {guess !== null && (
-            <p className="text-muted-foreground text-xs">
-              Your guess: {spec.predictPrompt.options[guess]}.
-            </p>
+            <GuessCallout
+              guess={spec.predictPrompt.options[guess]}
+              note={phase === "worked" ? "Compare with the worked example below." : ""}
+            />
           )}
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground w-28 shrink-0 text-xs">Network</span>
             {chip(
-              partitioned ? "PARTITIONED" : "healthy",
-              partitioned,
-              () => {
-                setPartitioned((p) => {
-                  const next = !p
-                  announce(next ? "The link between A and B is cut." : "Network healthy.")
-                  return next
-                })
-              },
+              outcome ? "healed" : partitioned ? "PARTITIONED" : "healthy",
+              partitioned && !outcome,
+              togglePartition,
               phase === "explore" && !outcome && fired === 0,
               true
             )}
@@ -169,7 +195,14 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
 
           <div className="grid grid-cols-2 gap-2">
             {(["A", "B"] as const).map((side) => (
-              <ReplicaPanel key={side} side={side} state={world[side]} kind={spec.kind} />
+              <ReplicaPanel
+                key={side}
+                side={side}
+                state={outcome ? outcome.merged : world[side]}
+                kind={spec.kind}
+                siblings={outcome?.siblings}
+                healed={outcome !== null}
+              />
             ))}
           </div>
 
@@ -194,11 +227,8 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
                 chip(
                   STRATEGY_LABEL[s],
                   strategy === s,
-                  () => {
-                    setStrategy(s)
-                    announce(`Merge strategy: ${STRATEGY_LABEL[s]}.`)
-                  },
-                  phase === "explore" && outcome === null && fired >= spec.writes.length
+                  () => selectStrategy(s),
+                  phase === "explore" && fired >= spec.writes.length
                 )
               )}
             <Button
@@ -237,9 +267,13 @@ function PartitionSimBody({ spec }: { spec: PartitionSimSpec }) {
               )}
             >
               <p className="text-foreground/90">{outcome.narrative}</p>
-              {outcome.siblings.length > 0 && (
-                <p className="text-foreground/80 mt-1 font-mono text-xs">
-                  siblings: {outcome.siblings.join(" | ")}
+              <p className="text-foreground mt-1.5 font-mono text-xs font-semibold tabular-nums">
+                {outcome.siblings.length > 0 ? "Siblings preserved: " : "Merged value: "}
+                {mergedDisplay}
+              </p>
+              {spec.strategies.length > 1 && (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Switch merge strategies above to compare outcomes on these same diverged writes.
                 </p>
               )}
             </div>
@@ -265,20 +299,33 @@ function ReplicaPanel({
   side,
   state,
   kind,
+  siblings,
+  healed,
 }: {
   side: "A" | "B"
   state: ReplicaState
   kind: PartitionSimSpec["kind"]
+  siblings?: string[]
+  healed: boolean
 }) {
-  let value = "empty"
-  if (kind === "register" && state.register) value = state.register.value
-  if (kind === "counter") value = String(state.counter.A + state.counter.B)
-  if (kind === "set" && state.elements.length) value = state.elements.join(", ")
+  const value = formatReplicaValue(state, kind, siblings)
   return (
-    <div className="border-border/70 bg-muted/20 rounded-md border px-3 py-2">
-      <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-        Replica {side}
-      </p>
+    <div
+      className={cn(
+        "border-border/70 bg-card/80 rounded-md border px-3 py-2",
+        healed && "border-success/50"
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+          Replica {side}
+        </p>
+        {healed && (
+          <span className="text-success font-mono text-[10px] font-medium uppercase">
+            {siblings && siblings.length > 0 ? "siblings" : "converged"}
+          </span>
+        )}
+      </div>
       <p className="text-foreground mt-0.5 font-mono text-sm tabular-nums">{value}</p>
     </div>
   )

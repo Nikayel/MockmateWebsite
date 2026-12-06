@@ -9,13 +9,13 @@ import {
   type Cure,
 } from "@/lib/tutorials/widgets/replication-math"
 import type { ReplicationLagSpec } from "@/lib/tutorials/widgets/schema"
-import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { GuessCallout, useWidgetA11y, WidgetFrame } from "./WidgetFrame"
 
 /**
  * The `replication-lag` family: per-follower lag over time, the write-burst spike,
- * then the vanishing-comment scenario and its cures. Story-ordered: fire the burst,
- * run the read, then try sticky routing and the version token. The lag chart is
- * decorative; the outcome text carries the meaning.
+ * then the vanishing-comment scenario and its cures. The lag chart marks both the
+ * write tick (W) and read tick (R) against the lag spike; the outcome text carries
+ * the full meaning for assistive tech.
  */
 export function ReplicationLagWidget({ spec }: { spec: ReplicationLagSpec }) {
   const [resetKey, setResetKey] = useState(0)
@@ -38,6 +38,8 @@ const CURE_LABEL: Record<Cure, string> = {
   "version-token": "version token",
 }
 
+const FOLLOWER_COLORS = ["#B85028", "#245A5E", "#B87D2A", "#3B6E8C"]
+
 function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
   const { announce } = useWidgetA11y()
   const [phase, setPhase] = useState<Phase>("predict")
@@ -45,7 +47,6 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
   const [burstOn, setBurstOn] = useState(false)
   const [cure, setCure] = useState<Cure>("none")
   const [ranScenario, setRanScenario] = useState(false)
-  const [unlocked, setUnlocked] = useState(1)
 
   const timeline = useMemo(
     () =>
@@ -71,6 +72,27 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
   )
 
   const peakLag = Math.max(...timeline.lag.flat())
+
+  const toggleBurst = () => {
+    const nextBurst = !burstOn
+    setBurstOn(nextBurst)
+    announce(
+      nextBurst
+        ? `Burst fired: writes x${spec.burst.multiplier} from tick ${spec.burst.from}. Watch the lag spike.`
+        : "Burst removed."
+    )
+  }
+
+  const pickCure = (nextCure: Cure) => {
+    const nextOutcome = readYourWrites(timeline, {
+      writeTick: spec.scenario.writeTick,
+      readTick: spec.scenario.readTick,
+      follower: spec.scenario.follower,
+      cure: nextCure,
+    })
+    setCure(nextCure)
+    announce(`Cure set to ${CURE_LABEL[nextCure]}. ${nextOutcome.narrative}`)
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -99,9 +121,10 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
       ) : (
         <>
           {guess !== null && (
-            <p className="text-muted-foreground text-xs">
-              Your guess: {spec.predictPrompt.options[guess]}.
-            </p>
+            <GuessCallout
+              guess={spec.predictPrompt.options[guess]}
+              note={phase === "worked" ? "Compare with the worked example below." : ""}
+            />
           )}
 
           <div className="flex flex-wrap items-center gap-2">
@@ -110,18 +133,7 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
               type="button"
               aria-pressed={burstOn}
               disabled={phase !== "explore"}
-              onClick={() => {
-                setBurstOn((b) => {
-                  const next = !b
-                  announce(
-                    next
-                      ? `Burst fired: writes x${spec.burst.multiplier} from tick ${spec.burst.from}. Watch the lag spike.`
-                      : "Burst removed."
-                  )
-                  return next
-                })
-                setUnlocked((u) => Math.max(u, 2))
-              }}
+              onClick={toggleBurst}
               className={cn(
                 "border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-medium",
                 phase === "explore" && "hover:bg-muted/50 cursor-pointer",
@@ -135,21 +147,21 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
             </span>
           </div>
 
-          <LagChart timeline={timeline.lag} />
+          <LagChart
+            timeline={timeline.lag}
+            writeTick={spec.scenario.writeTick}
+            readTick={spec.scenario.readTick}
+          />
 
           <div
-            className={cn(
-              "flex flex-wrap items-center gap-2",
-              (phase !== "explore" || unlocked < 2) && "opacity-60"
-            )}
+            className={cn("flex flex-wrap items-center gap-2", phase !== "explore" && "opacity-60")}
           >
             <Button
               type="button"
               size="sm"
-              disabled={phase !== "explore" || unlocked < 2}
+              disabled={phase !== "explore"}
               onClick={() => {
                 setRanScenario(true)
-                setUnlocked((u) => Math.max(u, 3))
                 announce(outcome.narrative)
               }}
             >
@@ -182,14 +194,11 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
                     key={c}
                     type="button"
                     aria-pressed={cure === c}
-                    disabled={phase !== "explore" || unlocked < 3}
-                    onClick={() => {
-                      setCure(c)
-                      announce(`Cure set to ${CURE_LABEL[c]}.`)
-                    }}
+                    disabled={phase !== "explore"}
+                    onClick={() => pickCure(c)}
                     className={cn(
                       "border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                      phase === "explore" && unlocked >= 3 && "hover:bg-muted/50 cursor-pointer",
+                      phase === "explore" && "hover:bg-muted/50 cursor-pointer",
                       cure === c && "border-accent/60 bg-accent/10 text-accent-strong font-semibold"
                     )}
                   >
@@ -216,35 +225,139 @@ function ReplicationLagBody({ spec }: { spec: ReplicationLagSpec }) {
   )
 }
 
-/** Decorative per-follower lag polylines. */
-function LagChart({ timeline }: { timeline: number[][] }) {
-  const W = 320
-  const H = 64
+/** Decorative per-follower lag polylines with Y peak label and write/read tick markers. */
+function LagChart({
+  timeline,
+  writeTick,
+  readTick,
+}: {
+  timeline: number[][]
+  writeTick: number
+  readTick: number
+}) {
+  const W = 340
+  const H = 80
+  const PLOT_LEFT = 36
+  const PLOT_RIGHT = 332
+  const PLOT_TOP = 14
+  const PLOT_BOTTOM = 64
+  const PLOT_W = PLOT_RIGHT - PLOT_LEFT
+  const PLOT_H = PLOT_BOTTOM - PLOT_TOP
+
+  const len = timeline[0]?.length ?? 1
   const max = Math.max(...timeline.flat(), 10)
-  const colors = ["currentColor", "#d97706", "#7c3aed"]
+  const toX = (tick: number) =>
+    PLOT_LEFT + (len > 1 ? (Math.max(0, Math.min(len - 1, tick)) / (len - 1)) * PLOT_W : 0)
+  const toY = (v: number) => PLOT_BOTTOM - (v / max) * PLOT_H
+
+  const writeX = toX(writeTick)
+  const readX = toX(readTick)
+
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="text-accent-strong h-16 w-full max-w-[320px]"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <line x1="0" y1={H - 4} x2={W} y2={H - 4} stroke="currentColor" strokeOpacity="0.2" />
-      {timeline.map((series, f) => (
-        <polyline
-          key={f}
-          points={series
-            .map(
-              (v, i) =>
-                `${((i / (series.length - 1)) * (W - 4) + 2).toFixed(1)},${(H - 4 - (v / max) * (H - 10)).toFixed(1)}`
-            )
-            .join(" ")}
-          fill="none"
-          stroke={colors[f % colors.length]}
-          strokeOpacity={0.8}
-          strokeWidth="1.5"
+    <div className="flex flex-col gap-1">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="text-foreground h-20 w-full max-w-[360px]"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <line
+          x1={PLOT_LEFT}
+          y1={PLOT_TOP}
+          x2={PLOT_RIGHT}
+          y2={PLOT_TOP}
+          stroke="currentColor"
+          strokeOpacity="0.08"
         />
-      ))}
-    </svg>
+        <line
+          x1={PLOT_LEFT}
+          y1={PLOT_BOTTOM}
+          x2={PLOT_RIGHT}
+          y2={PLOT_BOTTOM}
+          stroke="currentColor"
+          strokeOpacity="0.2"
+        />
+        <text
+          x={PLOT_LEFT - 5}
+          y={PLOT_TOP + 3}
+          textAnchor="end"
+          className="fill-muted-foreground font-mono text-[9px]"
+        >
+          {max}
+        </text>
+        <text
+          x={PLOT_LEFT - 5}
+          y={PLOT_BOTTOM + 2}
+          textAnchor="end"
+          className="fill-muted-foreground font-mono text-[9px]"
+        >
+          0
+        </text>
+
+        {/* Write & read scenario markers */}
+        <line
+          x1={writeX}
+          y1={PLOT_TOP}
+          x2={writeX}
+          y2={PLOT_BOTTOM}
+          stroke="#245A5E"
+          strokeOpacity="0.5"
+          strokeDasharray="3 2"
+        />
+        <text
+          x={writeX}
+          y={PLOT_TOP - 3}
+          textAnchor="middle"
+          fill="#245A5E"
+          className="font-mono text-[8.5px] font-semibold"
+        >
+          W
+        </text>
+        <line
+          x1={readX}
+          y1={PLOT_TOP}
+          x2={readX}
+          y2={PLOT_BOTTOM}
+          stroke="#B85028"
+          strokeOpacity="0.55"
+          strokeDasharray="3 2"
+        />
+        <text
+          x={Math.abs(readX - writeX) < 12 ? readX + 8 : readX}
+          y={PLOT_TOP - 3}
+          textAnchor="middle"
+          fill="#B85028"
+          className="font-mono text-[8.5px] font-semibold"
+        >
+          R
+        </text>
+
+        {timeline.map((series, f) => (
+          <polyline
+            key={f}
+            points={series.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ")}
+            fill="none"
+            stroke={FOLLOWER_COLORS[f % FOLLOWER_COLORS.length]}
+            strokeOpacity={0.85}
+            strokeWidth="1.6"
+          />
+        ))}
+      </svg>
+      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
+        {timeline.map((_, f) => (
+          <span key={f} className="inline-flex items-center gap-1">
+            <span
+              className="inline-block h-0.5 w-3 rounded-full"
+              style={{ backgroundColor: FOLLOWER_COLORS[f % FOLLOWER_COLORS.length] }}
+              aria-hidden="true"
+            />
+            Follower {f + 1}
+          </span>
+        ))}
+        <span>
+          W = write (t={writeTick}) · R = read (t={readTick})
+        </span>
+      </div>
+    </div>
   )
 }

@@ -22,9 +22,18 @@ export function fnv1a(input: string): number {
   return hash >>> 0
 }
 
-/** Position on the unit ring [0, 1). */
+/**
+ * Position on the unit ring [0, 1). Applies Murmur3's fmix32 finalizer over FNV-1a so
+ * short sequential vnode suffixes ("A#0".."A#15") avalanche evenly around the circle.
+ */
 export function ringPosition(name: string): number {
-  return fnv1a(name) / 0x100000000
+  let h = fnv1a(name)
+  h ^= h >>> 16
+  h = Math.imul(h, 0x85ebca6b)
+  h ^= h >>> 13
+  h = Math.imul(h, 0xc2b2ae35)
+  h ^= h >>> 16
+  return (h >>> 0) / 0x100000000
 }
 
 /** Node letters A.. for a given count (stable names keep remap semantics honest). */

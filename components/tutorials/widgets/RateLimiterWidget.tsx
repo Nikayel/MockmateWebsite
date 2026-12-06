@@ -9,18 +9,17 @@ import {
   slidingWindow,
   tokenBucket,
   worstWindowLoad,
+  type StreamRequest,
   type Verdict,
 } from "@/lib/tutorials/widgets/limiter-math"
 import type { RateLimiterSpec } from "@/lib/tutorials/widgets/schema"
-import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { GuessCallout, useWidgetA11y, WidgetFrame } from "./WidgetFrame"
 
 /**
  * The `rate-limiter` family: one seeded request stream, three algorithms, and the
- * boundary-burst toggle that stages the fixed-window aha. Controls unlock in story
- * order (algorithm switch, then the burst); the money read-out is the worst
- * trailing-window admission versus the nominal limit, always as text. The verdict
- * strip SVG is decorative (aria-hidden); reduced motion needs nothing special
- * (verdicts render as stills).
+ * boundary-burst toggle that stages the fixed-window aha. Once exploring, all controls
+ * unlock immediately; the money read-out is the worst trailing-window admission versus
+ * the nominal limit, always as text. The verdict strip SVG is decorative (aria-hidden).
  */
 export function RateLimiterWidget({ spec }: { spec: RateLimiterSpec }) {
   const [resetKey, setResetKey] = useState(0)
@@ -36,54 +35,83 @@ export function RateLimiterWidget({ spec }: { spec: RateLimiterSpec }) {
 }
 
 type Phase = "predict" | "worked" | "explore"
+type Algorithm = RateLimiterSpec["algorithms"][number]
 
-const ALGO_LABEL: Record<RateLimiterSpec["algorithms"][number], string> = {
+const ALGO_LABEL: Record<Algorithm, string> = {
   "token-bucket": "token bucket",
   "fixed-window": "fixed window",
   "sliding-window": "sliding window",
+}
+
+function buildStream(spec: RateLimiterSpec, burstOn: boolean): StreamRequest[] {
+  return requestStream({
+    seed: spec.seed,
+    count: spec.requests,
+    horizon: spec.horizon,
+    burstAt: burstOn ? spec.burstAt : undefined,
+    burstSize: spec.burstSize,
+  })
+}
+
+function evaluateVerdicts(
+  stream: StreamRequest[],
+  algorithm: Algorithm,
+  spec: RateLimiterSpec
+): Verdict[] {
+  if (algorithm === "token-bucket") {
+    return tokenBucket(stream, {
+      capacity: spec.limit,
+      refillPerTick: spec.refillPerTick ?? spec.limit / spec.windowSize,
+    })
+  }
+  if (algorithm === "fixed-window") {
+    return fixedWindow(stream, { limit: spec.limit, windowSize: spec.windowSize })
+  }
+  return slidingWindow(stream, { limit: spec.limit, windowSize: spec.windowSize })
+}
+
+function describeVerdicts(
+  algorithm: Algorithm,
+  verdicts: Verdict[],
+  spec: RateLimiterSpec
+): string {
+  const allowed = verdicts.filter((v) => v.allowed).length
+  const worst = worstWindowLoad(verdicts, spec.windowSize)
+  return `${ALGO_LABEL[algorithm]}: ${allowed} of ${verdicts.length} admitted. Worst ${spec.windowSize}-tick window admitted ${worst} against a limit of ${spec.limit}.`
 }
 
 function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
   const { announce } = useWidgetA11y()
   const [phase, setPhase] = useState<Phase>("predict")
   const [guess, setGuess] = useState<number | null>(null)
-  const [algorithm, setAlgorithm] = useState(spec.algorithms[0])
+  const [algorithm, setAlgorithm] = useState<Algorithm>(spec.algorithms[0])
   const [burstOn, setBurstOn] = useState(false)
-  const [unlocked, setUnlocked] = useState(1)
 
-  const stream = useMemo(
-    () =>
-      requestStream({
-        seed: spec.seed,
-        count: spec.requests,
-        horizon: spec.horizon,
-        burstAt: burstOn ? spec.burstAt : undefined,
-        burstSize: spec.burstSize,
-      }),
-    [spec, burstOn]
+  const stream = useMemo(() => buildStream(spec, burstOn), [spec, burstOn])
+  const verdicts = useMemo(
+    () => evaluateVerdicts(stream, algorithm, spec),
+    [stream, algorithm, spec]
   )
-
-  const verdicts: Verdict[] = useMemo(() => {
-    if (algorithm === "token-bucket")
-      return tokenBucket(stream, {
-        capacity: spec.limit,
-        refillPerTick: spec.refillPerTick ?? spec.limit / spec.windowSize,
-      })
-    if (algorithm === "fixed-window")
-      return fixedWindow(stream, { limit: spec.limit, windowSize: spec.windowSize })
-    return slidingWindow(stream, { limit: spec.limit, windowSize: spec.windowSize })
-  }, [stream, algorithm, spec])
 
   const allowed = verdicts.filter((v) => v.allowed).length
   const worst = worstWindowLoad(verdicts, spec.windowSize)
+  const exceeded = worst > spec.limit
+  const isTokenBucket = algorithm === "token-bucket"
 
-  const describe = () =>
-    `${ALGO_LABEL[algorithm]}: ${allowed} of ${verdicts.length} admitted. Worst ${spec.windowSize}-tick window admitted ${worst} against a limit of ${spec.limit}.`
-
-  const pickAlgorithm = (algo: typeof algorithm) => {
+  const pickAlgorithm = (algo: Algorithm) => {
+    const nextVerdicts = evaluateVerdicts(stream, algo, spec)
     setAlgorithm(algo)
-    setUnlocked((u) => Math.max(u, 2))
-    announce(describe())
+    announce(describeVerdicts(algo, nextVerdicts, spec))
+  }
+
+  const toggleBurst = () => {
+    const nextBurst = !burstOn
+    const nextStream = buildStream(spec, nextBurst)
+    const nextVerdicts = evaluateVerdicts(nextStream, algorithm, spec)
+    setBurstOn(nextBurst)
+    announce(
+      `${nextBurst ? "Burst fired at the window boundary." : "Burst removed."} ${describeVerdicts(algorithm, nextVerdicts, spec)}`
+    )
   }
 
   return (
@@ -113,9 +141,10 @@ function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
       ) : (
         <>
           {guess !== null && (
-            <p className="text-muted-foreground text-xs">
-              Your guess: {spec.predictPrompt.options[guess]}.
-            </p>
+            <GuessCallout
+              guess={spec.predictPrompt.options[guess]}
+              note={phase === "worked" ? "Compare with the worked example below." : ""}
+            />
           )}
 
           <div className="flex flex-wrap items-center gap-2">
@@ -143,38 +172,29 @@ function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
             <div
               className={cn(
                 "flex flex-wrap items-center gap-2",
-                phase === "explore" && unlocked < 2 && "opacity-60"
+                phase !== "explore" && "opacity-60"
               )}
             >
               <span className="text-muted-foreground w-24 text-xs">Boundary burst</span>
               <button
                 type="button"
                 aria-pressed={burstOn}
-                disabled={phase !== "explore" || unlocked < 2}
-                onClick={() => {
-                  setBurstOn((b) => {
-                    const next = !b
-                    announce(next ? "Burst fired at the window boundary." : "Burst removed.")
-                    return next
-                  })
-                }}
+                disabled={phase !== "explore"}
+                onClick={toggleBurst}
                 className={cn(
                   "border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                  phase === "explore" && unlocked >= 2 && "hover:bg-muted/50 cursor-pointer",
+                  phase === "explore" && "hover:bg-muted/50 cursor-pointer",
                   burstOn && "border-warning/60 bg-warning/10 text-warning font-semibold"
                 )}
               >
                 {burstOn ? "on" : "off"}
               </button>
-              {phase === "explore" && unlocked < 2 && (
-                <span className="text-muted-foreground text-xs">Try another algorithm first.</span>
-              )}
             </div>
           )}
 
-          <VerdictStrip verdicts={verdicts} horizon={spec.horizon} />
+          <VerdictStrip verdicts={verdicts} horizon={spec.horizon} windowSize={spec.windowSize} />
 
-          <div className="border-border/70 bg-muted/20 rounded-md border px-3 py-2 text-sm">
+          <div className="border-border/70 bg-card/80 rounded-md border px-3 py-2 text-sm">
             <p className="text-foreground/90">
               <span className="font-mono font-semibold tabular-nums">{allowed}</span> of{" "}
               <span className="font-mono tabular-nums">{verdicts.length}</span> requests admitted.
@@ -182,11 +202,19 @@ function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
             <p
               className={cn(
                 "mt-0.5",
-                worst > spec.limit ? "text-warning font-semibold" : "text-muted-foreground"
+                exceeded && !isTokenBucket
+                  ? "text-warning font-semibold"
+                  : exceeded && isTokenBucket
+                    ? "text-accent-strong"
+                    : "text-muted-foreground"
               )}
             >
               Worst {spec.windowSize}-tick window: {worst} admitted (limit {spec.limit})
-              {worst > spec.limit ? ". The limiter leaked." : "."}
+              {exceeded
+                ? isTokenBucket
+                  ? ". Burst absorbed via saved tokens (refill enforces long-run rate)."
+                  : ". The limiter leaked."
+                : "."}
             </p>
           </div>
 
@@ -206,45 +234,106 @@ function RateLimiterBody({ spec }: { spec: RateLimiterSpec }) {
   )
 }
 
-/** Decorative timeline: one tick per request, solid = admitted, hollow = denied. */
-function VerdictStrip({ verdicts, horizon }: { verdicts: Verdict[]; horizon: number }) {
-  const W = 320
-  const H = 26
+/**
+ * Decorative timeline: stacked markers per tick (so concurrent bursts are visible
+ * instead of overlapping invisibly), with dashed window-boundary reference lines.
+ */
+function VerdictStrip({
+  verdicts,
+  horizon,
+  windowSize,
+}: {
+  verdicts: Verdict[]
+  horizon: number
+  windowSize: number
+}) {
+  const W = 340
+  const H = 48
+  const PAD_X = 6
+  const PLOT_W = W - PAD_X * 2
+  const BASELINE_Y = H - 8
+
+  const boundaries: number[] = []
+  if (windowSize > 0) {
+    for (let t = windowSize; t < horizon; t += windowSize) {
+      boundaries.push(t)
+    }
+  }
+
+  const stackCounts = new Map<number, number>()
+  const stacked = verdicts.map((v) => {
+    const clampedAt = Math.max(0, Math.min(horizon, v.at))
+    const stackIndex = stackCounts.get(clampedAt) ?? 0
+    stackCounts.set(clampedAt, stackIndex + 1)
+    return { ...v, clampedAt, stackIndex }
+  })
+  const maxStack = Math.max(1, ...stackCounts.values())
+  const rowStep = Math.min(6, Math.floor((BASELINE_Y - 6) / maxStack))
+  const markerH = Math.max(3, rowStep - 1.5)
+
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="h-7 w-full max-w-[320px]"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <line x1="0" y1={H - 4} x2={W} y2={H - 4} stroke="currentColor" strokeOpacity="0.2" />
-      {verdicts.map((v, i) => {
-        const x = (v.at / horizon) * (W - 4) + 2
-        return v.allowed ? (
-          <rect
-            key={i}
-            x={x - 1.5}
-            y={4}
-            width={3}
-            height={H - 10}
-            rx={1}
-            className="fill-current"
-            opacity="0.7"
-          />
-        ) : (
-          <rect
-            key={i}
-            x={x - 1.5}
-            y={4}
-            width={3}
-            height={H - 10}
-            rx={1}
-            fill="none"
-            stroke="#d97706"
-            strokeWidth="1"
-          />
-        )
-      })}
-    </svg>
+    <div className="flex flex-col gap-1">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="text-foreground h-12 w-full max-w-[360px]"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <line
+          x1={PAD_X}
+          y1={BASELINE_Y}
+          x2={W - PAD_X}
+          y2={BASELINE_Y}
+          stroke="currentColor"
+          strokeOpacity="0.2"
+        />
+        {boundaries.map((t) => {
+          const x = PAD_X + (t / horizon) * PLOT_W
+          return (
+            <line
+              key={t}
+              x1={x}
+              y1={4}
+              x2={x}
+              y2={BASELINE_Y}
+              stroke="currentColor"
+              strokeOpacity="0.22"
+              strokeDasharray="3 3"
+            />
+          )
+        })}
+        {stacked.map((v, i) => {
+          const x = PAD_X + (v.clampedAt / horizon) * PLOT_W
+          const y = Math.max(4, BASELINE_Y - 2 - (v.stackIndex + 1) * rowStep)
+          return v.allowed ? (
+            <rect
+              key={i}
+              x={x - 1.75}
+              y={y}
+              width={3.5}
+              height={markerH}
+              rx={1}
+              fill="#245A5E"
+              opacity="0.88"
+            />
+          ) : (
+            <rect
+              key={i}
+              x={x - 1.75}
+              y={y}
+              width={3.5}
+              height={markerH}
+              rx={1}
+              fill="none"
+              stroke="#B85028"
+              strokeWidth="1.1"
+            />
+          )
+        })}
+      </svg>
+      <p className="text-muted-foreground text-[11px]">
+        Solid = admitted · Hollow = denied · Dashed = {windowSize}-tick window boundaries
+      </p>
+    </div>
   )
 }

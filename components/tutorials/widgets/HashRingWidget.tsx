@@ -15,20 +15,15 @@ import {
   type RemapStats,
 } from "@/lib/tutorials/widgets/ring-math"
 import type { HashRingSpec } from "@/lib/tutorials/widgets/schema"
-import { useWidgetA11y, WidgetFrame } from "./WidgetFrame"
+import { GuessCallout, useWidgetA11y, WidgetFrame } from "./WidgetFrame"
 
 /**
  * The `hash-ring` family: THE demo widget. Keys sit at their hashed positions on a
  * circle, colored by owning node; the read-outs carry the meaning as text (the SVG
- * is decorative, aria-hidden). The plan's ramp is structural: predict, then the
- * worked initial scene, then controls unlock in story order — nodes first (feel the
- * shatter under mod-N), then the ring mode toggle (watch ~1/N move instead), then
- * virtual nodes (smooth the skew). Ten-second legible: the money number is
- * "last change remapped X% of keys".
- *
- * Everything is seeded from the spec (ring-math): re-rendering the same spec gives
- * the same ring, and no network is touched. Reduced motion needs no special casing;
- * dots swap color instantly (transitions disabled under motion-reduce).
+ * is decorative, aria-hidden). The ramp is structural: predict, then the worked
+ * initial scene, then controls unlock in story order — nodes first (feel the shatter
+ * under mod-N), then the ring mode toggle (watch ~1/N move instead), then virtual
+ * nodes (smooth the skew).
  */
 export function HashRingWidget({ spec }: { spec: HashRingSpec }) {
   const [resetKey, setResetKey] = useState(0)
@@ -45,17 +40,17 @@ export function HashRingWidget({ spec }: { spec: HashRingSpec }) {
 
 type Phase = "predict" | "worked" | "explore"
 
-/** Distinguishable node hues that hold up on light and dark card backgrounds. */
+/** Warm-editorial categorical node hues aligned to CodeSparring's surface palette. */
 const NODE_COLORS = [
-  "#2563eb", // A blue
-  "#d97706", // B amber
-  "#059669", // C emerald
-  "#dc2626", // D red
-  "#7c3aed", // E violet
-  "#0891b2", // F cyan
-  "#db2777", // G pink
-  "#65a30d", // H lime
-  "#78716c", // I stone
+  "#B85028", // A terracotta
+  "#245A5E", // B slate teal
+  "#1D9E75", // C neural sage
+  "#B87D2A", // D warm ochre
+  "#3B6E8C", // E slate blue
+  "#7E4E76", // F warm plum
+  "#6C685F", // G warm stone
+  "#9E4244", // H brick rose
+  "#556B2F", // I olive
 ]
 
 function HashRingBody({ spec }: { spec: HashRingSpec }) {
@@ -133,14 +128,14 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
       ) : (
         <>
           {guess !== null && (
-            <p className="text-muted-foreground text-xs">
-              Your guess: {spec.predictPrompt.options[guess]}.
-            </p>
+            <GuessCallout
+              guess={spec.predictPrompt.options[guess]}
+              note={phase === "worked" ? "Compare with the worked example below." : ""}
+            />
           )}
 
           <div className="flex flex-wrap items-start gap-4">
             <RingSvg
-              spec={spec}
               nodes={nodes}
               keys={keys}
               owner={assignment.owner}
@@ -148,7 +143,7 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
               vnodes={vnodes}
             />
             <div className="flex min-w-[180px] flex-1 flex-col gap-2.5">
-              <div className="border-border/70 bg-muted/20 rounded-md border px-3 py-2 text-sm">
+              <div className="border-border/70 bg-card/80 rounded-md border px-3 py-2 text-sm">
                 <p className="text-muted-foreground text-xs">Last change remapped</p>
                 <p className="text-foreground font-mono text-lg font-semibold tabular-nums">
                   {lastRemap ? `${Math.round(lastRemap.fraction * 100)}%` : "0%"}
@@ -165,7 +160,7 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
                   <li key={node} className="text-foreground/90 flex items-center gap-1.5 text-xs">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: NODE_COLORS[i] }}
+                      style={{ backgroundColor: NODE_COLORS[i % NODE_COLORS.length] }}
                       aria-hidden="true"
                     />
                     {node}: {Math.round((assignment.shares[node] ?? 0) * 100)}%
@@ -186,7 +181,12 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+              <div
+                className={cn(
+                  "flex flex-wrap items-center gap-2",
+                  unlocked === 1 && "border-accent border-l-2 pl-2.5"
+                )}
+              >
                 <span className="text-muted-foreground w-24 text-xs">Nodes ({nodeCount})</span>
                 <Button
                   type="button"
@@ -223,14 +223,21 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
               </div>
 
               <div
-                className={cn("flex flex-wrap items-center gap-2", unlocked < 2 && "opacity-60")}
+                className={cn(
+                  "flex flex-wrap items-center gap-2",
+                  unlocked < 2 && "opacity-60",
+                  unlocked === 2 && "border-accent border-l-2 pl-2.5"
+                )}
               >
                 <span className="text-muted-foreground w-24 text-xs">Assignment</span>
                 <button
                   type="button"
                   aria-pressed={mode === "modulo"}
                   disabled={unlocked < 2}
-                  onClick={() => change({ mode: "modulo" }, 3, "Switched to hash mod N")}
+                  onClick={() => {
+                    if (mode === "modulo") return
+                    change({ mode: "modulo" }, 3, "Switched to hash mod N")
+                  }}
                   className={cn(
                     "border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-medium",
                     unlocked >= 2 && "hover:bg-muted/50 cursor-pointer",
@@ -244,7 +251,10 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
                   type="button"
                   aria-pressed={mode === "ring"}
                   disabled={unlocked < 2}
-                  onClick={() => change({ mode: "ring" }, 3, "Switched to the ring")}
+                  onClick={() => {
+                    if (mode === "ring") return
+                    change({ mode: "ring" }, 3, "Switched to the ring")
+                  }}
                   className={cn(
                     "border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs font-medium",
                     unlocked >= 2 && "hover:bg-muted/50 cursor-pointer",
@@ -262,7 +272,8 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
               <div
                 className={cn(
                   "flex flex-wrap items-center gap-2",
-                  (unlocked < 3 || mode !== "ring") && "opacity-60"
+                  (unlocked < 3 || mode !== "ring") && "opacity-60",
+                  unlocked >= 3 && mode === "ring" && "border-accent border-l-2 pl-2.5"
                 )}
               >
                 <span className="text-muted-foreground w-24 text-xs">Virtual nodes</span>
@@ -306,31 +317,32 @@ function HashRingBody({ spec }: { spec: HashRingSpec }) {
 
 /** Decorative ring: keys at hashed angles colored by owner; node markers in ring mode. */
 function RingSvg({
-  spec,
   nodes,
   keys,
   owner,
   mode,
   vnodes,
 }: {
-  spec: HashRingSpec
   nodes: string[]
   keys: string[]
   owner: Record<string, string>
   mode: "modulo" | "ring"
   vnodes: number
 }) {
-  const SIZE = 240
+  const SIZE = 264
   const C = SIZE / 2
-  const R = 92
-  const colorOf = (node: string) => NODE_COLORS[nodes.indexOf(node)] ?? "#999"
+  const R = 88
+  const colorOf = (node: string) => {
+    const idx = nodes.indexOf(node)
+    return idx >= 0 ? NODE_COLORS[idx % NODE_COLORS.length] : "#6C685F"
+  }
   const angle = (position: number) => position * Math.PI * 2 - Math.PI / 2
   const points = mode === "ring" ? ringPoints(nodes, vnodes) : []
 
   return (
     <svg
       viewBox={`0 0 ${SIZE} ${SIZE}`}
-      className="h-56 w-56 shrink-0"
+      className="h-60 w-60 shrink-0"
       aria-hidden="true"
       focusable="false"
     >
@@ -371,8 +383,8 @@ function RingSvg({
             />
             {big && (
               <text
-                x={C + Math.cos(a) * (R + 26)}
-                y={C + Math.sin(a) * (R + 26)}
+                x={C + Math.cos(a) * (R + 25)}
+                y={C + Math.sin(a) * (R + 25)}
                 textAnchor="middle"
                 dominantBaseline="central"
                 className="fill-current text-xs font-semibold"

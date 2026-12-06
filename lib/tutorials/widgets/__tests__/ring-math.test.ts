@@ -57,6 +57,15 @@ describe("ring math", () => {
     expect(many).toBeLessThan(0.45)
   })
 
+  it("fmix32 prevents vnode clustering: vnodes=16 at N=4, keys=48 keeps maxShare < 0.38 with zero starved nodes", () => {
+    const nodes = nodeNames(4)
+    const balanced = assignKeys({ nodes, keys: KEYS, mode: "ring", vnodes: 16 })
+    expect(maxShare(balanced)).toBeLessThan(0.38)
+    for (const node of nodes) {
+      expect(balanced.shares[node]).toBeGreaterThan(0)
+    }
+  })
+
   it("every key has exactly one owner in both modes", () => {
     for (const mode of ["modulo", "ring"] as const) {
       const { owner } = assignKeys({ nodes: nodeNames(5), keys: KEYS, mode, vnodes: 8 })
