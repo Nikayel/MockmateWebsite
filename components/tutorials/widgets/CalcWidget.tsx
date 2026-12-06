@@ -339,45 +339,71 @@ function OutputsPanel({
   values: Record<string, number>
   results: number[]
 }) {
-  const nonSparkCount = spec.outputs.filter((o) => !o.sparkline).length
+  const indexed = spec.outputs.map((output, i) => ({ output, i }))
+  const metricOutputs = indexed.filter(({ output }) => !output.sparkline)
+  const sparkOutputs = indexed.filter(({ output }) => Boolean(output.sparkline))
   const gridCols =
-    nonSparkCount >= 3 ? "sm:grid-cols-3" : nonSparkCount === 2 ? "sm:grid-cols-2" : ""
+    metricOutputs.length >= 3
+      ? "sm:grid-cols-3"
+      : metricOutputs.length === 2
+        ? "sm:grid-cols-2"
+        : ""
 
   return (
-    <div className={cn("grid grid-cols-1 gap-2", gridCols)}>
-      {spec.outputs.map((output, i) => {
+    <div className="flex flex-col gap-2">
+      {metricOutputs.length > 0 && (
+        <div className={cn("grid grid-cols-1 gap-2", gridCols)}>
+          {metricOutputs.map(({ output, i }) => {
+            const display = formatMetric(results[i], output.format, output.unit)
+            return (
+              <div
+                key={output.id}
+                className="border-border/70 bg-card/80 flex items-baseline justify-between gap-3 rounded-md border px-3 py-2"
+              >
+                <span className="text-muted-foreground text-xs">{output.label}</span>
+                <span
+                  className={cn(
+                    "shrink-0 font-mono whitespace-nowrap tabular-nums",
+                    i === 0
+                      ? "text-foreground text-lg font-semibold"
+                      : "text-foreground/90 text-sm font-semibold"
+                  )}
+                >
+                  {display}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {sparkOutputs.map(({ output, i }) => {
         const display = formatMetric(results[i], output.format, output.unit)
         return (
           <div
             key={output.id}
-            className={cn(
-              "border-border/70 bg-card/80 flex flex-col gap-1.5 rounded-md border px-3 py-2",
-              output.sparkline && "sm:col-span-full"
-            )}
+            className="border-border/70 bg-card/80 flex flex-col gap-1.5 rounded-md border px-3 py-2.5"
           >
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-muted-foreground text-xs">{output.label}</span>
               <span
                 className={cn(
-                  "font-mono tabular-nums",
+                  "shrink-0 font-mono whitespace-nowrap tabular-nums",
                   i === 0
                     ? "text-foreground text-lg font-semibold"
-                    : "text-foreground/90 text-sm font-medium"
+                    : "text-foreground text-base font-semibold"
                 )}
               >
                 {display}
               </span>
             </div>
-            {output.sparkline && (
-              <Sparkline
-                spec={spec}
-                output={output}
-                compiled={compiled}
-                initialEnv={initialEnv}
-                values={values}
-                currentValue={results[i]}
-              />
-            )}
+            <Sparkline
+              spec={spec}
+              output={output}
+              compiled={compiled}
+              initialEnv={initialEnv}
+              values={values}
+              currentValue={results[i]}
+            />
           </div>
         )
       })}
@@ -519,7 +545,7 @@ function Sparkline({
     <div className="mt-0.5 flex flex-col">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="text-accent-strong h-[84px] w-full max-w-[360px]"
+        className="text-accent-strong h-24 w-full max-w-[460px]"
         aria-hidden="true"
         focusable="false"
       >
