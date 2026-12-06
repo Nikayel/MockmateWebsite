@@ -1597,7 +1597,7 @@ the same trick works on ordinary columns whenever a query applies a function:
       "25,000: the row plus one per index"
     ]
   },
-  "workedExample": "At the initial 4 secondary indexes, a single insert is 5 B-tree writes: the row itself plus one per index. At 5,000 inserts per second that is 20,000 index maintenance writes every second on top of the row writes, and across 500 million rows those four indexes occupy about 80 GB, which is 40 percent of the 200 GB table. Drag indexes up to 10 and read the bottom two outputs before deciding the eleventh one is free.",
+  "workedExample": "At the initial 4 secondary indexes, a single insert is 5 B-tree writes: the row itself plus one per index. At 5,000 inserts per second that is 25,000 total B-tree writes every second (5,000 row writes plus 20,000 index maintenance writes), and across 500 million rows those four indexes occupy about 80 GB, which is 40 percent of the 200 GB table. Drag indexes up to 10 and read the bottom two outputs before deciding the eleventh one is free.",
   "inputs": [
     {
       "kind": "slider",
@@ -1662,9 +1662,9 @@ the same trick works on ordinary columns whenever a query applies a function:
       "unit": "writes"
     },
     {
-      "id": "index_writes",
-      "label": "Index maintenance writes per second",
-      "expr": "insert_qps * indexes",
+      "id": "total_writes",
+      "label": "Total B-tree writes per second",
+      "expr": "insert_qps * (indexes + 1)",
       "format": "compact",
       "unit": "per second",
       "sparkline": {
@@ -2542,7 +2542,7 @@ long tail.
       "There is no hard limit; the document just keeps growing"
     ]
   },
-  "workedExample": "The initial post is 12 KB of ordinary fields plus 500 embedded comments at 800 bytes each, so the document is about 412 KB, a comfortable 2.6 percent of the 16MB cap. The number that actually matters is the third output: about 20,000 comments before a write is simply rejected. Drag comments to 100,000, which a popular thread reaches, and the document is 80 MB, five times over the cap, while every read of that post has long been dragging the whole array across the wire to render twenty of them. The hybrid figure never moves, because it embeds a bounded 20 and references the rest.",
+  "workedExample": "The initial post is 12 KB of ordinary fields plus 500 embedded comments at 800 bytes each, so the document is about 412 KB, a comfortable 2.5 percent of the 16MB cap. The number that actually matters is the third output: about 21,000 comments before a write is simply rejected. Drag comments to 100,000, which a popular thread reaches, and the document is 80 MB, five times over the cap, while every read of that post has long been dragging the whole array across the wire to render twenty of them. The hybrid figure never moves, because it embeds a bounded 20 and references the rest.",
   "inputs": [
     {
       "kind": "slider",
@@ -5168,6 +5168,8 @@ for, say, 15 minutes, and returns it. The client \`PUT\`s the file **directly to
 the same way with a signed \`GET\`. Your app never touches the file body: it only mints capability
 tokens. This is what lets a tiny fleet of app servers support petabytes of transfer.
 
+![Presigned URL upload pattern: the app server authorizes the client and stores only the metadata pointer while raw file bytes flow directly from client to object storage](/images/learn/system-design/presigned-url-blob-upload.svg)
+
 For large files use **multipart upload**: split the file into parts (say 8 MB each), upload parts in
 parallel, retry only failed parts, and finalize with a "complete" call that stitches them
 server-side. This gives resumability and parallel throughput. Where history matters enable
@@ -5186,19 +5188,61 @@ Both are real, and they are not the same size. Price them, because the ratio is 
 one to spend a sprint on. The figures below are approximate US-region list prices, good to an order
 of magnitude and no further. They drift year to year; the ratios between them are the durable part.
 
-\`\`\`
-standard object storage        ~23 dollars per TB-month
-infrequent access              ~12 dollars per TB-month
-deep archive                    ~1 dollar  per TB-month
-origin egress to the internet  ~90 dollars per TB transferred
-
-500 TB of uploads, of which the last 30 days (about 40 TB) take essentially every read
-  flat standard     500 x 23                =  ~11,500 dollars a month
-  tiered by age     40 x 23  +  460 x 1     =   ~1,400 dollars a month   (about 8x cheaper)
-
-one 100 MB video, one million views in a month
-  delivery   1,000,000 x 100 MB = 100 TB, x 90    =  ~9,000 dollars
-  storage    the 4 GB source at 23 per TB-month   =     ~0.09 dollars
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Line item or scenario",
+    "Rate or formula",
+    "Approximate cost or takeaway"
+  ],
+  "rows": [
+    [
+      "Standard object storage",
+      "~$23 per TB-month",
+      "Hot reads, instant retrieval"
+    ],
+    [
+      "Infrequent access",
+      "~$12 per TB-month",
+      "Warm data, lower storage rate"
+    ],
+    [
+      "Deep archive",
+      "~$1 per TB-month",
+      "Cold archive, slow restore plus retrieval fee"
+    ],
+    [
+      "Origin egress to internet",
+      "~$90 per TB transferred",
+      "Dominates read-heavy media bills"
+    ],
+    [
+      "500 TB uploads (flat standard)",
+      "500 TB x $23",
+      "~$11,500 / month"
+    ],
+    [
+      "500 TB uploads (40 TB hot + 460 TB archive)",
+      "40 x $23 + 460 x $1",
+      "~$1,400 / month (~8x cheaper)"
+    ],
+    [
+      "100 MB video, 1M views: origin delivery",
+      "100 TB transferred x $90",
+      "~$9,000 / month"
+    ],
+    [
+      "100 MB video, 1M views: 4 GB source storage",
+      "0.004 TB x $23",
+      "~$0.09 / month"
+    ]
+  ],
+  "highlightCols": [
+    "Approximate cost or takeaway"
+  ],
+  "caption": "Approximate US-region list rates and two worked scenarios: lifecycle tiering cuts cold storage ~8x, while CDN offload attacks the ~100,000x larger egress bill on viral reads."
+}
 \`\`\`
 
 Two decisions fall out of those numbers. **First, the tier boundary is set by read rate, not by
@@ -5357,13 +5401,58 @@ three products live in object storage.
 **1. Transcode into a ladder of renditions.** Once the raw upload lands, an async worker re-encodes
 it at several resolution and bitrate pairs, so a version exists for every plausible network:
 
-\`\`\`
-raw/{videoId}/source.mp4     3840x2160, 45 Mbps    <- what the creator uploaded, never served
-  ->  hls/{videoId}/240p/     426x240,   0.4 Mbps
-  ->  hls/{videoId}/480p/     854x480,   1.2 Mbps
-  ->  hls/{videoId}/720p/    1280x720,   3.0 Mbps
-  ->  hls/{videoId}/1080p/   1920x1080,  6.0 Mbps
-  ->  hls/{videoId}/2160p/   3840x2160, 18.0 Mbps
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Object key prefix",
+    "Resolution",
+    "Bitrate",
+    "Role"
+  ],
+  "rows": [
+    [
+      "raw/{videoId}/source.mp4",
+      "3840x2160",
+      "45 Mbps",
+      "Creator upload, never served directly"
+    ],
+    [
+      "hls/{videoId}/240p/",
+      "426x240",
+      "0.4 Mbps",
+      "Constrained cellular fallback"
+    ],
+    [
+      "hls/{videoId}/480p/",
+      "854x480",
+      "1.2 Mbps",
+      "Standard mobile playback"
+    ],
+    [
+      "hls/{videoId}/720p/",
+      "1280x720",
+      "3.0 Mbps",
+      "Default HD starting rung"
+    ],
+    [
+      "hls/{videoId}/1080p/",
+      "1920x1080",
+      "6.0 Mbps",
+      "Full HD on Wi-Fi or desktop"
+    ],
+    [
+      "hls/{videoId}/2160p/",
+      "3840x2160",
+      "18.0 Mbps",
+      "4K TV and high-bandwidth screens"
+    ]
+  ],
+  "highlightCols": [
+    "Bitrate"
+  ],
+  "caption": "An async worker transcodes one raw upload into a rendition ladder stored as separate immutable object prefixes."
+}
 \`\`\`
 
 **2. Cut every rendition into segments, and write a manifest.** Each rendition is chopped into short
@@ -5372,7 +5461,7 @@ independently decodable chunks, usually 2 to 6 seconds, each stored as its own i
 HLS and DASH are: HLS is Apple's format (an \`.m3u8\` manifest with \`.ts\` or \`.m4s\` segments),
 DASH is the ISO equivalent (an \`.mpd\` manifest). Same job, two spellings.
 
-\`\`\`
+\`\`\`text
 hls/{videoId}/master.m3u8            # the manifest the player fetches first
   #EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=426x240
   240p/index.m3u8
@@ -5390,12 +5479,46 @@ hls/{videoId}/720p/index.m3u8        # one rendition's segment list
 the master manifest, times how long the last segment took to arrive, and chooses which rendition to
 request next. Every rendition was cut on the same boundaries, so switching mid-playback is seamless:
 
-\`\`\`
-t=0s    fetch master.m3u8, start conservatively   ->  720p/seg_00001.ts
-t=4s    that segment arrived in 1.1s, plenty spare ->  1080p/seg_00002.ts
-t=8s    viewer steps into a lift, took 3.8s        ->  480p/seg_00003.ts
-t=12s   still bad                                  ->  240p/seg_00004.ts
-t=16s   back on wifi                               ->  1080p/seg_00005.ts
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Playback time",
+    "Observed network signal",
+    "Next segment requested"
+  ],
+  "rows": [
+    [
+      "t = 0s",
+      "Fetch master.m3u8 and start conservatively",
+      "720p/seg_00001.ts"
+    ],
+    [
+      "t = 4s",
+      "Segment arrived in 1.1s with plenty of spare headroom",
+      "1080p/seg_00002.ts"
+    ],
+    [
+      "t = 8s",
+      "Viewer steps into an elevator; segment took 3.8s",
+      "480p/seg_00003.ts"
+    ],
+    [
+      "t = 12s",
+      "Throughput remains degraded",
+      "240p/seg_00004.ts"
+    ],
+    [
+      "t = 16s",
+      "Viewer reconnects to Wi-Fi",
+      "1080p/seg_00005.ts"
+    ]
+  ],
+  "highlightCols": [
+    "Next segment requested"
+  ],
+  "caption": "Adaptive bitrate lets the client step up or down on each 4-second segment boundary while every chunk remains immutable and cacheable at the CDN edge."
+}
 \`\`\`
 
 The choice belongs to the client, made fresh at every segment boundary, which is how one stored

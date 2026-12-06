@@ -634,6 +634,8 @@ OAuth and OIDC are the most commonly muddled pair in interviews, so nail the dis
 
 The four roles: the resource owner (the user), the client (the app requesting access), the authorization server or AS (issues tokens, e.g. Google's identity service), and the resource server or RS (the API that accepts the token). Keep these straight and the flows make sense.
 
+![OAuth 2.1 Authorization Code with PKCE and OpenID Connect: the auth server exchanges code plus verifier for an OAuth access token to call APIs and an OIDC ID token proving user identity](/images/learn/system-design/oauth-pkce-auth-flow.svg)
+
 \`\`\`cswidget
 {
   "type": "check",

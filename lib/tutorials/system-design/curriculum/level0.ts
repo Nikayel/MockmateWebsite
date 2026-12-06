@@ -363,8 +363,9 @@ const functionalRequirementsTeach = `
 A functional requirement is a statement of what a user can do, phrased so concretely that it maps to
 code. The template is "users should be able to X." The discipline is ruthless prioritization: pick the
 three capabilities that define the primary journey and defer the rest out loud. Three is not a magic
-number, but it is the practical ceiling for what you can design well in 45 minutes, and stating exactly
-three signals that you understand the product's core rather than trying to boil the ocean.
+number, but it is the practical ceiling for what you can design well in a 30-to-45-minute interview,
+and stating exactly three signals that you understand the product's core rather than trying to boil
+the ocean.
 
 ### Why three and not fifteen
 
@@ -472,6 +473,113 @@ One more nuance: when you defer, say why it is safe. "I am deferring likes and c
 are additive: they do not change the post, follow, or feed data paths, so we can bolt them on without
 redesigning." That sentence shows you understand the architecture well enough to know what is core
 versus peripheral.
+
+Watch how twelve competing product ideas collapse into three contracts and seed the API and schema in
+three quick passes:
+
+\`\`\`cswidget
+{
+  "type": "steps",
+  "title": "Pruning 12 Product Features to 3 Core Loop Contracts",
+  "frames": [
+    {
+      "note": "A photo-sharing prompt arrives with twelve plausible features. Trying to design all of them in a 30-to-45-minute round guarantees half-drawn boxes and zero depth.",
+      "rows": [
+        {
+          "label": "Candidate features",
+          "cells": [
+            { "text": "Post a photo" },
+            { "text": "Follow users" },
+            { "text": "View home feed" },
+            { "text": "Stories" },
+            { "text": "Reels" },
+            { "text": "Direct messages" },
+            { "text": "Explore tab" },
+            { "text": "Shopping" },
+            { "text": "Comments" },
+            { "text": "Likes" },
+            { "text": "Live video" },
+            { "text": "Full-text search" }
+          ]
+        },
+        {
+          "label": "Committed scope",
+          "cells": [
+            { "text": "Unbounded (12 features)", "state": "dim" }
+          ]
+        }
+      ]
+    },
+    {
+      "predict": {
+        "question": "Before pruning the board, which criterion decides what stays in the top three?",
+        "options": [
+          "Keep the features that require the most complex distributed infrastructure",
+          "Keep the three user capabilities that define the irreducible core loop",
+          "Keep every feature mentioned in the app's navigation bar",
+          "Keep only features that can share a single database table"
+        ]
+      },
+      "note": "Nine additive features are deferred out loud with a reason: likes, comments, stories, and search can bolt onto the core loop later without redesigning it. Three 'users can X' contracts remain.",
+      "rows": [
+        {
+          "label": "Core loop kept",
+          "cells": [
+            { "text": "Users can post a photo", "state": "active" },
+            { "text": "Users can follow other users", "state": "active" },
+            { "text": "Users can view a home feed", "state": "active" }
+          ]
+        },
+        {
+          "label": "Deferred (additive)",
+          "cells": [
+            { "text": "Stories", "state": "dropped" },
+            { "text": "Reels", "state": "dropped" },
+            { "text": "Direct messages", "state": "dropped" },
+            { "text": "Explore tab", "state": "dropped" },
+            { "text": "Shopping", "state": "dropped" },
+            { "text": "Comments", "state": "dropped" },
+            { "text": "Likes", "state": "dropped" },
+            { "text": "Live video", "state": "dropped" },
+            { "text": "Full-text search", "state": "dropped" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Once phrased as concrete user capabilities, nouns drop straight into your entities and verbs drop straight into your API endpoints. The requirements now seed the entire design.",
+      "rows": [
+        {
+          "label": "Core contracts",
+          "cells": [
+            { "text": "Post a photo", "state": "dim" },
+            { "text": "Follow other users", "state": "dim" },
+            { "text": "View a home feed", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Entities (nouns)",
+          "cells": [
+            { "text": "Photo", "state": "new" },
+            { "text": "User", "state": "new" },
+            { "text": "Follow", "state": "new" },
+            { "text": "Feed", "state": "new" }
+          ]
+        },
+        {
+          "label": "Endpoints (verbs)",
+          "cells": [
+            { "text": "POST /photos", "state": "active" },
+            { "text": "POST /follows", "state": "active" },
+            { "text": "GET /feed", "state": "active" }
+          ]
+        }
+      ]
+    }
+  ],
+  "caption": "Ruthless pruning turns a sprawling product into three user-capability statements whose nouns and verbs directly seed your schema and API."
+}
+\`\`\`
 
 Recap: State exactly the three user capabilities that define the core loop as "users can X," extract
 nouns as entities and verbs as endpoints, and defer everything else out loud with a reason it is safe.
@@ -2226,18 +2334,66 @@ just made, and buying it across an ocean means every read waits for that ~100 ms
 <details>
 <summary>Units, time, and object sizes</summary>
 
-\`\`\`
-1 KB ~= 10^3 bytes      1 MB ~= 10^6      1 GB ~= 10^9      1 TB ~= 10^12
-
-1 day   ~= 86,400 s      ~= ~10^5 s
-1 month ~= 2.5M s        ~= 2.5 x 10^6 s
-1 year  ~= 31.5M s       ~= ~3 x 10^7 s
-
-a text message / tweet      ~ 100s of bytes to ~1 KB
-a database row (metadata)   ~ 1 KB
-a compressed web page       ~ 100s of KB
-a photo (post-compression)  ~ 1-2 MB
-a minute of video (SD/HD)   ~ 5-15 MB
+\`\`\`csdiagram
+{
+  "type": "table",
+  "columns": [
+    "Category",
+    "Quantity",
+    "Order-of-magnitude value"
+  ],
+  "rows": [
+    [
+      "Data sizes",
+      "1 KB / 1 MB / 1 GB / 1 TB",
+      "10^3 / 10^6 / 10^9 / 10^12 bytes"
+    ],
+    [
+      "Time",
+      "1 day",
+      "86,400 s (~10^5 s)"
+    ],
+    [
+      "Time",
+      "1 month",
+      "~2.5M s (~2.5 x 10^6 s)"
+    ],
+    [
+      "Time",
+      "1 year",
+      "~31.5M s (~3 x 10^7 s)"
+    ],
+    [
+      "Object size",
+      "Text message or tweet",
+      "100s of bytes to ~1 KB"
+    ],
+    [
+      "Object size",
+      "Database row (metadata)",
+      "~1 KB"
+    ],
+    [
+      "Object size",
+      "Compressed web page",
+      "100s of KB"
+    ],
+    [
+      "Object size",
+      "Photo (post-compression)",
+      "~1 to 2 MB"
+    ],
+    [
+      "Object size",
+      "Minute of video (SD/HD)",
+      "~5 to 15 MB"
+    ]
+  ],
+  "highlightCols": [
+    "Order-of-magnitude value"
+  ],
+  "caption": "Keep these base-10 sizes and seconds-per-period constants on tap so QPS, storage, and bandwidth estimates take seconds."
+}
 \`\`\`
 
 </details>
@@ -2256,7 +2412,11 @@ The rough capacities you assume before proving otherwise:
   ],
   "rows": [
     [
-      "Tuned app server (stateless)",
+      "App server (dynamic DB-backed endpoints)",
+      "~500 to 2k QPS"
+    ],
+    [
+      "Tuned app server (trivial or cached handler)",
       "~10k to 50k QPS"
     ],
     [
@@ -2272,15 +2432,17 @@ The rough capacities you assume before proving otherwise:
       "~100k+ WebSockets (tuned)"
     ]
   ],
-  "caption": "These turn a QPS number into a server count in one step: 30k peak read QPS at ~10k per server is 3 to 4 servers plus headroom, and 1M write QPS against a ~5k-writes/sec node is ~200 shards."
+  "caption": "Distinguish dynamic database-backed endpoints (~500 req/s conservative planning baseline) from trivial or cached stateless handlers (~10k to 50k QPS), then turn QPS into a server or shard count in one step."
 }
 \`\`\`
 
 </details>
 
-These ceilings turn a QPS number into a server count in one step: 30k peak read QPS at ~10k QPS/server
-means 3 to 4 servers plus headroom; 1M write QPS against a ~5k-writes/sec DB node means you need ~200
-shards, which immediately justifies a horizontally sharded datastore.
+These ceilings turn a QPS number into a server count in one step: 30k peak read QPS on a cached
+stateless tier (~10k QPS/server) means 3 to 4 servers plus headroom, whereas dynamic endpoints that
+hit a database on every request typically top out closer to ~500 req/s per box (the conservative
+baseline used in the scaling ladder). Meanwhile, 1M write QPS against a ~5k-writes/sec DB node means
+you need ~200 shards, which immediately justifies a horizontally sharded datastore.
 
 **Interview nuance:** you will not be graded on decimal precision. You will be graded on whether your
 quoted numbers are within an order of magnitude and whether you convert them into a decision (cache
@@ -2347,7 +2509,10 @@ You have roughly 45 minutes, one interviewer, and one goal: end with a working d
 depth to prove you can build it. The single biggest reason strong engineers fail this round is not
 weak knowledge, it is pacing. They spend 15 minutes perfecting requirements, draw half a diagram, and
 the timer ends before there is anything to deep-dive on. A repeatable phase structure with an explicit
-minute budget prevents that.
+minute budget prevents that. If you are interviewing for a 30-minute intern round, compress this
+script into the 4-phase clock from the
+[30-minute intern playbook](/learn/system-design/interview-method/sd-l0-intern-30min-playbook); for
+45-minute new-grad and full-loop rounds, run the 6-phase clock below.
 
 \`\`\`cswidget
 {
@@ -2446,6 +2611,107 @@ strength. Rigidly reciting phases while they try to steer is the tell of a memor
 **Interview nuance:** if you are running long, say so and cut. "I am watching the clock, so I will
 lock the high-level design and move straight to the delivery bottleneck." Interviewers reward
 candidates who self-correct pacing over ones who need rescuing.
+
+Compare two candidates running the same 45-minute clock: one exits each phase the moment its exit
+criterion is met, while the other drifts in setup and premature optimizations.
+
+\`\`\`cswidget
+{
+  "type": "steps",
+  "title": "45-Minute Exit-Criterion Lock vs Scope Drift",
+  "frames": [
+    {
+      "note": "Minute 7: Candidate A stops refining scope and math the moment 3 core actions, a tightest NFR, and QPS/storage estimates exist. Candidate B keeps polishing edge cases and third-decimal math.",
+      "rows": [
+        {
+          "label": "Candidate A (locked)",
+          "cells": [
+            { "text": "Min 7: scope + QPS done", "state": "active" },
+            { "text": "Starts API surface", "state": "new" }
+          ]
+        },
+        {
+          "label": "Candidate B (drifting)",
+          "cells": [
+            { "text": "Still listing edge cases", "state": "dim" },
+            { "text": "Refining 5-yr disk math", "state": "dropped" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Minute 25: Candidate A finishes a plain, working end-to-end design satisfying every functional requirement. Candidate B only started drawing at minute 18 and has not closed the basic write path.",
+      "rows": [
+        {
+          "label": "Candidate A (locked)",
+          "cells": [
+            { "text": "3 core APIs defined", "state": "dim" },
+            { "text": "End-to-end flow complete", "state": "active" },
+            { "text": "20 min left for depth", "state": "new" }
+          ]
+        },
+        {
+          "label": "Candidate B (drifting)",
+          "cells": [
+            { "text": "Half-drawn boxes", "state": "dim" },
+            { "text": "Untraced write path", "state": "dropped" }
+          ]
+        }
+      ]
+    },
+    {
+      "predict": {
+        "question": "At minute 25, Candidate A spots a neat caching idea right as the plain baseline finishes. What keeps the clock on track?",
+        "options": [
+          "Pause and re-derive the minute-6 storage numbers first",
+          "Declare the baseline complete and pivot to the tightest NFR",
+          "Redraw the whole diagram around a sharded cluster right away",
+          "Add four extra product features while momentum is high"
+        ]
+      },
+      "note": "Minute 32: Candidate A narrates the phase transition aloud and spends Phase 5 committing to one concrete deep dive on the tightest NFR. Candidate B adds premature sharding to an unfinished diagram.",
+      "rows": [
+        {
+          "label": "Candidate A (locked)",
+          "cells": [
+            { "text": "Baseline locked aloud", "state": "dim" },
+            { "text": "Deep dive on tightest NFR", "state": "active" },
+            { "text": "Committed choice + tradeoff", "state": "new" }
+          ]
+        },
+        {
+          "label": "Candidate B (drifting)",
+          "cells": [
+            { "text": "Premature sharding added", "state": "dropped" },
+            { "text": "Reads still untraced", "state": "dropped" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Minute 45: Candidate A closes with a calm 3-minute wrap-up naming the next bottleneck, failure mode, and alert metric. Candidate B runs out of time mid-sentence with no scored deep dive.",
+      "rows": [
+        {
+          "label": "Candidate A (locked)",
+          "cells": [
+            { "text": "Working baseline", "state": "dim" },
+            { "text": "One committed deep dive", "state": "dim" },
+            { "text": "Bottleneck + metrics wrap", "state": "active" }
+          ]
+        },
+        {
+          "label": "Candidate B (drifting)",
+          "cells": [
+            { "text": "Timer expires mid-box", "state": "dropped" },
+            { "text": "Zero deep-dive signal", "state": "dropped" }
+          ]
+        }
+      ]
+    }
+  ],
+  "caption": "Exit criteria stop perfectionism in Phases 1 and 2 so Phases 4 and 5 get the clock the rubric actually scores."
+}
+\`\`\`
 
 Recap: budget about 5 to 7 minutes for requirements and estimation, spend the bulk on design and deep
 dives, use an exit criterion to leave each phase, and narrate every transition so you visibly lead the
@@ -4116,7 +4382,7 @@ breaks anything, interviewers hear pattern-matching rather than engineering judg
 candidates start with the simplest system that works and add each new box only when a concrete limit
 forces it.
 
-![Four stages of scaling a web application from 100 users to 10M+ users](/images/learn/system-design/intern-scaling-ladder.jpg)
+![Four stages of scaling a web application from 100 users on one box to 10K with CDN and replica, 1M with stateless fleet, Redis, and async queue, and 10M+ with sharded databases](/images/learn/system-design/intern-scaling-ladder.svg)
 
 At **Stage 1 (100 users)**, one application server and one database handle everything. You can even
 run both on a single virtual machine or pair one app box with a tiny managed database. Deployments
@@ -4239,7 +4505,7 @@ habit proves you design from real constraints instead of reciting buzzwords.
   "type": "calc",
   "title": "Scaling Stage & QPS Capacity Estimator",
   "predictPrompt": {
-    "question": "With 100,000 daily active users making 20 requests each per day and a 3x traffic peak, roughly how many app servers (at 500 peak req/s each) do you need?",
+    "question": "With 100,000 daily active users making 20 requests each per day and a 3x traffic peak, roughly how many app servers (at 500 dynamic DB-backed req/s each) do you need?",
     "options": [
       "1 server (under 100 peak req/s)",
       "4 servers (around 2,000 peak req/s)",
@@ -4247,14 +4513,14 @@ habit proves you design from real constraints instead of reciting buzzwords.
       "40 servers (around 20,000 peak req/s)"
     ]
   },
-  "workedExample": "At the initial values (100,000 daily users, 20 requests per user per day, and a 3x typical peak), average load is only 23 req/s and peak traffic is 69 req/s, which still fits on 1 app server at 500 req/s capacity. Drag daily active users up to 1,000,000 and peak traffic climbs to 693 req/s, crossing the single-server line into a Stage 3 stateless fleet behind a load balancer. Push it to 10,000,000 users and peak reaches 6,945 req/s across 14 app servers, where Stage 4 sharding and multi-AZ earn their keep.",
+  "workedExample": "At the initial values (100,000 daily users, 20 requests per user per day, and a 3x typical peak), average load is ~23.1 req/s and peak traffic is ~69.4 req/s, which still fits comfortably on 1 app server. This calculator budgets 500 req/s per app server for dynamic database-backed endpoints (whereas trivial or cached stateless handlers can handle 10k to 50k QPS, as covered in the latency numbers lesson). Drag daily active users up to 1,000,000 and average load climbs to ~231 req/s with peak at ~694 req/s, crossing the single-server line into 2 servers behind a Stage 3 load balancer. Push it to 10,000,000 users and average load reaches ~2.31K req/s with peak at ~6.94K req/s across 14 app servers, where Stage 4 sharding and multi-AZ earn their keep.",
   "inputs": [
     {
       "kind": "slider",
       "id": "dau",
       "label": "Daily active users",
       "min": 100,
-      "max": 20000000,
+      "max": 100000000,
       "scale": "log",
       "initial": 100000,
       "unit": "users"
@@ -4286,14 +4552,14 @@ habit proves you design from real constraints instead of reciting buzzwords.
     {
       "id": "avg_qps",
       "label": "Average QPS",
-      "expr": "round(dau * reqs_per_user / 86400)",
+      "expr": "dau * reqs_per_user / 86400",
       "format": "compact",
       "unit": "req/s"
     },
     {
       "id": "peak_qps",
       "label": "Peak QPS",
-      "expr": "ceil(avg_qps * peak_factor)",
+      "expr": "avg_qps * peak_factor",
       "format": "compact",
       "unit": "req/s",
       "sparkline": {
@@ -4302,7 +4568,7 @@ habit proves you design from real constraints instead of reciting buzzwords.
     },
     {
       "id": "app_nodes",
-      "label": "App servers needed (500 req/s each)",
+      "label": "App servers needed (500 dynamic req/s each)",
       "expr": "max(1, ceil(peak_qps / 500))",
       "format": "number",
       "unit": "servers"
@@ -4365,7 +4631,7 @@ After introductions, a brief warm-up, and closing questions, you usually have **
 design time. Copying a senior six-phase marathon inside that window is a common trap: candidates burn
 twelve minutes on math and run out of clock before their core architecture works.
 
-![30-minute intern system design interview clock across four focused phases](/images/learn/system-design/intern-interview-clock.jpg)
+![Proportional 30-minute intern system design timeline across four phases: Scope (0-4m), API and Data (4-10m), Core Architecture (10-20m), and Scale and Limits (20-30m)](/images/learn/system-design/intern-interview-clock.jpg)
 
 A tighter clock calls for a cleaner four-phase script. Each phase has a minute checkpoint and a
 visible board artifact, so both you and your interviewer stay synced. Finishing a clean baseline with
@@ -4501,6 +4767,130 @@ three-step recovery loop whenever your mind blanks:
 Interviewers treat intern rounds as collaborative engineering pairing sessions. Turning a brief stall
 into a clear, structured technical question shows composure, honesty, and strong teamwork under
 pressure.
+
+Step through how a clean 30-minute whiteboard evolves across all four phases, including how to rescue
+the round if you get pulled into a math rabbit hole before minute 18:
+
+\`\`\`cswidget
+{
+  "type": "steps",
+  "title": "30-Minute Whiteboard Evolution & Minute-18 Recovery",
+  "frames": [
+    {
+      "note": "Minutes 0 to 4 (Scope): lock two to three core actions, rough scale, and two explicit exclusions. Keeping scope tight leaves 26 full minutes for design and scaling.",
+      "rows": [
+        {
+          "label": "Phase",
+          "cells": [
+            { "text": "0-4m: Clarify & scope", "state": "active" }
+          ]
+        },
+        {
+          "label": "Board artifacts",
+          "cells": [
+            { "text": "3 core user actions", "state": "new" },
+            { "text": "Scale: 50K DAU", "state": "new" },
+            { "text": "Out: search, chat", "state": "dropped" }
+          ]
+        },
+        {
+          "label": "Pacing status",
+          "cells": [
+            { "text": "On budget (26 min left)", "state": "active" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Minutes 4 to 10 (API & Data): write three to four REST endpoints and two core tables with primary and foreign keys. Resist the temptation to expand into five-year disk math here.",
+      "rows": [
+        {
+          "label": "Phase",
+          "cells": [
+            { "text": "4-10m: API & Data model", "state": "active" }
+          ]
+        },
+        {
+          "label": "Board artifacts",
+          "cells": [
+            { "text": "3 core actions locked", "state": "dim" },
+            { "text": "3 REST endpoints", "state": "new" },
+            { "text": "2 tables + PK/FK", "state": "new" },
+            { "text": "Temptation: 5-yr disk math", "state": "active" }
+          ]
+        },
+        {
+          "label": "Pacing status",
+          "cells": [
+            { "text": "Watch out: math rabbit hole", "state": "active" }
+          ]
+        }
+      ]
+    },
+    {
+      "predict": {
+        "question": "You slipped into a storage-math rabbit hole and it is now minute 18 with no drawn request flow. What recovers your whiteboard fastest?",
+        "options": [
+          "Finish the 5-year byte table before drawing any boxes",
+          "Announce a reset, park math, trace one write and read",
+          "Jump straight to multi-region database sharding",
+          "Re-interview the prompt to add extra secondary features"
+        ]
+      },
+      "note": "Minutes 10 to 20 (Core Architecture & Minute-18 Recovery): announce a clean time reset aloud, drop the byte table, draw the minimal working stack, and trace one write and one read end to end.",
+      "rows": [
+        {
+          "label": "Phase",
+          "cells": [
+            { "text": "10-20m: Core architecture", "state": "active" }
+          ]
+        },
+        {
+          "label": "Board artifacts",
+          "cells": [
+            { "text": "5-yr disk math", "state": "dropped" },
+            { "text": "LB -> App -> DB + S3", "state": "active" },
+            { "text": "1 write + 1 read traced", "state": "new" }
+          ]
+        },
+        {
+          "label": "Pacing status",
+          "cells": [
+            { "text": "Baseline locked (10m left)", "state": "active" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Minutes 20 to 30 (Scale & Bottlenecks): point to the tightest limit on your working board, apply one targeted fix such as cache-aside Redis, and name one tradeoff before the clock ends.",
+      "rows": [
+        {
+          "label": "Phase",
+          "cells": [
+            { "text": "20-30m: Scale & limits", "state": "active" }
+          ]
+        },
+        {
+          "label": "Board artifacts",
+          "cells": [
+            { "text": "LB -> App -> DB + S3", "state": "dim" },
+            { "text": "Limit: hot feed reads", "state": "active" },
+            { "text": "Fix: Redis cache + TTL", "state": "new" },
+            { "text": "Tradeoff: brief staleness", "state": "new" }
+          ]
+        },
+        {
+          "label": "Pacing status",
+          "cells": [
+            { "text": "Complete, clean close", "state": "active" }
+          ]
+        }
+      ]
+    }
+  ],
+  "caption": "Each phase adds one concrete board artifact; if math steals time in Phase 2, dropping side calculations and tracing one end-to-end flow rescues the round."
+}
+\`\`\`
 
 \`\`\`cswidget
 {
@@ -4692,6 +5082,128 @@ One targeted composite B-tree index solves the problem: put the equality filter 
 sort column second so the engine jumps directly to that owner's slice in \`O(log N)\` time and reads
 20 already-ordered rows. Resist indexing every column just in case. Every extra index consumes RAM
 and disk and forces extra tree updates on every \`INSERT\` or \`UPDATE\`.
+
+Walk through the full request-to-storage lifecycle for the bookmark service, from creation to an
+unindexed scan, an indexed seek, and an ownership-checked delete:
+
+\`\`\`cswidget
+{
+  "type": "steps",
+  "title": "From User Action to Composite Index Seek",
+  "frames": [
+    {
+      "note": "Step 1 (Create): POST /v1/bookmarks carries an Idempotency-Key so mobile retries never duplicate links. Postgres inserts one row, updates the primary key B-tree on id, and replies 201 Created.",
+      "rows": [
+        {
+          "label": "Endpoint",
+          "cells": [
+            { "text": "POST /v1/bookmarks", "state": "active" },
+            { "text": "Idempotency-Key header", "state": "new" }
+          ]
+        },
+        {
+          "label": "Database work",
+          "cells": [
+            { "text": "INSERT into bookmarks", "state": "active" },
+            { "text": "PK (id) B-tree updated", "state": "new" }
+          ]
+        },
+        {
+          "label": "HTTP response",
+          "cells": [
+            { "text": "201 Created", "state": "active" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Step 2 (Unindexed read): GET /v1/bookmarks filters by user_id and sorts by created_at DESC. With only the primary key on id, Postgres scans all 20M rows in O(N) and filesorts the matches.",
+      "rows": [
+        {
+          "label": "Endpoint",
+          "cells": [
+            { "text": "GET /v1/bookmarks?limit=20", "state": "active" }
+          ]
+        },
+        {
+          "label": "Query plan",
+          "cells": [
+            { "text": "PK (id) only: O(N) scan", "state": "dropped" },
+            { "text": "20M rows touched + filesort", "state": "dropped" }
+          ]
+        },
+        {
+          "label": "Latency",
+          "cells": [
+            { "text": "Seconds under load", "state": "dropped" }
+          ]
+        }
+      ]
+    },
+    {
+      "predict": {
+        "question": "Which composite B-tree column order lets Postgres jump directly to one user's newest 20 links without sorting?",
+        "options": [
+          "(created_at DESC) alone so newest links sit first",
+          "(created_at DESC, user_id) to sort before filtering",
+          "(user_id, created_at DESC) for equality then sort",
+          "Separate single-column indexes on every column"
+        ]
+      },
+      "note": "Step 3 (Composite seek): putting the equality column first and sort column second in (user_id, created_at DESC) turns the query into an O(log N) B-tree seek that reads 20 already-sorted rows.",
+      "rows": [
+        {
+          "label": "Endpoint",
+          "cells": [
+            { "text": "GET /v1/bookmarks?limit=20", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Query plan",
+          "cells": [
+            { "text": "Full-table scan", "state": "dropped" },
+            { "text": "Index (user_id, created_at)", "state": "new" },
+            { "text": "O(log N) seek + 20 rows", "state": "active" }
+          ]
+        },
+        {
+          "label": "Latency",
+          "cells": [
+            { "text": "Single-digit milliseconds", "state": "active" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Step 4 (Authorized delete): DELETE /v1/bookmarks/{id} seeks by PK id in O(log N), verifies bookmarks.user_id matches the signed-in caller, and returns 204 for the owner or 403 for anyone else.",
+      "rows": [
+        {
+          "label": "Endpoint",
+          "cells": [
+            { "text": "DELETE /v1/bookmarks/{id}", "state": "active" }
+          ]
+        },
+        {
+          "label": "Database work",
+          "cells": [
+            { "text": "PK (id) seek: O(log N)", "state": "active" },
+            { "text": "Verify user_id == caller", "state": "new" }
+          ]
+        },
+        {
+          "label": "HTTP response",
+          "cells": [
+            { "text": "Owner: 204 No Content", "state": "active" },
+            { "text": "Other user: 403 Forbidden", "state": "new" },
+            { "text": "Missing: 404 Not Found", "state": "dim" }
+          ]
+        }
+      ]
+    }
+  ],
+  "caption": "Every endpoint maps directly to a concrete access path: PK inserts, a targeted composite B-tree seek for list queries, and an owner-verified delete."
+}
+\`\`\`
 
 ## Cross-check the bridge before drawing boxes
 
