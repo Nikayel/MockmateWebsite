@@ -12,7 +12,18 @@ import { prioritizeDebuggingScenarios, sortByDifficulty } from "./scenario-disco
 import { groupScenarioVariants } from "@/lib/scenarios/variants"
 import { useInterviewStore, type UsageLimit } from "@/lib/stores"
 
-import { DebuggingFormatNavigation } from "./DebuggingFormatNavigation"
+import {
+  ALL_ROUNDS_PATH,
+  DebuggingFormatNavigation,
+  debuggingViewFrom,
+} from "./DebuggingFormatNavigation"
+import { DebuggingPath } from "./DebuggingPath"
+import { DEBUGGING_PATH_STAGES } from "./debugging-path"
+
+const PATH_ROUND_COUNT = DEBUGGING_PATH_STAGES.reduce(
+  (sum, stage) => sum + stage.roundIds.length,
+  0
+)
 import { DSARoadmap } from "./DSARoadmap"
 import { InterviewTrackHeader } from "./InterviewTrackHeader"
 import { InterviewResumeNotice, InterviewTrackLanding } from "./InterviewTrackLanding"
@@ -77,7 +88,10 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
   const searchParams = useSearchParams()
   const track = findInterviewTrack(searchParams?.get(INTERVIEW_TRACK_PARAM))
   const trackId = track?.id ?? null
-  const browsingLabs = trackId === "debugging" && searchParams?.get("view") === "guided-labs"
+  const debuggingView = debuggingViewFrom(searchParams?.get("view"))
+  const browsingLabs = trackId === "debugging" && debuggingView === "guided-labs"
+  // The path is the debugging default; the filterable grid is one tab away.
+  const showingPath = trackId === "debugging" && debuggingView === "path"
 
   // Opens on the problem list, easiest first. The roadmap tree as a default showed a newcomer 221
   // locked, grey nodes and nothing to click.
@@ -122,7 +136,7 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
   })
   useEffect(() => {
     clearAllFiltersRef.current()
-  }, [trackId, browsingLabs])
+  }, [trackId, browsingLabs, showingPath])
 
   // Narrowed to the track before anything renders it, so a track can never show another track's
   // problems whatever the shared filter store holds. Memoized because ScenarioList resets its
@@ -230,7 +244,8 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
           navigation={
             track.id === "debugging" && (
               <DebuggingFormatNavigation
-                browsingLabs={browsingLabs}
+                view={debuggingView}
+                pathCount={PATH_ROUND_COUNT}
                 roundCount={
                   groupScenarioVariants(scenariosInTrackView(track, scenarios, false)).length
                 }
@@ -244,13 +259,15 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
             track.id === "debugging"
               ? browsingLabs
                 ? "Repair one codebase in phases. Verified fixes open the next phase."
-                : "Work through an incident independently, with an AI interviewer."
+                : showingPath
+                  ? `${PATH_ROUND_COUNT} rounds in ${DEBUGGING_PATH_STAGES.length} stages, from a short warm-up to a full FastAPI service.`
+                  : "Work through an incident independently, with an AI interviewer."
               : undefined
           }
         >
           {track.id === "debugging" && (
             <>
-              {renderFilters()}
+              {!showingPath && renderFilters()}
               {usageLimit && (
                 <p
                   aria-label="Practice session allowance"
@@ -307,6 +324,17 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
               </>
             )}
           </>
+        ) : showingPath ? (
+          <DebuggingPath
+            catalog={viewScenarios}
+            completedProblems={completedProblems}
+            usageLimit={usageLimit}
+            isStarting={isStarting}
+            selectedScenarioId={selectedScenario?.id ?? null}
+            onSelect={setSelectedScenario}
+            onStart={onStartInterview}
+            allRoundsHref={ALL_ROUNDS_PATH}
+          />
         ) : (
           renderProblemList()
         )}

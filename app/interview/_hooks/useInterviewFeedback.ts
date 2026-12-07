@@ -18,6 +18,7 @@ import type { Scenario } from "@/lib/scenarios"
 import type { ConversationTracker } from "@/lib/interview/interview-phases"
 import type { useStreamingFeedback } from "@/lib/hooks/use-streaming-feedback"
 import type { BugfixEvidenceEvent } from "@/lib/bugfix"
+import { rememberRoundFinished } from "@/components/interview/debugging-path-storage"
 import type { FeedbackFallbackRequest } from "./useFeedbackStreaming"
 import type {
   ChatMessage,
@@ -171,6 +172,13 @@ export function useInterviewFeedback(
       if (!opts.selectedScenario) {
         opts.setIsGeneratingFeedback(false)
         return
+      }
+      // Guests have no completion list, so the debugging path remembers finished rounds itself.
+      if (
+        opts.selectedScenario.type === "bugfix" ||
+        opts.selectedScenario.type === "add-functionality"
+      ) {
+        rememberRoundFinished(opts.selectedScenario.id)
       }
 
       const partnerMessagesSent = opts.chatMessages.filter((msg) => msg.type === "user").length

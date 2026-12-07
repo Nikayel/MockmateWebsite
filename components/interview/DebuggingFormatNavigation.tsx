@@ -1,32 +1,50 @@
 import Link from "next/link"
-import { Bug, ListTree } from "lucide-react"
+import { LayoutGrid, ListTree, Route } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export const GUIDED_LABS_PATH = "/interview?track=debugging&view=guided-labs"
+export const DEBUGGING_PATH_HREF = "/interview?track=debugging"
+export const ALL_ROUNDS_PATH = "/interview?track=debugging&view=all"
+
+export type DebuggingView = "path" | "all" | "guided-labs"
+
+/** The path is the default; "all" and "guided-labs" are addressed by `?view=`. */
+export function debuggingViewFrom(view: string | null | undefined): DebuggingView {
+  return view === "all" || view === "guided-labs" ? view : "path"
+}
 
 export function DebuggingFormatNavigation({
-  browsingLabs,
+  view,
+  pathCount,
   roundCount,
   labCount,
 }: {
-  browsingLabs: boolean
+  view: DebuggingView
+  pathCount: number
   roundCount: number
   labCount: number
 }) {
   const formats = [
     {
-      label: "Practice rounds",
-      href: "/interview?track=debugging",
+      label: "Path",
+      href: DEBUGGING_PATH_HREF,
+      count: pathCount,
+      Icon: Route,
+      active: view === "path",
+    },
+    {
+      label: "All rounds",
+      href: ALL_ROUNDS_PATH,
       count: roundCount,
-      Icon: Bug,
-      active: !browsingLabs,
+      Icon: LayoutGrid,
+      active: view === "all",
     },
     {
       label: "Guided labs",
       href: GUIDED_LABS_PATH,
       count: labCount,
       Icon: ListTree,
-      active: browsingLabs,
+      active: view === "guided-labs",
     },
   ]
   return (

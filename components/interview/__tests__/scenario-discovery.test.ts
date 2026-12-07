@@ -13,21 +13,20 @@ describe("featured debugging rounds", () => {
   const debugging = scenarios.filter((scenario) => scenario.type === "bugfix")
   const featured = new Set<string>(FEATURED_DEBUGGING_SCENARIO_IDS)
 
-  it("leads with the warm-up, then exactly three curated rounds, counting the rate limiter's languages once", () => {
+  it("leads with the warm-up, then the curated rounds", () => {
     const original = [...debugging]
     const ranked = groupScenarioVariants(prioritizeDebuggingScenarios(debugging))
     expect(ranked[0][0].id).toBe(STARTER_SCENARIO_ID)
     expect(getScenarioDiscoveryLabel(ranked[0][0], false)).toBe("Start here")
-    expect(ranked.slice(1, 4).map(([scenario]) => scenario.id)).toEqual([
-      "bugfix-rate-limiter-error-handling",
-      "generic-cache-eviction-mutation",
-      "bugfix-comment-thread-merge",
+    expect(ranked.slice(1, 3).map(([scenario]) => scenario.id)).toEqual([
+      "stripe-webhook-idempotency",
+      "bugfix-search-race",
     ])
     expect(
       ranked.filter(([scenario]) => getScenarioDiscoveryLabel(scenario, false) === "Featured")
-    ).toHaveLength(3)
+    ).toHaveLength(2)
     expect(debugging).toEqual(original)
-    expect(new Set(FEATURED_DEBUGGING_SCENARIO_IDS).size).toBe(3)
+    expect(new Set(FEATURED_DEBUGGING_SCENARIO_IDS).size).toBe(2)
   })
 
   it("keeps the warm-up and all other rounds in their existing relative order", () => {
@@ -42,18 +41,13 @@ describe("featured debugging rounds", () => {
     )
   })
 
-  it.each(["javascript", "python"] as const)(
-    "keeps the %s rate limiter first after language filtering",
-    (language) => {
-      const filtered = filterScenarios({ type: ["bugfix"], languages: [language] })
-      const first = prioritizeDebuggingScenarios(filtered).find(
-        (scenario) => scenario.id !== STARTER_SCENARIO_ID
-      )!
-      expect(first.variantGroup).toBe("bugfix-rate-limiter-error-handling")
-      expect(first.workspace?.language).toBe(language)
-      expect(getScenarioDiscoveryLabel(first, false)).toBe("Featured")
-    }
-  )
+  it("keeps a featured round first when the filters leave it in", () => {
+    const searchRace = debugging.find((scenario) => scenario.id === "bugfix-search-race")!
+    const filtered = filterScenarios({ type: ["bugfix"], searchQuery: searchRace.title })
+    const first = prioritizeDebuggingScenarios(filtered)[0]
+    expect(first.id).toBe("bugfix-search-race")
+    expect(getScenarioDiscoveryLabel(first, false)).toBe("Featured")
+  })
 
   it("only features published independent workspaces", () => {
     for (const id of FEATURED_DEBUGGING_SCENARIO_IDS) {
@@ -64,15 +58,14 @@ describe("featured debugging rounds", () => {
   })
 
   it("never inserts a featured round excluded by the filters", () => {
-    const easy = prioritizeDebuggingScenarios(
-      filterScenarios({ type: ["bugfix"], difficulty: ["easy"] })
+    const hard = prioritizeDebuggingScenarios(
+      filterScenarios({ type: ["bugfix"], difficulty: ["hard"] })
     )
-    expect(easy[0]?.id).toBe(STARTER_SCENARIO_ID)
-    expect(easy.some((scenario) => getScenarioDiscoveryLabel(scenario, false) === "Featured")).toBe(
+    expect(hard.some((scenario) => getScenarioDiscoveryLabel(scenario, false) === "Featured")).toBe(
       false
     )
     expect(prioritizeDebuggingScenarios([])).toEqual([])
-    const other = filterScenarios({ type: ["bugfix"], searchQuery: "webhook" })
+    const other = filterScenarios({ type: ["bugfix"], searchQuery: "rate limiter" })
     expect(prioritizeDebuggingScenarios(other)).toEqual(other)
   })
 

@@ -1,8 +1,11 @@
-/** Curated rounds; language variants inherit their question's placement and label. */
+/**
+ * Curated rounds; language variants inherit their question's placement and label. Chosen by
+ * finish rate (2026-12-07): the previous picks, cache cleanup and the rate limiter, were the
+ * rounds people most often started and never finished.
+ */
 export const FEATURED_DEBUGGING_SCENARIO_IDS = [
-  "bugfix-rate-limiter-error-handling",
-  "generic-cache-eviction-mutation",
-  "bugfix-comment-thread-merge",
+  "stripe-webhook-idempotency",
+  "bugfix-search-race",
 ] as const
 
 export const STARTER_SCENARIO_ID = "bugfix-onboarding"
