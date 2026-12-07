@@ -11,7 +11,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/sprint-labs/fixture-demo" }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/sprint-labs/fixture-demo",
+  useSearchParams: () => new URLSearchParams(),
+}))
 
 const mockAuth = vi.hoisted(() => ({ value: { user: null as unknown, initialized: true } }))
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => mockAuth.value }))
