@@ -31,7 +31,7 @@ export const ROUND_NOTES: Readonly<Record<string, string>> = {
   "bugfix-bookclub-reading-streak-workspace":
     "One of the longest rounds here: a small app with models, services, a cache, and routes, and several user reports to work through in phases. It is closest to a real on-call ticket queue, so it practices triage and keeping each fix scoped as much as finding bugs.",
   "bugfix-agent-checkout-fastapi":
-    "An AI coding agent shipped a checkout feature to a FastAPI service and reported that its tests pass. Three tickets arrived the next morning. The round practices working in an unfamiliar 49 file codebase, reading real tracebacks and production logs, and checking an agent's claims instead of trusting its summary.",
+    "An AI coding agent shipped a checkout feature to a FastAPI service and reported that its tests pass. Three tickets arrived the next morning. The round practices working in an unfamiliar codebase of nearly 50 files, reading real tracebacks and production logs, and checking an agent's claims instead of trusting its summary.",
   "bugfix-foundry-usage-rollup":
     "Usage metering is billing, so an overcount means customers pay for compute they did not use. Events arrive on two overlapping streams, and the round practices reasoning about identity and duplicates across sources after a backfill, in JavaScript.",
   "bugfix-maze-navigation":

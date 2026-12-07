@@ -90,6 +90,12 @@ export const bugfixAgentCheckoutFastapiScenario = defineBugfixScenario({
     "app/services/availability.py",
     "app/services/checkout_service.py",
     "app/clients/inventory.py",
+    // Valid alternative fixes: add the missing repository method (SHW-431), or put the
+    // idempotency key or retry policy in the payments client, retry helper, or settings (SHW-436).
+    "app/repositories/orders.py",
+    "app/clients/payments.py",
+    "app/core/retry.py",
+    "app/config.py",
   ],
   rootCauseRubric: [
     "Reproduces each ticket with a failing request, test or log line before editing.",

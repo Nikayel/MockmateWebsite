@@ -24,7 +24,8 @@
 2026-12-03 08:17:42,014 INFO     [shelfwise.access] 10.12.0.5:38834 - "POST /v1/webhooks/payments HTTP/1.1" 204
 2026-12-03 08:21:07,448 INFO     [shelfwise.access] 10.12.4.31:50311 - "GET /v1/catalog/categories/produce/availability HTTP/1.1" 200
 2026-12-03 08:21:12,903 INFO     [shelfwise.access] 10.12.4.31:50311 - "GET /v1/catalog/categories/bakery/availability HTTP/1.1" 200
-2026-12-03 09:02:11,431 ERROR    [uvicorn.error] Exception in ASGI application
+2026-12-03 09:02:11,431 INFO     [shelfwise.access] 10.12.7.12:42377 - "GET /v1/customers/c_1042/orders?limit=20 HTTP/1.1" 500
+2026-12-03 09:02:11,433 ERROR    [uvicorn.error] Exception in ASGI application
 Traceback (most recent call last):
   File "/srv/shelfwise/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/h11_impl.py", line 403, in run_asgi
     result = await app(  # type: ignore[func-returns-value]
@@ -88,11 +89,10 @@ Traceback (most recent call last):
     rows = self._orders.list_for_customer(customer_id, limit=limit + 1, before=before)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'OrderRepository' object has no attribute 'list_for_customer'. Did you mean: 'find_by_customer'?
-2026-12-03 09:02:11,433 INFO     [shelfwise.access] 10.12.7.12:42377 - "GET /v1/customers/c_1042/orders?limit=20 HTTP/1.1" 500
-2026-12-03 09:02:19,806 ERROR    [uvicorn.error] Exception in ASGI application
+2026-12-03 09:02:19,806 INFO     [shelfwise.access] 10.12.4.31:50633 - "GET /v1/customers/c_2210/orders?limit=20 HTTP/1.1" 500
+2026-12-03 09:02:19,808 ERROR    [uvicorn.error] Exception in ASGI application
 Traceback (most recent call last):
   (same traceback as 09:02:11, omitted)
 AttributeError: 'OrderRepository' object has no attribute 'list_for_customer'. Did you mean: 'find_by_customer'?
-2026-12-03 09:02:19,808 INFO     [shelfwise.access] 10.12.4.31:50633 - "GET /v1/customers/c_2210/orders?limit=20 HTTP/1.1" 500
 2026-12-03 09:04:55,170 INFO     [shelfwise.access] 10.12.7.12:42401 - "GET /v1/catalog/categories/pantry/availability HTTP/1.1" 200
 2026-12-03 09:05:02,544 INFO     [shelfwise.access] 10.12.7.12:42401 - "GET /v1/catalog/categories/dairy/availability HTTP/1.1" 200

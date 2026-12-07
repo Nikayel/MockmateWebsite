@@ -1,9 +1,9 @@
-# On call: Thursday, December 4
+# On call: Friday, December 4
 
 You are on call for the Shelfwise API the morning after a coding agent's checkout PR (SHW-412) deployed. Triage tickets SHW-431, SHW-433 and SHW-436, reproduce each one, fix it in app/, and explain how you know each fix works.
 
-On Tuesday a coding agent was assigned SHW-412 (checkout and the quick-add
-availability widget). Its PR merged and deployed Wednesday at 07:58 UTC. The
+On Wednesday a coding agent was assigned SHW-412 (checkout and the quick-add
+availability widget). Its PR merged and deployed Thursday at 07:58 UTC. The
 agent's PR summary is in `AGENT_NOTES.md`. Three tickets came in overnight:
 
 | Ticket | Priority | Summary |
@@ -32,5 +32,5 @@ Do not change `mocks/`; other teams' suites depend on it.
 ## Where to look
 - `tickets/SHW-412.md`: the original feature ticket and its requirements
 - `docs/`: architecture, inventory API v2, payments gateway
-- `logs/api-2026-12-03.log`: production log excerpt from Wednesday
+- `logs/api-2026-12-03.log`: production log excerpt from Thursday
 - `README.md`: layout and how tests run

@@ -22,6 +22,7 @@ VISIBLE = [
     ("tests/test_checkout.py", "tests.test_checkout", "checkout payments"),
 ]
 HIDDEN_MODULE = "tests.hidden.test_acceptance"
+HIDDEN_TICKETS = {"order history": "SHW-431", "catalog availability": "SHW-433", "checkout payments": "SHW-436"}
 LOG_FORMAT = "%(levelname)-8s %(name)s:%(filename)s:%(lineno)d %(message)s"
 
 
@@ -177,12 +178,15 @@ async def __async_main__():
             hidden_failed += 1
             results.append({"suite": suite, "name": "hidden checks could not load", "passed": False,
                             "error": _short_error(exc), "isHidden": True})
+    # Hidden checks are reported by ticket and number only: their function names describe the
+    # scenario they reproduce, and the candidate should find that from the tickets and logs.
     for suite, tests in suites.items():
-        for func in tests:
+        ticket = HIDDEN_TICKETS.get(suite, suite)
+        for number, func in enumerate(tests, start=1):
             error, _, _ = await _run_one(func)
             hidden_total += 1
             hidden_failed += error is not None
-            results.append({"suite": suite, "name": _readable(func.__name__), "passed": error is None,
+            results.append({"suite": suite, "name": f"{ticket} acceptance check {number}", "passed": error is None,
                             "error": None if error is None else _short_error(error), "isHidden": True})
     root.handlers = []
 

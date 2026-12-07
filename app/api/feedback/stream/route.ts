@@ -1092,6 +1092,10 @@ export async function POST(request: NextRequest) {
             difficulty: scenarioDifficulty || "medium",
             semanticOverrides: {
               ...bugfixSemanticScores,
+              // Only rounds with an agent-review rubric asked for this; ignore a volunteered value.
+              agentReviewQuality: sealedAgentReviewRubric
+                ? bugfixSemanticScores.agentReviewQuality
+                : undefined,
               // A quote we could not verify must not become a confident judgment.
               rootCauseAccuracy:
                 hasCandidateTurn && bugfixEvidenceSummary.rootCauseAssessment?.status !== "observed"
