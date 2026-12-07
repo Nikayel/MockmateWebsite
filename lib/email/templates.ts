@@ -270,6 +270,14 @@ export function getSpacedRepetitionEmailSubject(data: SpacedRepetitionEmailData)
 /** The one preheader in the system; inbox preview for the review nudge. */
 export const SPACED_REPETITION_PREHEADER = "A short review beats a long cram session."
 
+/**
+ * Opens the review round the way the in-app review queue does. These emails used to link to
+ * `/interview/<id>`, a route that has never existed, so every review link landed on a 404.
+ */
+export function reviewLink(appUrl: string, scenarioId: string): string {
+  return `${appUrl}/interview?scenario=${encodeURIComponent(scenarioId)}&practice=true`
+}
+
 export function getSpacedRepetitionEmailHtml(
   data: SpacedRepetitionEmailData,
   options: EmailRenderOptions = {}
@@ -277,7 +285,7 @@ export function getSpacedRepetitionEmailHtml(
   const firstName = escapeHtml(firstNameOf(data.userName))
   const topic = escapeHtml(data.topic)
   const reviewUrl = data.scenarioId
-    ? `${data.appUrl}/interview/${data.scenarioId}`
+    ? reviewLink(data.appUrl, data.scenarioId)
     : `${data.appUrl}/dashboard`
 
   const content = `
@@ -306,7 +314,7 @@ export function getSpacedRepetitionEmailText(
 ): string {
   const firstName = firstNameOf(data.userName)
   const reviewUrl = data.scenarioId
-    ? `${data.appUrl}/interview/${data.scenarioId}`
+    ? reviewLink(data.appUrl, data.scenarioId)
     : `${data.appUrl}/dashboard`
 
   return `
