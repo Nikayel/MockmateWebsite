@@ -4,10 +4,12 @@ import { scenarios } from "@/lib/scenarios"
 import type { ScenarioType } from "@/lib/scenarios/types"
 
 import {
+  DEFAULT_INTERVIEW_TRACK_ID,
   INTERVIEW_TRACKS,
   UNTRACKED_SCENARIO_TYPES,
   findInterviewTrack,
   interviewTrackPath,
+  resolveInterviewTrack,
   trackOwnsScenarioType,
 } from "../interview-tracks"
 
@@ -116,5 +118,14 @@ describe("trackOwnsScenarioType", () => {
     expect(trackOwnsScenarioType(debugging, "bugfix")).toBe(true)
     expect(trackOwnsScenarioType(debugging, "add-functionality")).toBe(true)
     expect(trackOwnsScenarioType(debugging, "dsa")).toBe(false)
+  })
+})
+
+describe("default track", () => {
+  it("opens Debugging for a bare or unrecognised address, and honours a named track", () => {
+    expect(resolveInterviewTrack(null).id).toBe("debugging")
+    expect(resolveInterviewTrack("junk").id).toBe("debugging")
+    expect(resolveInterviewTrack("dsa").id).toBe("dsa")
+    expect(INTERVIEW_TRACKS[0].id).toBe(DEFAULT_INTERVIEW_TRACK_ID)
   })
 })

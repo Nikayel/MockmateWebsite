@@ -26,7 +26,7 @@ const PATH_ROUND_COUNT = DEBUGGING_PATH_STAGES.reduce(
 )
 import { DSARoadmap } from "./DSARoadmap"
 import { InterviewTrackHeader } from "./InterviewTrackHeader"
-import { InterviewResumeNotice, InterviewTrackLanding } from "./InterviewTrackLanding"
+import { InterviewResumeNotice } from "./InterviewResumeNotice"
 import { PatternBrowser } from "./PatternBrowser"
 import { RoadmapPitch } from "./RoadmapPitch"
 import { ScenarioFilters } from "./ScenarioFilters"
@@ -40,7 +40,11 @@ import {
   trackProgress,
   willResumeExistingSession,
 } from "./interview-track-browsing"
-import { INTERVIEW_TRACK_PARAM, findInterviewTrack } from "./interview-tracks"
+import {
+  INTERVIEW_TRACK_PARAM,
+  findInterviewTrack,
+  resolveInterviewTrack,
+} from "./interview-tracks"
 
 interface ScenarioBrowserProps {
   onStartInterview: (scenario: Scenario) => void
@@ -86,7 +90,14 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
   const remainingSessions = usageLimit ? Math.max(0, usageLimit.limit - usageLimit.used) : 0
   // Safe without a Suspense boundary of its own: page.tsx already wraps this whole tree in one.
   const searchParams = useSearchParams()
-  const track = findInterviewTrack(searchParams?.get(INTERVIEW_TRACK_PARAM))
+  // A named track wins. Without one, the page is either about to resume a session, pitching a
+  // spent-trial visitor, or opening the default track (Debugging): there is no chooser step.
+  const requestedTrack = findInterviewTrack(searchParams?.get(INTERVIEW_TRACK_PARAM))
+  const holding =
+    !requestedTrack &&
+    (willResumeExistingSession(searchParams) ||
+      showsRoadmapPitch(searchParams, roadmapPitchEligible))
+  const track = holding ? null : resolveInterviewTrack(searchParams?.get(INTERVIEW_TRACK_PARAM))
   const trackId = track?.id ?? null
   const debuggingView = debuggingViewFrom(searchParams?.get("view"))
   const browsingLabs = trackId === "debugging" && debuggingView === "guided-labs"
@@ -343,17 +354,12 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
     )
   }
 
-  // No track chosen. A deep link that is still resolving gets the holding state instead of the
-  // picker, because page.tsx keeps this component mounted while `useSessionReopen` works and a
-  // picker flashing in front of someone who already clicked their session is worse than nothing.
-  // A spent-trial signed-out visitor on the truly bare address gets the roadmap pitch rather
-  // than track cards that only lead to a login wall; everyone else (signed-in users and fresh
-  // guests alike) keeps the cards, and any named track/session/scenario bypasses the pitch
-  // entirely (see `showsRoadmapPitch`).
+  // No track resolved: a deep link is still resuming (holding state, so nothing flashes before the
+  // session opens) or a spent-trial signed-out visitor is on the bare address, who gets the roadmap
+  // pitch because every round would only lead to a login wall (see `showsRoadmapPitch`).
   const renderUntracked = () => {
     if (willResumeExistingSession(searchParams)) return <InterviewResumeNotice />
-    if (showsRoadmapPitch(searchParams, roadmapPitchEligible)) return <RoadmapPitch />
-    return <InterviewTrackLanding />
+    return <RoadmapPitch />
   }
 
   return (

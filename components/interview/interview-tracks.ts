@@ -47,6 +47,15 @@ export interface InterviewTrack {
 
 export const INTERVIEW_TRACKS: InterviewTrack[] = [
   {
+    id: "debugging",
+    label: "Debugging",
+    shortLabel: "Debugging",
+    blurb: "Investigate a symptom, find the cause, and ship a fix in an unfamiliar codebase.",
+    loop: ["Read the codebase", "Find the cause", "Ship the fix"],
+    types: ["bugfix", "add-functionality"],
+    Icon: Bug,
+  },
+  {
     id: "dsa",
     label: "Data Structures & Algorithms",
     shortLabel: "DSA",
@@ -55,15 +64,6 @@ export const INTERVIEW_TRACKS: InterviewTrack[] = [
     loop: ["Roadmap", "Patterns", "All problems"],
     types: ["dsa"],
     Icon: Cpu,
-  },
-  {
-    id: "debugging",
-    label: "Debugging",
-    shortLabel: "Debugging",
-    blurb: "Investigate a symptom, find the cause, and ship a fix in an unfamiliar codebase.",
-    loop: ["Read the codebase", "Find the cause", "Ship the fix"],
-    types: ["bugfix", "add-functionality"],
-    Icon: Bug,
   },
 ]
 
@@ -86,14 +86,25 @@ export function interviewTrackPath(id: InterviewTrackId): string {
 }
 
 /**
- * Resolve a raw `?track=` value to a track.
- *
- * Returns `null` for anything unrecognised, including absent, so a junk param lands the user on the
- * picker rather than on a silently-chosen default. Choosing for them is what the old tab bar did.
+ * Resolve a raw `?track=` value to a track, or `null` when it names none (absent or junk).
  */
 export function findInterviewTrack(raw: string | null | undefined): InterviewTrack | null {
   if (!raw) return null
   return INTERVIEW_TRACKS.find((track) => track.id === raw) ?? null
+}
+
+/**
+ * Debugging is the product's core round, so a bare `/interview` (the footer, dashboard, 404 and
+ * most in-app links) opens it directly. The two-card chooser that used to sit there cost every
+ * visitor a click before they saw a single round; DSA is its own nav tab instead.
+ */
+export const DEFAULT_INTERVIEW_TRACK_ID: InterviewTrackId = "debugging"
+
+export function resolveInterviewTrack(raw: string | null | undefined): InterviewTrack {
+  return (
+    findInterviewTrack(raw) ??
+    INTERVIEW_TRACKS.find((track) => track.id === DEFAULT_INTERVIEW_TRACK_ID)!
+  )
 }
 
 /** True when this track is the one that owns the given scenario type. */
