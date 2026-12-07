@@ -27,12 +27,12 @@ const FEATURED_BROWSE_ROUND_IDS = [
  * - scoring categories and dimensions: BUGFIX_SCORE_CATEGORIES in lib/bugfix/score-dimensions.ts
  * Update the visible date and these figures together when the catalog changes.
  */
-const UPDATED_LABEL = "November 28, 2026"
+const UPDATED_LABEL = "December 7, 2026"
 
 export const metadata: Metadata = {
   title: "Bug-Fix Interview Practice: Debug Real Code",
   description:
-    "Practice debugging interview rounds: 28 broken Python and JavaScript codebases, hidden tests, and an AI interviewer that scores how you investigate.",
+    "Practice debugging interview rounds: 29 broken Python and JavaScript codebases, hidden tests, and an AI interviewer that scores how you investigate.",
   alternates: {
     canonical: "/bug-fix-interview-practice",
   },
@@ -69,12 +69,13 @@ export default function BugFixInterviewPracticePage() {
       content: (
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <strong>28 debugging rounds</strong>, 19 in Python and 9 in JavaScript, from warm-ups to
+            <strong>29 debugging rounds</strong>, 20 in Python and 9 in JavaScript, from warm-ups to
             hard multi-step incidents.
           </li>
           <li>
-            <strong>Real project layouts</strong> of 5 to 27 files: a task brief, source files,
-            fixtures, and tests. You read and navigate them like a repository.
+            <strong>Real project layouts</strong> of 5 to 47 files, up to a full FastAPI service: a
+            task brief, source files, fixtures, and tests. You read and navigate them like a
+            repository.
           </li>
           <li>
             <strong>Production-style bugs</strong> in payment webhooks, usage billing, alert
@@ -196,7 +197,7 @@ export default function BugFixInterviewPracticePage() {
     {
       question: "What languages do the debugging rounds use?",
       answer:
-        "Python (19 rounds) and JavaScript (9 rounds). Both run in your browser, Python through Pyodide and JavaScript in a sandboxed worker, so you see real output and stack traces.",
+        "Python (20 rounds) and JavaScript (9 rounds). Both run in your browser, Python through Pyodide and JavaScript in a sandboxed worker, so you see real output and stack traces.",
     },
     {
       question: "How long does a bug-fix interview take?",

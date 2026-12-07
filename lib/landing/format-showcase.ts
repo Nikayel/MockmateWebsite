@@ -27,7 +27,7 @@ export const PRODUCT_FORMATS: ProductFormat[] = [
     id: "debugging",
     group: "Interview tracks",
     title: "Debugging",
-    count: 30,
+    count: 31,
     unit: "rounds",
     blurb:
       "Investigate a symptom, find the cause, and ship a fix in an unfamiliar codebase while the interviewer asks why.",
