@@ -2,12 +2,12 @@
 
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowLeft } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Progress } from "@/components/ui/progress"
 
-import type { InterviewTrack } from "./interview-tracks"
+import { INTERVIEW_TRACKS, interviewTrackPath, type InterviewTrack } from "./interview-tracks"
 
 interface InterviewTrackHeaderProps {
   track: InterviewTrack
@@ -42,16 +42,23 @@ export function InterviewTrackHeader({
   showProgress = true,
 }: InterviewTrackHeaderProps) {
   const solvedPercent = total > 0 ? Math.round((completed / total) * 100) : 0
+  // There is no chooser page any more (a bare /interview opens Debugging), so the way out of a
+  // track is a direct link to the other one.
+  const otherTrack = INTERVIEW_TRACKS.find((candidate) => candidate.id !== track.id)
 
   return (
     <header className="mb-4">
-      <Link
-        href="/interview"
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        Change track
-      </Link>
+      {otherTrack && (
+        <div className="flex justify-end">
+          <Link
+            href={interviewTrackPath(otherTrack.id)}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
+          >
+            Switch to {otherTrack.shortLabel}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      )}
 
       <section
         aria-label={`${track.shortLabel} problem browser`}
