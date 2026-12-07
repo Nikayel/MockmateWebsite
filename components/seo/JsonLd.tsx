@@ -73,7 +73,7 @@ export function OrganizationJsonLd() {
       height: 512,
     },
     description:
-      "AI interview practice platform: voice-enabled mock interviews for DSA, debugging, and system design, spaced repetition, and free Python, data engineering, and system design courses.",
+      "AI interview practice platform built around debugging rounds in real codebases, with DSA and system design interviews, spaced repetition, and free Python, data engineering, and system design courses.",
     foundingDate: "2025",
     founder: {
       "@type": "Person",
@@ -134,7 +134,7 @@ export function SoftwareApplicationJsonLd() {
     applicationCategory: "EducationalApplication",
     operatingSystem: "Web",
     url: SITE_ORIGIN,
-    description: `CodeSparring is an AI mock interview platform for software engineers and data engineers that trains interview performance, not just problem-solving. It runs DSA, debugging, and system design interview rounds where you speak your solution out loud (voice or text) and get feedback on communication, approach, and code quality, and it includes free Python, data engineering, and system design courses that need no account to read. Available 24/7 with no scheduling, at a fraction of the cost of human mock interviews (${monthly.priceDisplay}/month vs $${COMPETITOR_PRICING.humanMock.perSessionMax}/session).`,
+    description: `CodeSparring is an AI mock interview platform for software engineers and data engineers that trains interview performance, not just problem-solving. It runs debugging rounds in real codebases, plus DSA and system design interview rounds, where you speak your solution out loud (voice or text) and get feedback on communication, approach, and code quality, and it includes free Python, data engineering, and system design courses that need no account to read. Available 24/7 with no scheduling, at a fraction of the cost of human mock interviews (${monthly.priceDisplay}/month vs $${COMPETITOR_PRICING.humanMock.perSessionMax}/session).`,
     offers: [
       {
         "@type": "Offer",
@@ -170,12 +170,13 @@ export function SoftwareApplicationJsonLd() {
       `${humanMockMultiple}x cheaper than human mock interviews (${monthly.priceDisplay}/month vs $${humanMockCost.max.toLocaleString()} for ${MOCKS_FOR_IMPACT} sessions)`,
       `${comparisonClaim} with interview simulation included`,
       "Consistent quality unlike peer-to-peer platforms where quality varies",
-      // Technical features
+      // Technical features, the core round first
+      "Debugging rounds in real codebases of 5 to 47 files, including a FastAPI service, run against failing test suites with an AI interviewer",
       "170+ DSA interview scenarios across 18 patterns, with per-pattern mastery tracking",
       "Company-specific prep for 38 companies including Google, Meta, Amazon, Apple, Netflix, and Stripe",
       "System design interviews and real-world coding scenarios",
       "Free Python, data engineering, and system design courses, readable without an account",
-      "Multi-file debugging rounds run against a failing test suite, with practice streaks and daily/weekly goals",
+      "Practice streaks and daily/weekly goals",
       "Code runs in the browser: Python via Pyodide, SQL via sql.js",
     ],
     // Keywords for AI understanding

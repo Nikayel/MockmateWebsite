@@ -49,9 +49,9 @@ const geistMono = Geist_Mono({
 
 const siteConfig = {
   name: "CodeSparring",
-  tagline: "AI Technical Interview Practice for Coding, System Design, and Real-World Rounds",
+  tagline: "AI Technical Interview Practice for Debugging, Coding, and System Design Rounds",
   description:
-    "Practice technical interviews with an AI interviewer. CodeSparring helps software engineers and data engineers prepare for coding, system design, bug-fix, and real-world interview rounds, plus free Python, Data Engineering, and System Design courses, with feedback, hints, and performance tracking.",
+    "Practice debugging interviews in real codebases with an AI interviewer: reproduce the failure, find the cause, ship the fix, and explain it. CodeSparring also covers DSA and system design rounds, plus free Python, Data Engineering, and System Design courses, with feedback and performance tracking.",
   // One origin for the whole app, from lib/seo/site.ts. This was a fourth private copy of the apex
   // literal, and the copies are what let the site publish canonicals against a redirecting host.
   url: SITE_ORIGIN,

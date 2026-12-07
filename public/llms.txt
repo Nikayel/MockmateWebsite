@@ -1,11 +1,11 @@
 # CodeSparring
 
-> CodeSparring is a coding interview practice platform for software engineers and data engineers.
-> It combines free public Python, Data Engineering, and System Design lessons with AI-led coding,
-> real-codebase debugging, and system design interviews. Candidates practice explaining their
-> reasoning, working through problems, and learning from session feedback.
+> CodeSparring is interview practice for software engineers and data engineers, built around
+> debugging rounds in real codebases: read unfamiliar code, reproduce a failure, find the cause,
+> and ship a fix while an AI interviewer asks you to explain it. It also offers DSA and system
+> design interviews and free public Python, Data Engineering, and System Design lessons.
 
-Canonical website: https://www.codesparring.dev. Last reviewed: 2026-11-28.
+Canonical website: https://www.codesparring.dev. Last reviewed: 2026-12-07.
 
 Public lesson reading and sample feedback do not require an account. Graded lesson workspaces,
 saved sessions, and personalized feedback require sign-in; the interview room also offers a
@@ -26,7 +26,7 @@ supports the language. Feedback is practice guidance, not a hiring decision or a
 - [Pricing and access](https://www.codesparring.dev/pricing): current free-account allowances, Pro features, and subscription prices.
 - [AI coding interview practice](https://www.codesparring.dev/ai-coding-interview-practice): explain an approach, write code, run tests, and receive session feedback.
 - [Real-codebase debugging practice](https://www.codesparring.dev/bug-fix-interview-practice): reproduce a failure, inspect files, form a hypothesis, patch, and verify. Python practice includes a four-module cache cleanup incident with a follow-up feature task.
-- [Debugging interview rounds](https://www.codesparring.dev/rounds/debugging): catalog of all 32 practice debugging and feature-addition rounds in Python and JavaScript, grouped by difficulty, with incident briefs and assessment criteria.
+- [Debugging interview rounds](https://www.codesparring.dev/rounds/debugging): catalog of all 33 practice debugging and feature-addition rounds in Python and JavaScript, grouped by difficulty, with incident briefs and assessment criteria.
 - [System design interview practice](https://www.codesparring.dev/system-design-interview-practice): rehearse architecture discussions and explain tradeoffs.
 - [Sample feedback](https://www.codesparring.dev/samples): public examples of scored session reports, without starting an interview.
 - [Free interview access](https://www.codesparring.dev/free-ai-coding-interview): guest-trial and free-account entry points.
