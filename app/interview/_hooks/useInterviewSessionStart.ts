@@ -35,6 +35,7 @@ import type {
   TestSummary,
   WorkspaceContextFile,
 } from "../_types"
+import { checkUsageLimit } from "@/lib/firestore-helpers"
 import { isUsageBlocked } from "./useGuestQuota"
 import type { UsageLimit } from "./useGuestQuota"
 import type { NextPracticeEntry } from "@/lib/interview/next-practice-entry"
@@ -175,10 +176,13 @@ export function useInterviewSessionStart(opts: UseInterviewSessionStartOptions) 
     // A recommendation uses the authoritative start check below. The overview
     // may be stale and does not represent paid redo eligibility for this task.
     const fromNextPractice = opts.nextPracticeEntry?.scenarioId === scenario.id
-    if (
-      !fromNextPractice &&
-      isUsageBlocked(!!opts.user, opts.usageLimit, scenario.type, scenario.id)
-    ) {
+    // The round list no longer waits for the allowance before rendering, so a quick click can
+    // arrive before it has loaded. Fetch it here rather than start blind.
+    let usageLimit = opts.usageLimit
+    if (opts.user && usageLimit === null && !fromNextPractice) {
+      usageLimit = await checkUsageLimit(opts.user.id).catch(() => null)
+    }
+    if (!fromNextPractice && isUsageBlocked(!!opts.user, usageLimit, scenario.type, scenario.id)) {
       opts.router.push("/limit-reached")
       return
     }

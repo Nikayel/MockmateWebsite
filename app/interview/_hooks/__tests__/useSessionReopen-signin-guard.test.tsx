@@ -399,3 +399,24 @@ describe("useSessionReopen for a guest mid-trial refresh", () => {
     expect(opts.setIsLoading).toHaveBeenCalledWith(false)
   })
 })
+
+describe("useSessionReopen for a signed-in user browsing the round list", () => {
+  it("shows the list without waiting for the usage allowance", async () => {
+    // An allowance request that never answers must not hold the page on its loader.
+    const opts = buildOpts({
+      searchParams: new URLSearchParams("track=debugging"),
+      refreshUsageLimit: vi.fn(() => new Promise<void>(() => {})),
+    })
+    renderHook(() => useSessionReopen(opts as never))
+    await flush()
+    expect(opts.refreshUsageLimit).toHaveBeenCalledWith("user-1")
+    expect(opts.setIsLoading).toHaveBeenCalledWith(false)
+  })
+
+  it("still waits for the allowance before opening a session from the URL", async () => {
+    const opts = buildOpts({ refreshUsageLimit: vi.fn(() => new Promise<void>(() => {})) })
+    renderHook(() => useSessionReopen(opts as never))
+    await flush()
+    expect(opts.setIsLoading).not.toHaveBeenCalledWith(false)
+  })
+})

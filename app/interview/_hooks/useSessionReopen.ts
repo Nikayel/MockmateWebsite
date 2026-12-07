@@ -335,12 +335,25 @@ export function useSessionReopen(opts: UseSessionReopenOptions) {
       // Authenticated user - disable guest mode if it was set
       opts.exitGuestMode()
 
-      // Check usage limit
-      await opts.refreshUsageLimit(opts.firebaseUser.uid)
-
       // Check if we're reopening a session or starting from roadmap
       const sessionId = opts.searchParams?.get("session")
       const scenarioId = opts.searchParams?.get("scenario")
+
+      // Just browsing the round list: show it now and load the allowance alongside. Waiting on
+      // this network check kept the full-page loader up on every visit, which is most of why
+      // Dashboard -> Debugging felt slow. The allowance only matters at Start, and Start fetches
+      // it itself if it has not arrived yet (useInterviewSessionStart); the server has the final
+      // say on quota either way.
+      if (!sessionId && !scenarioId) {
+        opts.refreshUsageLimit(opts.firebaseUser.uid).catch((error) => {
+          console.error("Error loading usage limit:", error)
+        })
+        opts.setIsLoading(false)
+        return
+      }
+
+      // Opening work directly: the allowance decides what happens next, so wait for it.
+      await opts.refreshUsageLimit(opts.firebaseUser.uid)
       const fromRoadmap = opts.searchParams?.get("roadmap") === "true"
       const fromPractice = opts.searchParams?.get("practice") === "true"
       const fromNextPractice = isNextPracticeEntry(opts.searchParams)
