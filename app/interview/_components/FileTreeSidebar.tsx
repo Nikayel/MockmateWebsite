@@ -8,6 +8,7 @@ import type { WorkspaceContextFile } from "../_types"
 import {
   ancestorFolderPaths,
   buildFileTree,
+  collectFolderPaths,
   initialExpandedFolders,
   type FileTreeNode,
 } from "../_utils/fileTree"
@@ -47,9 +48,14 @@ export function FileTreeSidebar({
   const [expanded, setExpanded] = useState<Set<string>>(() =>
     initialExpandedFolders(tree, activePath)
   )
+  // Keyed on the folder list, not the tree object: every keystroke rebuilds `files` (and so
+  // `tree`), and re-seeding on identity would snap shut folders the candidate opened.
+  const folderSignature = useMemo(() => collectFolderPaths(tree).join("|"), [tree])
+  const treeRef = useRef(tree)
+  treeRef.current = tree
   useEffect(() => {
-    setExpanded(initialExpandedFolders(tree, activePathRef.current))
-  }, [tree])
+    setExpanded(initialExpandedFolders(treeRef.current, activePathRef.current))
+  }, [folderSignature])
 
   // Opening a file from anywhere (a ticket, a test failure) must reveal it in the tree.
   useEffect(() => {
