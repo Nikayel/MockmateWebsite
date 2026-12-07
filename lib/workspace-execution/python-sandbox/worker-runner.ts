@@ -1,6 +1,7 @@
 import { sessionAssetUrl } from "@/lib/interview/session-fetch"
 import type { DsaExecutionResult } from "../types"
 import type { ExecutionFailureKind } from "../test-outcomes"
+import type { PythonRuntimeProfileId } from "./runtime-profiles"
 
 interface PythonWorkerRunResult {
   success: boolean
@@ -16,6 +17,8 @@ interface PythonWorkerData {
   entrypoint?: string
   /** Pre-warm ping: boot Pyodide, execute nothing (see warm-state's prewarmPythonRuntime). */
   warm?: boolean
+  /** Named runtime profile to install (once per worker) before running; see runtime-profiles.ts. */
+  runtime?: PythonRuntimeProfileId
 }
 
 interface PendingPythonRun {

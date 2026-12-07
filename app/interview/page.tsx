@@ -946,13 +946,18 @@ function InterviewPageContent() {
         Array.isArray(selectedScenario.testCases) &&
         selectedScenario.testCases.length > 0
     if (!executesPython) return
+    const runtimeProfile = isWorkspaceScenario(selectedScenario)
+      ? selectedScenario.workspace.runtime?.profile
+      : undefined
 
     if (typeof window.requestIdleCallback === "function") {
-      const idleId = window.requestIdleCallback(() => prewarmPythonRuntime(), { timeout: 2000 })
+      const idleId = window.requestIdleCallback(() => prewarmPythonRuntime(runtimeProfile), {
+        timeout: 2000,
+      })
       return () => window.cancelIdleCallback(idleId)
     }
     // Safari has no requestIdleCallback; a short delay keeps the warm-up off the initial render.
-    const timeoutId = window.setTimeout(() => prewarmPythonRuntime(), 1500)
+    const timeoutId = window.setTimeout(() => prewarmPythonRuntime(runtimeProfile), 1500)
     return () => window.clearTimeout(timeoutId)
   }, [selectedScenario, selectedLanguage])
 

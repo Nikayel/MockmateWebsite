@@ -121,6 +121,11 @@ export interface WorkspaceScenarioConfig {
   testRunnerPath?: string
   files: WorkspaceScenarioFile[]
   referenceFiles?: WorkspaceScenarioFile[]
+  /**
+   * Named Python runtime profile the workspace needs installed in Pyodide (see
+   * lib/workspace-execution/python-sandbox/runtime-profiles.ts). Never free URLs.
+   */
+  runtime?: { profile: "fastapi-0.115" }
 }
 
 /**

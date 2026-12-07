@@ -72,6 +72,25 @@ describe("prewarmPythonRuntime", () => {
     expect(sandbox.isPythonRuntimeWarm()).toBe(true)
   })
 
+  it("installs a runtime profile on prewarm even after bare Pyodide is warm, once per profile", async () => {
+    const sandbox = await loadSandbox()
+
+    sandbox.prewarmPythonRuntime()
+    await flush()
+    FakeWorker.instances[0].emit({ type: "result", success: true, logs: [] })
+    await flush()
+
+    sandbox.prewarmPythonRuntime("fastapi-0.115")
+    await flush()
+    expect(FakeWorker.instances[0].posted[1]).toEqual({ warm: true, runtime: "fastapi-0.115" })
+    FakeWorker.instances[0].emit({ type: "result", success: true, logs: [] })
+    await flush()
+
+    sandbox.prewarmPythonRuntime("fastapi-0.115")
+    await flush()
+    expect(FakeWorker.instances[0].posted).toHaveLength(2)
+  })
+
   it("is single-flight: repeated calls post exactly one warm ping, and none once warm", async () => {
     const sandbox = await loadSandbox()
 
@@ -158,7 +177,7 @@ describe("python-sandbox-worker warm contract", () => {
   )
 
   it("answers a warm ping right after the runtime loads, before any execution", () => {
-    expect(WORKER).toMatch(/const \{ code, files, entrypoint, warm \}/)
+    expect(WORKER).toMatch(/const \{ code, files, entrypoint, warm, runtime \}/)
 
     const warmIndex = WORKER.indexOf("if (warm)")
     expect(warmIndex).toBeGreaterThan(-1)

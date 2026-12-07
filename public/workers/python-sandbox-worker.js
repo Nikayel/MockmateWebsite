@@ -1,5 +1,9 @@
 // Web Worker for Python execution through Pyodide.
+// Named runtime profiles (extra packages + wheels + bootstrap); shared with the Node test harness.
+importScripts("/workers/python-runtime-profiles.js")
 let pyodideReadyPromise = null
+// profile id -> install promise. Failed installs are removed so a retry can recover.
+const profileInstalls = new Map()
 // Monotonic counter used to give each workspace run its own filesystem dir so
 // files from a previous scenario can never leak into a later one.
 let workspaceRunCounter = 0
@@ -51,6 +55,36 @@ async function loadPyodideRuntime() {
   }
 
   return pyodideReadyPromise
+}
+
+/**
+ * Install a runtime profile once per worker lifetime. Concurrent callers share one promise; a
+ * failed install is not cached. Returns true when THIS call started the install (so the caller
+ * can tell the user why the first run is slow).
+ */
+async function ensureRuntimeProfile(pyodide, profileId, onInstallStart) {
+  const profile = self.CS_PYTHON_RUNTIME_PROFILES[profileId]
+  if (!profile) throw new Error(`Unknown Python runtime profile: ${profileId}`)
+
+  if (!profileInstalls.has(profileId)) {
+    if (onInstallStart) onInstallStart(profile)
+    const install = (async () => {
+      await pyodide.loadPackage(profile.pyodidePackages)
+      for (const wheel of profile.wheels) {
+        const response = await fetch(new URL(`/pyodide/wheels/${wheel}`, self.location.origin))
+        if (!response.ok) throw new Error(`Failed to download ${wheel} (${response.status})`)
+        pyodide.unpackArchive(new Uint8Array(await response.arrayBuffer()), "wheel", {
+          extractDir: "/lib/python3.12/site-packages",
+        })
+      }
+      await pyodide.runPythonAsync(profile.bootstrap)
+    })().catch((error) => {
+      profileInstalls.delete(profileId)
+      throw error
+    })
+    profileInstalls.set(profileId, install)
+  }
+  return profileInstalls.get(profileId)
 }
 
 /** Every workspace run gets its own directory under this prefix. */
@@ -109,7 +143,7 @@ function ensureParentDirectories(pyodide, path) {
 }
 
 self.onmessage = async function (event) {
-  const { code, files, entrypoint, warm } = event.data
+  const { code, files, entrypoint, warm, runtime } = event.data
   const logs = []
 
   try {
@@ -118,6 +152,7 @@ self.onmessage = async function (event) {
     // Pre-warm ping: boot the runtime eagerly on workspace mount, then return before
     // executing anything so the user's first real Run never pays the cold start.
     if (warm) {
+      if (runtime) await ensureRuntimeProfile(pyodide, runtime)
       self.postMessage({ type: "result", success: true, logs: [] })
       return
     }
@@ -132,6 +167,17 @@ self.onmessage = async function (event) {
         logs.push({ type: "error", message, timestamp: Date.now() })
       },
     })
+
+    // Install the profile BEFORE exec-start so the download counts against the boot budget.
+    if (runtime) {
+      await ensureRuntimeProfile(pyodide, runtime, (profile) => {
+        logs.push({
+          type: "info",
+          message: `Installing ${profile.label} (first run only)...`,
+          timestamp: Date.now(),
+        })
+      })
+    }
 
     // Boot is done; tell the runner to start its (short) execution timeout.
     self.postMessage({ type: "exec-start", timestamp: Date.now() })
@@ -165,6 +211,12 @@ self.onmessage = async function (event) {
             `exec(open(${JSON.stringify(entrypoint)}).read())`,
             { globals: namespace }
           )
+          // Async entrypoint convention: a runner may define `async def __async_main__()` (and
+          // call it with asyncio.run under __main__ for host CPython). Await it here, in the same
+          // globals, so its exceptions surface like any other run error.
+          if (namespace.get("__async_main__")) {
+            await pyodide.runPythonAsync("await __async_main__()", { globals: namespace })
+          }
         } finally {
           pyodide.FS.chdir(previousCwd)
           // Reclaim the run's files so the FS does not grow across a session.

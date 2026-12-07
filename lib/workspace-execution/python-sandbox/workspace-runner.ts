@@ -5,6 +5,7 @@ import type {
   WorkspaceTestResult,
 } from "../types"
 import { overlayWorkspaceFiles } from "../files"
+import { getPythonRuntimeProfile } from "./runtime-profiles"
 import { runPythonInWorker } from "./worker-runner"
 
 export async function executeWorkspaceScenarioPythonClientSide(
@@ -19,10 +20,15 @@ export async function executeWorkspaceScenarioPythonClientSide(
       throw new Error(`Workspace runner not found: ${scenario.workspace.testRunnerPath}`)
     }
 
-    const runResult = await runPythonInWorker({
-      entrypoint: runner.path,
-      files: files.map((file) => ({ path: file.path, content: file.content })),
-    })
+    const profileId = scenario.workspace.runtime?.profile
+    const runResult = await runPythonInWorker(
+      {
+        entrypoint: runner.path,
+        files: files.map((file) => ({ path: file.path, content: file.content })),
+        runtime: profileId,
+      },
+      profileId ? getPythonRuntimeProfile(profileId).execTimeoutMs : undefined
+    )
 
     if (!runResult.success || runResult.error) {
       return {

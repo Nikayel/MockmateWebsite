@@ -14,7 +14,11 @@ import type { WorkspaceScenario } from "@/lib/workspace-execution"
 const PYTHON_BIN = process.env.PYTHON || "python3"
 
 describe("workspace scenario runners", () => {
-  const scenarios = [...realWorldBugFixScenarios, ...addFunctionalityScenarios]
+  // Workspaces with a `runtime` profile (e.g. fastapi-0.115) need Pyodide packages that host
+  // python3 does not have; a separate real-Pyodide gate (helpers/node-pyodide.ts) covers them.
+  const scenarios = [...realWorldBugFixScenarios, ...addFunctionalityScenarios].filter(
+    (scenario) => !(isWorkspaceScenario(scenario) && scenario.workspace.runtime)
+  )
 
   it("rejects Python blanket denial, process-control suppression, and unsafe write retries", async () => {
     const python = scenarios.find(({ id }) => id === "bugfix-rate-limiter-error-handling-python")!
