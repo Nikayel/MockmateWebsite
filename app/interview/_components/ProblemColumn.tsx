@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
 import type { Scenario } from "@/lib/scenarios"
+import { extractTickets } from "../_utils/tickets"
 import { TASK_DOCUMENT_PATH } from "@/lib/scenarios/workspace-assignment"
 import type { GuidedLabConfig } from "@/lib/bugfix/guided-lab/types"
 import type { WorkspaceContextFile } from "../_types"
@@ -103,6 +104,15 @@ export const ProblemColumn = memo(function ProblemColumn({ ctx }: ProblemColumnP
       ))
     : undefined
 
+  const tickets = isDebuggingTask && !guidedLab ? extractTickets(workspaceContext) : []
+  const agentNotesFile = tickets.length
+    ? workspaceContext.find((file) => file.path === "AGENT_NOTES.md" && !file.hidden)
+    : undefined
+  const openWorkspacePath = (path: string) => {
+    const file = workspaceContext.find((candidate) => candidate.path === path)
+    if (file) onWorkspaceFileSelect(file, { readable: true })
+  }
+
   // The explorer only earns its own region when there is a real codebase behind it.
   // Upload-style scenarios keep the inline uploader at the foot of the brief.
   const showFileTree = isWorkspaceScenario(selectedScenario) && workspaceContext.length > 0
@@ -160,6 +170,11 @@ export const ProblemColumn = memo(function ProblemColumn({ ctx }: ProblemColumnP
                       <WorkspaceTaskBrief
                         summary={selectedScenario.task ?? selectedScenario.description}
                         onOpenTask={() => onWorkspaceFileSelect(taskFile, { readable: true })}
+                        tickets={tickets}
+                        onOpenTicket={openWorkspacePath}
+                        onOpenAgentNotes={
+                          agentNotesFile ? () => openWorkspacePath(agentNotesFile.path) : undefined
+                        }
                       />
                     ) : (
                       <div className="space-y-2">
