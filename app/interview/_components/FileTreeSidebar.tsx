@@ -1,11 +1,16 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { ChevronRight, Folder, FolderOpen } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
 import type { WorkspaceContextFile } from "../_types"
-import { buildFileTree, collectFolderPaths, type FileTreeNode } from "../_utils/fileTree"
+import {
+  ancestorFolderPaths,
+  buildFileTree,
+  initialExpandedFolders,
+  type FileTreeNode,
+} from "../_utils/fileTree"
 import { getWorkspaceFileRoleStyle, hasWorkspaceFileEdits } from "../_utils/workspace"
 
 interface FileTreeSidebarProps {
@@ -32,15 +37,28 @@ export function FileTreeSidebar({
   className,
 }: FileTreeSidebarProps) {
   const tree = useMemo(() => buildFileTree(files), [files])
-  const folderPaths = useMemo(() => collectFolderPaths(tree), [tree])
 
-  // Expand every folder by default — interview workspaces are small, so hiding
-  // files behind collapsed folders would just add clicks. Re-seed when the set
-  // of folders changes (e.g. a new scenario loads).
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(folderPaths))
+  // Small workspaces open every folder; large ones open only the path to the active
+  // file (see initialExpandedFolders). Re-seed when the set of folders changes, e.g.
+  // a new scenario loads. activePath is read through a ref so opening a file does not
+  // re-seed and collapse what the candidate expanded.
+  const activePathRef = useRef(activePath)
+  activePathRef.current = activePath
+  const [expanded, setExpanded] = useState<Set<string>>(() =>
+    initialExpandedFolders(tree, activePath)
+  )
   useEffect(() => {
-    setExpanded(new Set(folderPaths))
-  }, [folderPaths])
+    setExpanded(initialExpandedFolders(tree, activePathRef.current))
+  }, [tree])
+
+  // Opening a file from anywhere (a ticket, a test failure) must reveal it in the tree.
+  useEffect(() => {
+    if (!activePath) return
+    const ancestors = ancestorFolderPaths(activePath)
+    setExpanded((prev) =>
+      ancestors.every((path) => prev.has(path)) ? prev : new Set([...prev, ...ancestors])
+    )
+  }, [activePath])
 
   const toggleFolder = (path: string) => {
     setExpanded((prev) => {

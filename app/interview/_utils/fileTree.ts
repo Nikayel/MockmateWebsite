@@ -108,3 +108,28 @@ export const collectFolderPaths = (nodes: FileTreeNode[]): string[] => {
   }
   return paths
 }
+
+/** Workspaces above this many files start with folders collapsed. */
+export const LARGE_WORKSPACE_FILE_COUNT = 25
+
+/** Every ancestor folder path of a file, e.g. "a/b/c.py" -> ["a", "a/b"]. */
+export const ancestorFolderPaths = (filePath: string): string[] => {
+  const segments = filePath.split("/").filter(Boolean).slice(0, -1)
+  return segments.map((_, index) => segments.slice(0, index + 1).join("/"))
+}
+
+const countFiles = (nodes: FileTreeNode[]): number =>
+  nodes.reduce((sum, node) => sum + (node.kind === "file" ? 1 : countFiles(node.children)), 0)
+
+/**
+ * Which folders start expanded. Small workspaces open everything; large ones open only
+ * the path to the file that is open, so a 50-file tree is a short list the candidate
+ * can scan instead of a wall of rows.
+ */
+export const initialExpandedFolders = (
+  tree: FileTreeNode[],
+  activePath: string | null | undefined
+): Set<string> => {
+  if (countFiles(tree) <= LARGE_WORKSPACE_FILE_COUNT) return new Set(collectFolderPaths(tree))
+  return new Set(activePath ? ancestorFolderPaths(activePath) : [])
+}

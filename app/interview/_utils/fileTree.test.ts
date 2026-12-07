@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { WorkspaceContextFile } from "../_types"
-import { buildFileTree, collectFolderPaths, type FileTreeFolderNode } from "./fileTree"
+import {
+  buildFileTree,
+  collectFolderPaths,
+  initialExpandedFolders,
+  type FileTreeFolderNode,
+} from "./fileTree"
 
 const file = (path: string, extra: Partial<WorkspaceContextFile> = {}): WorkspaceContextFile => ({
   path,
@@ -79,5 +84,34 @@ describe("collectFolderPaths", () => {
       file("README.md"),
     ])
     expect(collectFolderPaths(tree).sort()).toEqual(["app", "app/services", "tests"])
+  })
+})
+
+describe("initialExpandedFolders", () => {
+  const many = (n: number) =>
+    Array.from({ length: n }, (_, i) => file(`pkg${i % 5}/sub/mod${i}.py`))
+
+  it("expands every folder in a small workspace", () => {
+    const tree = buildFileTree(many(10))
+    expect([...initialExpandedFolders(tree, "pkg0/sub/mod0.py")].sort()).toEqual(
+      collectFolderPaths(tree).sort()
+    )
+  })
+
+  it("expands only the path to the open file in a large workspace", () => {
+    const tree = buildFileTree(many(30))
+    expect([...initialExpandedFolders(tree, "pkg2/sub/mod2.py")].sort()).toEqual([
+      "pkg2",
+      "pkg2/sub",
+    ])
+  })
+
+  it("collapses everything when a large workspace has no open file", () => {
+    expect(initialExpandedFolders(buildFileTree(many(30)), null).size).toBe(0)
+  })
+
+  it("treats exactly 25 files as small", () => {
+    const tree = buildFileTree(many(25))
+    expect(initialExpandedFolders(tree, null).size).toBe(collectFolderPaths(tree).length)
   })
 })
