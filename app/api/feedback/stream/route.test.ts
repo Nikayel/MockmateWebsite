@@ -264,6 +264,52 @@ describe("/api/feedback/stream cost bounds", () => {
     })
   })
 
+  describe("no-effort submissions", () => {
+    // Replays the 2026-12-07 session: 36 seconds, one test run on the starter code (15/26),
+    // no edit, no message, submit. It scored 39 and the report praised the baseline run.
+    const noEffortSession = {
+      scenarioType: "bugfix",
+      scenarioId: "bugfix-search-race",
+      scenarioTitle: "Search race",
+      code: "def search(): pass",
+      language: "python",
+      testsPassed: 15,
+      testsTotal: 26,
+      elapsedTimeSeconds: 36,
+      conversationTranscript: [],
+      bugfixExpectedTouchedFiles: ["app/search.py"],
+      bugfixEvidenceEvents: [
+        { type: "session_started", timestamp: 1 },
+        { type: "file_opened", filePath: "app/main.py", fileRole: "editable", timestamp: 2 },
+        {
+          type: "test_run",
+          testSummary: { total: 26, passed: 15, failed: 11, passRate: (15 / 26) * 100 },
+          timestamp: 3,
+        },
+      ],
+    }
+
+    it("caps the first and the refined score at the no-fix ceiling", async () => {
+      const { POST } = await import("./route")
+      const stream = await drain(await POST(makeRequest(noEffortSession)))
+      expect(readSseEvent<{ overall: number }>(stream, "scores").overall).toBeLessThanOrEqual(20)
+      expect(
+        readSseEvent<{ overall: number }>(stream, "refined_scores").overall
+      ).toBeLessThanOrEqual(20)
+    })
+
+    it("tells the feedback model to call out submitting without talking or fixing", async () => {
+      const { POST } = await import("./route")
+      await drain(await POST(makeRequest(noEffortSession)))
+      const prompt = mocks.generateFeedbackResponseEdge.mock.calls.at(-1)![1] as string
+      expect(prompt).toContain("SUBMISSION EFFORT")
+      expect(prompt).toContain(
+        "You submitted after 36 seconds without changing any code or saying anything to the interviewer."
+      )
+      expect(prompt).toContain("Every passing test came from the starter code")
+    })
+  })
+
   describe("stream heartbeat", () => {
     it("keeps the SSE connection active while feedback generation is idle", async () => {
       vi.useFakeTimers()

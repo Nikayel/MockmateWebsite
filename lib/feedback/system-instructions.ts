@@ -6,6 +6,7 @@ RULES:
 - ~200 words max. Be concise.
 - Focus on actionable improvements.
 - Reference the conversation and discussion quality.
+- If the prompt has a SUBMISSION EFFORT section, follow it exactly. It overrides the format below: a rushed or empty submission is named plainly, and starter code the candidate never touched is not their work.
 `
 
   if (scenarioType === "system-design") {

@@ -73,9 +73,15 @@ import { reportEdgeUsageInBackground, type EdgeUsageReport } from "@/lib/usage/e
 import { logger } from "@/lib/logger"
 import { enforceFeedbackStreamRateLimit } from "@/lib/rate-limiting/enforce"
 import { summarizeBugfixEvidence } from "@/lib/bugfix/evidence"
+import {
+  buildSubmissionEffortNotice,
+  type SubmissionEffort,
+} from "@/lib/feedback/submission-effort"
 import { buildBugfixPostSessionReport } from "@/lib/bugfix/report"
 import {
   calculateBugfixEvidenceScore,
+  isNoFixSubmission,
+  NO_FIX_OVERALL_CAP,
   mapBugfixBreakdownToCategoryScores,
 } from "@/lib/bugfix/scoring"
 import {
@@ -688,6 +694,30 @@ export async function POST(request: NextRequest) {
           m.role === "interviewer" || m.type === "interviewer"
       ).length
 
+      // Summarized before the instant score, so a no-fix bugfix submission is capped from the
+      // first number the candidate sees, not only after refinement.
+      let bugfixEvidenceSummary: BugfixEvidenceSummary | null =
+        !guidedConfig && scenarioType === "bugfix" && Array.isArray(bugfixEvidenceEvents)
+          ? summarizeBugfixEvidence({
+              events: bugfixEvidenceEvents as BugfixEvidenceEvent[],
+              netModifiedFiles:
+                sessionContext &&
+                sessionContext.files.every((file) => file.status !== "baseline_unknown")
+                  ? sessionContext.files
+                      .filter((file) => file.status === "modified")
+                      .map((file) => file.path)
+                  : undefined,
+              expectedTouchedFiles: Array.isArray(bugfixExpectedTouchedFiles)
+                ? bugfixExpectedTouchedFiles
+                : [],
+              finalSourceRevision:
+                typeof body.bugfixFinalSourceRevision === "string"
+                  ? body.bugfixFinalSourceRevision
+                  : undefined,
+            })
+          : null
+      const bugfixNoFix = isNoFixSubmission(bugfixEvidenceSummary)
+
       const signals = buildSignalsFromMetrics({
         testsPassed,
         testsTotal,
@@ -708,6 +738,9 @@ export async function POST(request: NextRequest) {
       })
 
       const instantScores = calculateInstantScores(signals)
+      if (bugfixNoFix) {
+        instantScores.overall = Math.min(instantScores.overall, NO_FIX_OVERALL_CAP)
+      }
       if (guidedConfig)
         Object.assign(instantScores, {
           understanding: 0,
@@ -752,26 +785,6 @@ export async function POST(request: NextRequest) {
         scenarioType !== "bugfix" &&
         aiCodeOverlap.hasHighOverlap &&
         !aiCodeOverlap.modificationsMade
-      let bugfixEvidenceSummary: BugfixEvidenceSummary | null =
-        !guidedConfig && scenarioType === "bugfix" && Array.isArray(bugfixEvidenceEvents)
-          ? summarizeBugfixEvidence({
-              events: bugfixEvidenceEvents as BugfixEvidenceEvent[],
-              netModifiedFiles:
-                sessionContext &&
-                sessionContext.files.every((file) => file.status !== "baseline_unknown")
-                  ? sessionContext.files
-                      .filter((file) => file.status === "modified")
-                      .map((file) => file.path)
-                  : undefined,
-              expectedTouchedFiles: Array.isArray(bugfixExpectedTouchedFiles)
-                ? bugfixExpectedTouchedFiles
-                : [],
-              finalSourceRevision:
-                typeof body.bugfixFinalSourceRevision === "string"
-                  ? body.bugfixFinalSourceRevision
-                  : undefined,
-            })
-          : null
       const bugfixScoreBreakdownPreSemantic: BugfixScoreBreakdown | null = bugfixEvidenceSummary
         ? calculateBugfixEvidenceScore(bugfixEvidenceSummary, {
             difficulty: scenarioDifficulty || "medium",
@@ -1198,6 +1211,11 @@ export async function POST(request: NextRequest) {
           efficiencyMetrics,
           testsPassed,
           testsTotal,
+          submissionEffort: {
+            elapsedSeconds: Number(elapsedTimeSeconds),
+            candidateMessageCount,
+            noFixSubmitted: bugfixNoFix,
+          },
         })
 
       const bugfixPostSessionReport =
@@ -1505,6 +1523,7 @@ function buildPrompt(data: {
   efficiencyMetrics?: Record<string, unknown>
   testsPassed: number
   testsTotal: number
+  submissionEffort?: SubmissionEffort
 }): string {
   const {
     scenarioTitle,
@@ -1526,6 +1545,7 @@ function buildPrompt(data: {
     efficiencyMetrics,
     testsPassed,
     testsTotal,
+    submissionEffort,
   } = data
 
   const evidenceSummary = extractedEvidence
@@ -1549,6 +1569,7 @@ function buildPrompt(data: {
   return `Generate specific, actionable interview feedback.
 
 PROBLEM: ${scenarioTitle} (${scenarioType?.toUpperCase() || "DSA"})
+${submissionEffort ? buildSubmissionEffortNotice(submissionEffort) : ""}
 
 TEST RESULTS: ${testsPassed}/${testsTotal} passed (${Math.round(passRate)}%)
 
