@@ -818,6 +818,8 @@ export async function POST(request: NextRequest) {
       // client-sent generic pack rubric, not the sealed debrief rubric.
       let sealedLegacyRubric: string[] | null = null
       let sealedFixTradeoffs: string | undefined
+      // Only rounds built on an AI agent's code carry this; it switches on agent-review scoring.
+      let sealedAgentReviewRubric: string[] | undefined
       if (scenarioType === "bugfix" && typeof scenarioId === "string" && scenarioId) {
         try {
           const sealed = await loadSealedPack(scenarioId)
@@ -834,6 +836,10 @@ export async function POST(request: NextRequest) {
             const legacy = await loadSealedLegacyBugfix(scenarioId)
             if (legacy) {
               sealedFixTradeoffs = legacy.fixTradeoffs
+              sealedAgentReviewRubric =
+                legacy.agentReviewRubric && legacy.agentReviewRubric.length > 0
+                  ? legacy.agentReviewRubric
+                  : undefined
               sealedLegacyRubric =
                 legacy.rootCauseRubric && legacy.rootCauseRubric.length > 0
                   ? legacy.rootCauseRubric
@@ -994,6 +1000,7 @@ export async function POST(request: NextRequest) {
                 bugDescription:
                   sealedGroundTruth ??
                   (typeof bugfixGroundTruth === "string" ? bugfixGroundTruth : ""),
+                agentReviewRubric: sealedAgentReviewRubric,
                 // The transcript is now the ONLY place a candidate states their
                 // hypothesis, root cause, and prevention (the three textareas that
                 // used to carry them are gone). A hypothesis is stated EARLY, so the
@@ -1024,7 +1031,10 @@ export async function POST(request: NextRequest) {
             // reserved for "the scorer itself was unavailable".
             Promise.resolve(
               scenarioType === "bugfix" && bugfixEvidenceSummary && !hasCandidateTurn
-                ? BUGFIX_SEMANTIC_SILENT
+                ? // A silent candidate never questioned the agent's claims either.
+                  sealedAgentReviewRubric
+                  ? { ...BUGFIX_SEMANTIC_SILENT, agentReviewQuality: 10 }
+                  : BUGFIX_SEMANTIC_SILENT
                 : BUGFIX_SEMANTIC_NEUTRAL
             ),
         guidedConfig && guidedLabAssessment

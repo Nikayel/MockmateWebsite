@@ -51,7 +51,8 @@ export const BUGFIX_SCORE_DIMENSIONS = {
   },
   aiCollaborationQuality: {
     label: "AI collaboration",
-    description: "Currently unassessed; this dimension receives a neutral 50/100.",
+    description:
+      "On rounds built from an AI agent's code, whether you verified the agent's claims instead of trusting them. Other rounds give a neutral 50/100.",
     weight: 0.05,
   },
   communication: {

@@ -93,7 +93,8 @@ export const GATED_ROUND_FIELD_NAMES = [
 
 /**
  * Assessed rubric dimension labels derived from the live bugfix scoring definitions.
- * Excludes `aiCollaborationQuality`, which is currently unassessed (neutral 50/100).
+ * Excludes `aiCollaborationQuality`, which is only assessed on rounds built from an AI agent's
+ * code (tagged "ai-generated-code"); everywhere else it is a neutral 50/100.
  */
 const BUGFIX_ASSESSED_DIMENSIONS: readonly string[] = Object.values(BUGFIX_SCORE_CATEGORIES)
   .flatMap((category) => category.dimensions)
@@ -249,7 +250,9 @@ export function toPublicRound(scenario: DebuggingScenario): PublicRound {
     whatIsAssessed:
       scenario.type === "add-functionality"
         ? [...ADD_FEATURE_ASSESSED_DIMENSIONS]
-        : [...BUGFIX_ASSESSED_DIMENSIONS],
+        : scenario.tags?.includes("ai-generated-code")
+          ? [...BUGFIX_ASSESSED_DIMENSIONS, BUGFIX_SCORE_DIMENSIONS.aiCollaborationQuality.label]
+          : [...BUGFIX_ASSESSED_DIMENSIONS],
     difficulty: scenario.difficulty,
     estimatedMinutes: scenario.estimatedTime,
     language,
