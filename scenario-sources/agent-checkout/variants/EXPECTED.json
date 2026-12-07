@@ -1,0 +1,118 @@
+{
+  "$comment": "Per-suite outcome for each overlay. Files: starter, then fromReference paths from reference/, then variants/<name>/.",
+  "starter": {
+    "fromReference": [],
+    "expect": {
+      "smoke": true,
+      "order history": false,
+      "catalog availability": false,
+      "checkout payments": false
+    }
+  },
+  "reference": {
+    "fromReference": [
+      "app/services/order_history.py",
+      "app/services/availability.py",
+      "app/services/checkout_service.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": true,
+      "catalog availability": true,
+      "checkout payments": true
+    }
+  },
+  "fix-431-only": {
+    "fromReference": [
+      "app/services/order_history.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": true,
+      "catalog availability": false,
+      "checkout payments": false
+    }
+  },
+  "fix-433-only": {
+    "fromReference": [
+      "app/services/availability.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": false,
+      "catalog availability": true,
+      "checkout payments": false
+    }
+  },
+  "fix-436-only": {
+    "fromReference": [
+      "app/services/checkout_service.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": false,
+      "catalog availability": false,
+      "checkout payments": true
+    }
+  },
+  "fix-433-in-client": {
+    "fromReference": [
+      "app/services/order_history.py",
+      "app/services/checkout_service.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": true,
+      "catalog availability": true,
+      "checkout payments": true
+    }
+  },
+  "wrong-436-no-retry": {
+    "fromReference": [
+      "app/services/order_history.py",
+      "app/services/availability.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": true,
+      "catalog availability": true,
+      "checkout payments": false
+    }
+  },
+  "wrong-436-key-per-attempt": {
+    "fromReference": [
+      "app/services/order_history.py",
+      "app/services/availability.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": true,
+      "catalog availability": true,
+      "checkout payments": false
+    }
+  },
+  "wrong-436-key-from-basket": {
+    "fromReference": [
+      "app/services/order_history.py",
+      "app/services/availability.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": true,
+      "catalog availability": true,
+      "checkout payments": false
+    }
+  },
+  "wrong-433-batch-only-still-swallowing": {
+    "fromReference": [
+      "app/services/order_history.py",
+      "app/services/checkout_service.py"
+    ],
+    "expect": {
+      "smoke": true,
+      "order history": true,
+      "catalog availability": false,
+      "checkout payments": true
+    }
+  }
+}
