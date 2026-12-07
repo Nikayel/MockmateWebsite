@@ -238,6 +238,7 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
           track={track}
           total={progress.total}
           completed={progress.completed}
+          showProgress={!showingPath}
           collectionLabel={
             track.id === "debugging" ? (browsingLabs ? "labs" : "rounds") : undefined
           }

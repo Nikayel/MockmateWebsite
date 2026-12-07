@@ -18,6 +18,8 @@ interface InterviewTrackHeaderProps {
   navigation?: ReactNode
   collectionLabel?: "rounds" | "labs"
   collectionDescription?: string
+  /** Off when the view below has its own progress, so the page never shows two counts. */
+  showProgress?: boolean
   children?: ReactNode
 }
 
@@ -37,6 +39,7 @@ export function InterviewTrackHeader({
   navigation,
   collectionLabel,
   collectionDescription,
+  showProgress = true,
 }: InterviewTrackHeaderProps) {
   const solvedPercent = total > 0 ? Math.round((completed / total) * 100) : 0
 
@@ -60,7 +63,10 @@ export function InterviewTrackHeader({
               <track.Icon className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden="true" />
               <h2 className="text-foreground text-lg font-semibold sm:text-xl">{track.label}</h2>
             </div>
-            <div className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
+            <div
+              className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs"
+              hidden={!showProgress}
+            >
               <span className="tabular-nums">
                 {completed}/{total} {collectionLabel ? `${collectionLabel} completed` : "solved"}
               </span>

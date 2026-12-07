@@ -275,6 +275,7 @@ function UpNext({
         </Button>
       ) : (
         <form
+          ref={(form) => form?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })}
           className="border-border bg-card max-w-xl space-y-3 rounded-xl border p-4"
           onSubmit={(event) => {
             event.preventDefault()
