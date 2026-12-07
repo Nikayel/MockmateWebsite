@@ -43,13 +43,14 @@ export function InterviewTrackHeader({
 }: InterviewTrackHeaderProps) {
   const solvedPercent = total > 0 ? Math.round((completed / total) * 100) : 0
   // There is no chooser page any more (a bare /interview opens Debugging), so the way out of a
-  // track is a direct link to the other one.
+  // track is a direct link to the other one. Desktop has the Debugging and DSA header tabs, so the
+  // link only shows on narrow screens, where the nav is behind the menu button.
   const otherTrack = INTERVIEW_TRACKS.find((candidate) => candidate.id !== track.id)
 
   return (
     <header className="mb-4">
       {otherTrack && (
-        <div className="flex justify-end">
+        <div className="flex justify-end md:hidden">
           <Link
             href={interviewTrackPath(otherTrack.id)}
             className="text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
