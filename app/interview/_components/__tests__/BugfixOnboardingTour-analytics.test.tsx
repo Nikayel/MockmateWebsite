@@ -84,6 +84,8 @@ describe("tour analytics", () => {
     })
     expect(viewed()).toHaveLength(1)
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    // Centering a target taller than its panel scrolled the brief to mid-sentence.
+    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "nearest" }))
   })
 
   it("reports actual step entries, including back navigation and replay", () => {

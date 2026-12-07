@@ -316,9 +316,11 @@ export function BugfixOnboardingTour({
       updateTarget()
       // Scroll once on entering the step; scrolling inside updateTarget would
       // feed its own scroll listener and repeatedly restart the animation.
+      // "nearest", not "center": centering the brief (taller than its panel) scrolled its
+      // first sentence away and left the candidate reading from mid-sentence after the tour.
       document
         .querySelector<HTMLElement>(`[data-bugfix-tour="${step.target}"]`)
-        ?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" })
+        ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
     }, 180)
     window.addEventListener("resize", updateTarget)
     window.addEventListener("scroll", updateTarget, true)
