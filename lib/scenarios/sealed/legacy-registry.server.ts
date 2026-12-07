@@ -35,6 +35,11 @@ export interface SealedLegacyScenario {
   rootCauseRubric?: string[]
   /** Post-session guidance only; never part of the root-cause scoring rubric. */
   fixTradeoffs?: string
+  /**
+   * Rounds built around an AI agent's work: what reviewing that work well looks like
+   * (verifying claims, catching weakened tests). Absent for every other round.
+   */
+  agentReviewRubric?: string[]
 }
 
 const SEALED_LEGACY_LOADERS: Record<string, () => Promise<{ sealed: SealedLegacyScenario }>> = {
