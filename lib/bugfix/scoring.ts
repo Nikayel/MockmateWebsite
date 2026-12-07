@@ -90,6 +90,8 @@ export function calculateBugfixEvidenceScore(
       rootCauseAccuracy?: number
       preventionQuality?: number
       communicationScore?: number
+      /** Scored only for rounds built on AI-written code; absent elsewhere. */
+      agentReviewQuality?: number
     }
     /**
      * Transcript-integrity signals. The communication dimension is otherwise an
@@ -143,8 +145,10 @@ export function calculateBugfixEvidenceScore(
     overEditControl: clampScore(100 - evidence.overEditedFiles.length * 35),
     rootCauseUnderstanding: overrides.rootCauseAccuracy ?? UNJUDGED_LANGUAGE_SCORE,
     regressionPrevention: overrides.preventionQuality ?? UNJUDGED_LANGUAGE_SCORE,
-    // A request does not establish what help was delivered or understood.
-    aiCollaborationQuality: 50,
+    // A request does not establish what help was delivered or understood, so rounds without
+    // an agent-review rubric keep the neutral 50. Rounds built on an AI agent's code score
+    // whether the candidate verified that agent's claims.
+    aiCollaborationQuality: overrides.agentReviewQuality ?? 50,
     communication: capCommunicationForIntegrity(
       overrides.communicationScore ?? 50,
       options.integrity

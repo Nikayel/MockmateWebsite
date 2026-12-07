@@ -8,6 +8,8 @@ export const BugfixSemanticScoreSchema = z.object({
   rootCauseAccuracy: z.number().int().min(0).max(100),
   preventionQuality: z.number().int().min(0).max(100),
   communicationScore: z.number().int().min(0).max(100),
+  /** Only scored for rounds built on AI-written code (see agentReviewRubric). */
+  agentReviewQuality: z.number().int().min(0).max(100).optional(),
   scoringRationale: z.string().max(500).optional(),
   rootCauseEvidence: z.string().trim().min(1).max(500).nullable().optional(),
 })
@@ -40,6 +42,13 @@ export interface BugfixSemanticScorerInput {
   evidenceSummary: BugfixEvidenceSummary
   rootCauseRubric: string[]
   bugDescription: string
+  /**
+   * Present only for rounds whose starting code was written by an AI agent. Each item is
+   * something a careful reviewer of that agent's work would do (run the whole suite rather
+   * than trust "tests pass", question a weakened assertion). Absent means aiCollaborationQuality
+   * stays unassessed.
+   */
+  agentReviewRubric?: string[]
   workspaceEvidence?: string
   conversationExcerpt: string
 }
@@ -138,8 +147,26 @@ transcript below. Absence of a written note is NOT evidence of absence -- read t
   return written.map(([label, text]) => `${label}: "${text}"`).join("\n")
 }
 
-function buildScorerPrompt(input: BugfixSemanticScorerInput): string {
+function renderAgentReview(rubric: string[] | undefined): { section: string; field: string } {
+  if (!rubric || rubric.length === 0) return { section: "", field: "" }
+  return {
+    section: `
+═══ AGENT REVIEW (this round's starting code was written by an AI coding agent) ═══
+The agent's notes claim the work is done and tested. A strong candidate treats those claims as
+unverified. Score agentReviewQuality on these behaviors, from the transcript and the evidence:
+${rubric.map((r, i) => `  ${i + 1}. ${r}`).join("\n")}
+
+- agentReviewQuality: Did the candidate verify the agent's claims instead of trusting them?
+                      (0=never questioned the agent's work, 50=caught one problem with its claims,
+                       90+=checked its claims systematically and explained what it got wrong)
+`,
+    field: `\n  "agentReviewQuality": 0-100,`,
+  }
+}
+
+export function buildScorerPrompt(input: BugfixSemanticScorerInput): string {
   const { deterministicSubScores: d, evidenceSummary: e, rootCauseRubric, bugDescription } = input
+  const agentReview = renderAgentReview(input.agentReviewRubric)
 
   return `
 You are scoring a candidate's bugfix session. You have 7 pre-computed deterministic signal
@@ -187,13 +214,13 @@ the candidate genuinely never expressed the idea.
                       (0=never raised, 40=generic advice, 70=specific, 90+=production-ready pattern)
 - communicationScore: Did the candidate articulate their debugging process clearly throughout?
                       (0=silent, 50=minimal, 90+=clear narration)
-
+${agentReview.section}
 Return ONLY this JSON:
 {
   "hypothesisQuality": 0-100,
   "rootCauseAccuracy": 0-100,
   "preventionQuality": 0-100,
-  "communicationScore": 0-100,
+  "communicationScore": 0-100,${agentReview.field}
   "rootCauseEvidence": "exact quote from a CANDIDATE turn supporting the root cause assessment, or null if none was stated",
   "scoringRationale": "one sentence explaining the rootCauseAccuracy score"
 }`.trim()
