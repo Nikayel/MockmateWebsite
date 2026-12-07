@@ -35,7 +35,7 @@ export const bugfixAgentCheckoutFastapiScenario = defineBugfixScenario({
   tags: ["python", "fastapi", "pydantic", "real-codebase", "ai-generated-code", "payments"],
   estimatedTime: 75,
   problemStatement:
-    "You are on call for the Shelfwise API the morning after a coding agent's checkout PR (SHW-412) deployed. Triage tickets SHW-431, SHW-433 and SHW-436, reproduce each one, fix it in app/, and explain how you know each fix works. task.md has the details.",
+    "You are on call for the Shelfwise API the morning after a coding agent's checkout PR (SHW-412) deployed. Triage tickets SHW-431, SHW-433 and SHW-436, reproduce each one, fix it in app/, and explain how you know each fix works.",
   buggyCode: {
     python: files.find((file) => file.path === PRIMARY_FILE)!.content,
   },
@@ -71,7 +71,7 @@ export const bugfixAgentCheckoutFastapiScenario = defineBugfixScenario({
     '08:02:44 INFO [shelfwise.access] "GET /v1/catalog/categories/produce/availability HTTP/1.1" 200',
   ],
   successCriteria: [
-    "SHW-431: order history returns the customer's orders newest first, honours limit, and pages with before.",
+    "SHW-431: order history returns the customer's orders newest first, honors limit, and pages with before.",
     "SHW-433: availability matches inventory for categories of any size; an inventory outage reads unknown and is logged at WARNING or above.",
     "SHW-436: one order produces exactly one captured charge even when the gateway times out, a timeout still does not fail checkout, and a repeated basket is a new order with its own charge.",
     "Each fix is explained with evidence and verified with the full suite.",

@@ -31,6 +31,7 @@ describe("real-world scenario modules", () => {
     "bugfix-foundry-usage-rollup",
     "bugfix-maze-navigation",
     "bugfix-http-client-library",
+    "bugfix-agent-checkout-fastapi",
   ]
 
   it("requires a matching sealed answer for every assert-based debugging question, without orphaned entries", () => {

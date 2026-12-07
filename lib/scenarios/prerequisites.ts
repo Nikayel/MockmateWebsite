@@ -75,6 +75,16 @@ export const PREREQUISITE_TOPICS = {
     label: "Pagination basics",
     description: "Understand page sizes and cursors for loading a list in smaller parts.",
   },
+  "rest-apis": {
+    label: "REST APIs and status codes",
+    description:
+      "Follow a request from route to response, and read status codes such as 200, 404, 422, and 500.",
+  },
+  "data-models-validation": {
+    label: "Typed data models",
+    description:
+      "Read classes that declare typed fields, such as Python dataclasses or pydantic models.",
+  },
 } as const
 
 export type PrerequisiteTopicId = keyof typeof PREREQUISITE_TOPICS
@@ -114,6 +124,13 @@ export const DEBUGGING_PREREQUISITES = {
     "dates-timezones",
     "pagination",
     "caching",
+  ],
+  "bugfix-agent-checkout-fastapi": [
+    "rest-apis",
+    "data-models-validation",
+    "async-await",
+    "exception-handling",
+    "events-retries",
   ],
   "bugfix-foundry-usage-rollup": ["arrays-lists", "maps-dictionaries", "sets", "events-retries"],
   "bugfix-maze-navigation": ["arrays-lists", "sets", "graphs", "maps-dictionaries"],

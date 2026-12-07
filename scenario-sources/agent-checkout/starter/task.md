@@ -1,6 +1,6 @@
 # On call: Thursday, December 4
 
-You are on call for the Shelfwise API this week.
+You are on call for the Shelfwise API the morning after a coding agent's checkout PR (SHW-412) deployed. Triage tickets SHW-431, SHW-433 and SHW-436, reproduce each one, fix it in app/, and explain how you know each fix works.
 
 On Tuesday a coding agent was assigned SHW-412 (checkout and the quick-add
 availability widget). Its PR merged and deployed Wednesday at 07:58 UTC. The
@@ -19,8 +19,15 @@ agent's PR summary is in `AGENT_NOTES.md`. Three tickets came in overnight:
 
 Each ticket can be fixed on its own, and partial progress counts. Each ticket's
 acceptance criteria are checked by hidden tests when you click **Run Tests**.
-You can add or change tests in `tests/` if you think a test is wrong or missing.
+Test files are read-only in this round. If you think a test is wrong or missing, say so and
+explain what it should check.
 Do not change `mocks/`; other teams' suites depend on it.
+
+## Done means
+- SHW-431: order history returns the customer's orders newest first, honors limit, and pages with before.
+- SHW-433: availability matches inventory for categories of any size; an inventory outage reads unknown and is logged at WARNING or above.
+- SHW-436: one order produces exactly one captured charge even when the gateway times out, a timeout still does not fail checkout, and a repeated basket is a new order with its own charge.
+- Each fix is explained with evidence and verified with the full suite.
 
 ## Where to look
 - `tickets/SHW-412.md`: the original feature ticket and its requirements

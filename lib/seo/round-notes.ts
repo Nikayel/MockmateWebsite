@@ -29,7 +29,9 @@ export const ROUND_NOTES: Readonly<Record<string, string>> = {
   "bugfix-temperature-alert-regression":
     "A refactor changed how the ops panel computes wait windows, and the alerts now look calmer than reality. The round practices reading a time-series contract, building small streaks by hand to see where the numbers diverge, and checking the edge cases a refactor tends to drop.",
   "bugfix-bookclub-reading-streak-workspace":
-    "The longest round here: a small app with models, services, a cache, and routes, and several user reports to work through in phases. It is closest to a real on-call ticket queue, so it practices triage and keeping each fix scoped as much as finding bugs.",
+    "One of the longest rounds here: a small app with models, services, a cache, and routes, and several user reports to work through in phases. It is closest to a real on-call ticket queue, so it practices triage and keeping each fix scoped as much as finding bugs.",
+  "bugfix-agent-checkout-fastapi":
+    "An AI coding agent shipped a checkout feature to a FastAPI service and reported that its tests pass. Three tickets arrived the next morning. The round practices working in an unfamiliar 49 file codebase, reading real tracebacks and production logs, and checking an agent's claims instead of trusting its summary.",
   "bugfix-foundry-usage-rollup":
     "Usage metering is billing, so an overcount means customers pay for compute they did not use. Events arrive on two overlapping streams, and the round practices reasoning about identity and duplicates across sources after a backfill, in JavaScript.",
   "bugfix-maze-navigation":
