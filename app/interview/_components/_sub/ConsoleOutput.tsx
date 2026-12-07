@@ -20,6 +20,8 @@ interface ConsoleOutputProps {
   onOpenTestSource?: (path: string) => void
   notice?: string
   packRun?: PackRunView | null
+  /** Workspace rounds: terminal-style stdout in a taller panel. */
+  terminal?: boolean
 }
 
 export function ConsoleOutput({
@@ -33,6 +35,7 @@ export function ConsoleOutput({
   onOpenTestSource,
   notice,
   packRun,
+  terminal = false,
 }: ConsoleOutputProps) {
   const [expanded, setExpanded] = useState(
     isRunningTests ||
@@ -81,7 +84,8 @@ export function ConsoleOutput({
       testResults={testResults}
       testSummary={testSummary}
       isRunning={isRunningTests}
-      className="max-h-[32vh]"
+      className={terminal ? "max-h-[50vh]" : "max-h-[32vh]"}
+      terminal={terminal}
       expanded={expanded}
       onExpandedChange={setExpanded}
       onClear={() => {

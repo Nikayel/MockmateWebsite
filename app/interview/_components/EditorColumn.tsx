@@ -332,6 +332,7 @@ export const EditorColumn = memo(function EditorColumn({
             testResults={visibleTestResults}
             testSummary={visibleTestSummary}
             packRun={packRun}
+            terminal={isWorkspace}
             isRunningTests={isRunningTests}
             onClearConsole={onClearConsole}
             onGoToLine={onGoToLine}

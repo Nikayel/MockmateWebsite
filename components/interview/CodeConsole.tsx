@@ -7,6 +7,7 @@ import { ConsoleTestResult } from "./ConsoleTestResult"
 import "./console.css"
 import { cn } from "@/lib/utils"
 import { TerminalOutput, TERMINAL_PRE } from "./TerminalOutput"
+import { classifyConsoleLine, type ConsoleLineKind } from "./consoleLineKind"
 // The offsets must come from the wrappers that actually RAN the code. They used to be
 // imported from `lib/piston`, which describes Piston's wrappers — a fallback that is no
 // longer wired — so every line number here was off by 23 (Python) or 30 (JS).
@@ -76,6 +77,20 @@ interface CodeConsoleProps {
    * terminal output instead of pass/fail rows — a pack has no assert suite.
    */
   packRun?: PackRunView | null
+  /**
+   * Workspace rounds print pytest-style stdout. Render it as a terminal: whitespace
+   * kept, horizontal scroll instead of wrapping, light colouring by line prefix, and
+   * a taller panel so a failure report is readable without scrolling a thin strip.
+   */
+  terminal?: boolean
+}
+
+const LINE_KIND_CLASS: Record<ConsoleLineKind, string> = {
+  error: "text-[var(--console-error)]",
+  success: "text-[var(--console-success)]",
+  warning: "text-[var(--console-warning)]",
+  rule: "text-muted-foreground/70",
+  plain: "text-foreground/90",
 }
 
 /**
@@ -355,6 +370,7 @@ export function CodeConsole({
   packRun,
   testSources,
   onOpenTestSource,
+  terminal = false,
 }: CodeConsoleProps) {
   const contentId = useId()
   const consoleRef = useRef<HTMLDivElement>(null)
@@ -440,7 +456,8 @@ export function CodeConsole({
         aria-live="polite"
         aria-label="Console output"
         className={cn(
-          "max-h-[200px] flex-1 space-y-1 overflow-y-auto p-2 font-mono text-xs",
+          terminal ? "max-h-[45vh]" : "max-h-[200px]",
+          "flex-1 space-y-1 overflow-y-auto p-2 font-mono text-xs",
           onExpandedChange ? "min-h-0" : "min-h-[100px]"
         )}
       >
@@ -470,24 +487,40 @@ export function CodeConsole({
         )}
 
         {/* Console.log outputs */}
-        {outputs.map((output, index) => (
-          <div
-            key={`output-${output.type}-${index}`}
-            className={cn(
-              "flex items-start gap-2",
-              output.type === "error" && "text-[var(--console-error)]",
-              output.type === "warn" && "text-[var(--console-warning)]",
-              output.type === "info" && "text-[var(--console-info)]",
-              output.type === "log" && "text-muted-foreground",
-              output.type === "result" && "text-[var(--console-success)]"
-            )}
-          >
-            <span className="text-muted-foreground select-none">{">"}</span>
-            {/* break-words, not break-all: break-all chops mid-token at arbitrary
+        {outputs.map((output, index) =>
+          terminal && output.type === "log" ? (
+            <pre
+              key={`output-${output.type}-${index}`}
+              className={cn(TERMINAL_PRE, "text-foreground/90")}
+            >
+              {output.message.split("\n").map((line, lineIndex) => (
+                <span
+                  key={lineIndex}
+                  className={cn("block min-h-[1.5em]", LINE_KIND_CLASS[classifyConsoleLine(line)])}
+                >
+                  {line}
+                </span>
+              ))}
+            </pre>
+          ) : (
+            <div
+              key={`output-${output.type}-${index}`}
+              className={cn(
+                "flex items-start gap-2",
+                output.type === "error" && "text-[var(--console-error)]",
+                output.type === "warn" && "text-[var(--console-warning)]",
+                output.type === "info" && "text-[var(--console-info)]",
+                output.type === "log" && "text-muted-foreground",
+                output.type === "result" && "text-[var(--console-success)]"
+              )}
+            >
+              <span className="text-muted-foreground select-none">{">"}</span>
+              {/* break-words, not break-all: break-all chops mid-token at arbitrary
                 characters and shreds paths, ids, and aligned output. */}
-            <span className="break-words whitespace-pre-wrap">{output.message}</span>
-          </div>
-        ))}
+              <span className="break-words whitespace-pre-wrap">{output.message}</span>
+            </div>
+          )
+        )}
 
         {/* Pack runs are graded by byte-exact stdout, so the program's real
             terminal output IS the result. No pass/fail rows, no error banner —
