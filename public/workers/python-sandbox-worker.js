@@ -1,6 +1,13 @@
 // Web Worker for Python execution through Pyodide.
 // Named runtime profiles (extra packages + wheels + bootstrap); shared with the Node test harness.
-importScripts("/workers/python-runtime-profiles.js")
+// Guarded: if the profiles file fails to load, only rounds that need a profile should fail,
+// never every Python round.
+try {
+  importScripts("/workers/python-runtime-profiles.js")
+} catch (error) {
+  self.CS_PYTHON_RUNTIME_PROFILES = {}
+  console.error("[python-sandbox] runtime profiles unavailable", error)
+}
 let pyodideReadyPromise = null
 // profile id -> install promise. Failed installs are removed so a retry can recover.
 const profileInstalls = new Map()
@@ -63,7 +70,7 @@ async function loadPyodideRuntime() {
  * can tell the user why the first run is slow).
  */
 async function ensureRuntimeProfile(pyodide, profileId, onInstallStart) {
-  const profile = self.CS_PYTHON_RUNTIME_PROFILES[profileId]
+  const profile = (self.CS_PYTHON_RUNTIME_PROFILES || {})[profileId]
   if (!profile) throw new Error(`Unknown Python runtime profile: ${profileId}`)
 
   if (!profileInstalls.has(profileId)) {
@@ -214,7 +221,9 @@ self.onmessage = async function (event) {
           // Async entrypoint convention: a runner may define `async def __async_main__()` (and
           // call it with asyncio.run under __main__ for host CPython). Await it here, in the same
           // globals, so its exceptions surface like any other run error.
-          if (namespace.get("__async_main__")) {
+          const asyncMain = namespace.get("__async_main__")
+          if (asyncMain) {
+            if (typeof asyncMain.destroy === "function") asyncMain.destroy()
             await pyodide.runPythonAsync("await __async_main__()", { globals: namespace })
           }
         } finally {
