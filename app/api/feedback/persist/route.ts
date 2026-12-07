@@ -25,6 +25,7 @@ import {
 } from "@/lib/spaced-repetition/mastery-score"
 import { completeFeedbackSections } from "@/lib/feedback/structured-feedback-schema"
 import { getScenarioById } from "@/lib/scenarios"
+import { isNoFixSubmission } from "@/lib/bugfix/scoring"
 import {
   validatePersistRequestBody,
   validateFeedbackFailureReport,
@@ -388,7 +389,12 @@ export async function POST(request: NextRequest) {
     }
 
     const masteryResult = calculateMasteryScore(masteryInput)
-    let masteryScore = masteryResult.masteryScore
+    // A bugfix round's starter code already passes some tests, so with no edit the pass rate
+    // (and the "fast, no hints" credit) measures the starter code, not the candidate. A
+    // 2026-12-07 session that changed nothing in 36 seconds stored mastery 69, telling spaced
+    // repetition the round was mostly learned.
+    const noFixSubmitted = scenarioType === "bugfix" && isNoFixSubmission(bugfixEvidenceSummary)
+    let masteryScore = noFixSubmitted ? 0 : masteryResult.masteryScore
 
     // Technical = Mastery: the persisted technical_score is the mastery score (test pass rate,
     // time, and independence), the single technical signal shared with spaced repetition. This
@@ -529,6 +535,8 @@ export async function POST(request: NextRequest) {
         ? null
         : {
             masteryScore: masteryScore,
+            // Components still describe the starter code's run; this says why they were not used.
+            ...(noFixSubmitted && { noFixSubmitted: true }),
             components: masteryResult.components,
             timeAnalysis: masteryResult.timeAnalysis,
             metadata: masteryResult.metadata,

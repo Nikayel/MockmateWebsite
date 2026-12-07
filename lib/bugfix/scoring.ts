@@ -29,11 +29,15 @@ const UNJUDGED_LANGUAGE_SCORE = 50
  */
 export const NO_FIX_OVERALL_CAP = 20
 
-/** True only when the evidence is present and shows no editable file changed. */
-export function isNoFixSubmission(
-  evidence: Pick<BugfixEvidenceSummary, "editedFiles"> | null | undefined
-): boolean {
-  return Boolean(evidence) && evidence!.editedFiles.length === 0
+/**
+ * True only when the evidence is present and shows no editable file changed. Takes `unknown`
+ * because the persist route receives the summary as untyped JSON; anything malformed is
+ * "unknown", never "no fix".
+ */
+export function isNoFixSubmission(evidence: unknown): boolean {
+  if (!evidence || typeof evidence !== "object") return false
+  const editedFiles = (evidence as { editedFiles?: unknown }).editedFiles
+  return Array.isArray(editedFiles) && editedFiles.length === 0
 }
 
 function clampScore(value: number): number {

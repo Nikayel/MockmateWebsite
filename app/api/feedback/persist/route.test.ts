@@ -160,3 +160,46 @@ describe("durable score snapshots", () => {
     )
   })
 })
+
+describe("interview bugfix mastery", () => {
+  // The 2026-12-07 session: no edit, 15/26 passing on the starter code, 1 minute, no hints.
+  // It stored mastery 69, so spaced repetition treated the round as mostly learned.
+  function interviewRound(editedFiles: string[]) {
+    mocks.get.mockResolvedValue({
+      exists: true,
+      get: (key: string) => ({ user_id: "user-1", scenario_id: "bugfix-search-race" })[key],
+    })
+    return body({
+      scenarioId: "bugfix-search-race",
+      guidedLabAssessment: undefined,
+      testsPassed: 15,
+      testsTotal: 26,
+      timeSpentMinutes: 1,
+      hintsUsed: 0,
+      difficulty: "hard",
+      scores: {
+        understanding: 67,
+        problemSolving: 10,
+        codeQuality: 0,
+        communication: 8,
+        overall: 20,
+      },
+      bugfixEvidenceSummary: { editedFiles, finalPassRate: (15 / 26) * 100 },
+    })
+  }
+
+  it("stores zero mastery when no editable file changed", async () => {
+    expect((await post(interviewRound([]))).status).toBe(200)
+    const update = mocks.update.mock.calls[0][0]
+    expect(update.mastery_score).toBe(0)
+    expect(update.technical_score).toBe(0)
+    expect(update.mastery_breakdown.noFixSubmitted).toBe(true)
+  })
+
+  it("keeps pass-rate mastery once the candidate changed code", async () => {
+    await post(interviewRound(["app/search.py"]))
+    const update = mocks.update.mock.calls[0][0]
+    expect(update.mastery_score).toBeGreaterThan(50)
+    expect(update.mastery_breakdown.noFixSubmitted).toBeUndefined()
+  })
+})

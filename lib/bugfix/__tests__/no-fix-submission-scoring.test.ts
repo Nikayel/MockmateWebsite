@@ -84,5 +84,7 @@ describe("a bugfix submission with no code change", () => {
     expect(isNoFixSubmission(undefined)).toBe(false)
     expect(isNoFixSubmission({ editedFiles: [] })).toBe(true)
     expect(isNoFixSubmission({ editedFiles: ["a.py"] })).toBe(false)
+    expect(isNoFixSubmission({})).toBe(false)
+    expect(isNoFixSubmission({ editedFiles: "none" })).toBe(false)
   })
 })
