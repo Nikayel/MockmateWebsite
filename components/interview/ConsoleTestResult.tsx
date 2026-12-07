@@ -7,6 +7,8 @@ interface ConsoleTestResultProps {
   result: TestResult
   sourcePath?: string
   onOpenTestSource?: (path: string) => void
+  /** The console states once that hidden checks report pass or fail only. */
+  omitHiddenNote?: boolean
 }
 
 function formatValue(value: unknown): string {
@@ -19,6 +21,7 @@ export function ConsoleTestResult({
   result,
   sourcePath,
   onOpenTestSource,
+  omitHiddenNote = false,
 }: ConsoleTestResultProps) {
   const canOpen = !result.passed && !result.isHidden && sourcePath && onOpenTestSource
   const StatusIcon = result.passed ? CheckCircle : XCircle
@@ -51,7 +54,7 @@ export function ConsoleTestResult({
           <span className="text-muted-foreground min-w-0 break-words">{result.description}</span>
         )}
       </div>
-      {!result.passed && (
+      {!result.passed && !(result.isHidden && omitHiddenNote) && (
         <div className="mt-1 ml-5 space-y-0.5 text-xs">
           {result.isHidden ? (
             <span className="text-muted-foreground italic">

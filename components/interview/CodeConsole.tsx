@@ -418,9 +418,12 @@ export function CodeConsole({
     hiddenFailures > 0 ? `${hiddenFailures} hidden` : null,
   ].filter(Boolean)
   // Count the whole run; the individual rows own descriptions and diagnostics.
+  // A workspace run can fail ten hidden checks at once; repeating the same sentence under
+  // each one pushed the real test output off screen, so the terminal says it once.
+  const hiddenNoteOnce = terminal && hiddenFailures > 0
   const failureSummary =
     !hasCodeError && failedTests.length > 0
-      ? `${failedTests.length} ${failedTests.length === 1 ? "test" : "tests"} failing (${failureBreakdown.join(", ")})`
+      ? `${failedTests.length} ${failedTests.length === 1 ? "test" : "tests"} failing (${failureBreakdown.join(", ")})${hiddenNoteOnce ? ". Hidden checks report pass or fail only." : ""}`
       : null
 
   const isEmpty = outputs.length === 0 && testResults.length === 0 && !packRun && !isRunning
@@ -579,6 +582,7 @@ export function CodeConsole({
                 result={result}
                 sourcePath={testSources?.get(result)}
                 onOpenTestSource={onOpenTestSource}
+                omitHiddenNote={hiddenNoteOnce}
               />
             ))}
           </>
