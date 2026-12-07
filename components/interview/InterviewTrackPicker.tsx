@@ -20,10 +20,9 @@ import { cn } from "@/lib/utils"
 /**
  * The track grid: one card per interview track.
  *
- * Rendered in three places (the header's picker window, the `/interview` landing when no track is
- * chosen, and the "change track" affordance inside a track) so the choice looks the same wherever
- * it is offered. Mirrors `components/learn/LearnTrackPicker.tsx`, because Learn and Interview are
- * the two multi-track hubs in the product and a user should not have to learn two idioms.
+ * Now shown only in the roadmap pitch's window: the header gives Debugging and DSA their own tabs
+ * and a bare `/interview` opens Debugging, so no other surface asks the visitor to choose. Mirrors
+ * `components/learn/LearnTrackPicker.tsx`.
  *
  * Cards are real `<a href>`s rather than buttons: middle-click, cmd-click, and "copy link address"
  * all work, and a track is a linkable address precisely so that they can.
@@ -87,7 +86,7 @@ export function InterviewTrackCards({
   )
 }
 
-/** The picker window the header's "Interview" button opens. */
+/** The track picker window, opened from the roadmap pitch. */
 export function InterviewTrackDialog({
   open,
   onOpenChange,
