@@ -1,0 +1,98 @@
+# shelfwise-api, pod api-7c9d5f-2kq8w, 2026-12-03 (UTC). Excerpt exported by on-call; lines between excerpts omitted.
+2026-12-03 07:58:12,004 INFO     [uvicorn.error] Started server process [1]
+2026-12-03 07:58:12,006 INFO     [uvicorn.error] Waiting for application startup.
+2026-12-03 07:58:12,007 INFO     [uvicorn.error] Application startup complete.
+2026-12-03 07:58:12,009 INFO     [uvicorn.error] Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-12-03 08:02:41,218 INFO     [shelfwise.access] 10.12.4.31:50122 - "GET /v1/catalog/categories HTTP/1.1" 200
+2026-12-03 08:02:41,603 INFO     [shelfwise.access] 10.12.4.31:50122 - "GET /v1/catalog/categories/bakery/availability HTTP/1.1" 200
+2026-12-03 08:02:44,915 INFO     [shelfwise.access] 10.12.4.31:50122 - "GET /v1/catalog/categories/produce/availability HTTP/1.1" 200
+2026-12-03 08:02:51,377 INFO     [shelfwise.access] 10.12.7.12:41870 - "GET /v1/catalog/categories/dairy/availability HTTP/1.1" 200
+2026-12-03 08:03:02,120 INFO     [shelfwise.access] 10.12.7.12:41870 - "GET /v1/catalog/categories/pantry/availability HTTP/1.1" 200
+2026-12-03 08:03:09,448 INFO     [shelfwise.access] 10.12.4.31:50188 - "GET /v1/catalog/categories/snacks/availability HTTP/1.1" 200
+2026-12-03 08:03:15,036 INFO     [shelfwise.access] 10.12.7.12:41902 - "GET /v1/catalog/categories/produce/availability HTTP/1.1" 200
+2026-12-03 08:03:15,872 INFO     [shelfwise.access] 10.12.7.12:41902 - "GET /v1/catalog/categories/frozen/availability HTTP/1.1" 200
+2026-12-03 08:05:30,661 INFO     [shelfwise.checkout] order ord_1b7e40d2 placed for c_2817: total=3156 charge=ch_0c55e1a9b4
+2026-12-03 08:05:30,664 INFO     [shelfwise.access] 10.12.4.31:50240 - "POST /v1/checkout HTTP/1.1" 201
+2026-12-03 08:05:31,102 INFO     [shelfwise.webhooks] gateway event charge.captured charge=ch_0c55e1a9b4 order=ord_1b7e40d2 amount=3156
+2026-12-03 08:05:31,103 INFO     [shelfwise.access] 10.12.0.5:38812 - "POST /v1/webhooks/payments HTTP/1.1" 204
+2026-12-03 08:17:40,884 WARNING  [shelfwise.retry] charge for order ord_7f3a91c2 failed: payments gateway timed out, retrying (1/3)
+2026-12-03 08:17:41,329 INFO     [shelfwise.webhooks] gateway event charge.captured charge=ch_4f1b8e02d9 order=ord_7f3a91c2 amount=8412
+2026-12-03 08:17:41,330 INFO     [shelfwise.access] 10.12.0.5:38830 - "POST /v1/webhooks/payments HTTP/1.1" 204
+2026-12-03 08:17:41,566 INFO     [shelfwise.checkout] order ord_7f3a91c2 placed for c_3318: total=8412 charge=ch_9a0c6e7741
+2026-12-03 08:17:41,569 INFO     [shelfwise.access] 10.12.7.12:42016 - "POST /v1/checkout HTTP/1.1" 201
+2026-12-03 08:17:42,013 INFO     [shelfwise.webhooks] gateway event charge.captured charge=ch_9a0c6e7741 order=ord_7f3a91c2 amount=8412
+2026-12-03 08:17:42,014 INFO     [shelfwise.access] 10.12.0.5:38834 - "POST /v1/webhooks/payments HTTP/1.1" 204
+2026-12-03 08:21:07,448 INFO     [shelfwise.access] 10.12.4.31:50311 - "GET /v1/catalog/categories/produce/availability HTTP/1.1" 200
+2026-12-03 08:21:12,903 INFO     [shelfwise.access] 10.12.4.31:50311 - "GET /v1/catalog/categories/bakery/availability HTTP/1.1" 200
+2026-12-03 09:02:11,431 ERROR    [uvicorn.error] Exception in ASGI application
+Traceback (most recent call last):
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/h11_impl.py", line 403, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 60, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1054, in __call__
+    await super().__call__(scope, receive, send)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/applications.py", line 113, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 187, in __call__
+    raise exc
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 165, in __call__
+    await self.app(scope, receive, _send)
+  File "/srv/shelfwise/app/logging_config.py", line 46, in __call__
+    await self.app(scope, receive, send_with_status)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 62, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/routing.py", line 715, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/routing.py", line 735, in app
+    await route.handle(scope, receive, send)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/routing.py", line 288, in handle
+    await self.app(scope, receive, send)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/routing.py", line 76, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/routing.py", line 73, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 301, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 214, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 39, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 56, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2441, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/srv/shelfwise/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 943, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/app/api/orders.py", line 20, in list_customer_orders
+    page = history.page(customer_id, limit=limit, before=before)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/shelfwise/app/services/order_history.py", line 29, in page
+    rows = self._orders.list_for_customer(customer_id, limit=limit + 1, before=before)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'OrderRepository' object has no attribute 'list_for_customer'. Did you mean: 'find_by_customer'?
+2026-12-03 09:02:11,433 INFO     [shelfwise.access] 10.12.7.12:42377 - "GET /v1/customers/c_1042/orders?limit=20 HTTP/1.1" 500
+2026-12-03 09:02:19,806 ERROR    [uvicorn.error] Exception in ASGI application
+Traceback (most recent call last):
+  (same traceback as 09:02:11, omitted)
+AttributeError: 'OrderRepository' object has no attribute 'list_for_customer'. Did you mean: 'find_by_customer'?
+2026-12-03 09:02:19,808 INFO     [shelfwise.access] 10.12.4.31:50633 - "GET /v1/customers/c_2210/orders?limit=20 HTTP/1.1" 500
+2026-12-03 09:04:55,170 INFO     [shelfwise.access] 10.12.7.12:42401 - "GET /v1/catalog/categories/pantry/availability HTTP/1.1" 200
+2026-12-03 09:05:02,544 INFO     [shelfwise.access] 10.12.7.12:42401 - "GET /v1/catalog/categories/dairy/availability HTTP/1.1" 200
