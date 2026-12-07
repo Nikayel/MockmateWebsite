@@ -1,13 +1,14 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { Suspense, useState, useEffect } from "react"
 import {
   Menu,
   X,
   User,
   LayoutDashboard,
   Clock,
-  Terminal,
+  Bug,
+  Cpu,
   LogOut,
   Map,
   Brain,
@@ -20,7 +21,8 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { signOut } from "@/lib/auth"
 import { useAuth } from "@/lib/auth-context"
-import { InterviewTrackDialog } from "@/components/interview/InterviewTrackPicker"
+import { InterviewNavTrackSync } from "@/components/interview/InterviewNavTrackSync"
+import { interviewTrackPath, type InterviewTrackId } from "@/components/interview/interview-tracks"
 import { labsNavIsActive } from "@/components/labs/labs-tracks"
 import { isLearnPath } from "@/components/learn/learn-tracks"
 import { LearnTrackDialog } from "@/components/learn/LearnTrackPicker"
@@ -38,14 +40,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+/** What a nav entry needs beyond the pathname: the interview tabs differ only by `?track=`. */
+type NavContext = { interviewTrack: InterviewTrackId | null }
+type IsActive = (pathname: string, context: NavContext) => boolean
+
+const debuggingIsActive: IsActive = (_, { interviewTrack }) => interviewTrack === "debugging"
+const dsaIsActive: IsActive = (_, { interviewTrack }) => interviewTrack === "dsa"
+
 type MarketingNavItem = {
   label: string
   href: string
-  isActive: (pathname: string) => boolean
+  isActive: IsActive
 }
 
 // Which picker window a "picker" nav entry opens.
-type AppNavPickerId = "interview" | "learn"
+type AppNavPickerId = "learn"
 
 // Two kinds of nav entry, told apart by `kind` so the render has one branch instead
 // of a hand-written exception per hub. Interview and Learn are multi-track hubs
@@ -57,14 +66,14 @@ type AppNavItem =
       label: string
       href: string
       icon: LucideIcon
-      isActive: (pathname: string) => boolean
+      isActive: IsActive
     }
   | {
       kind: "picker"
       label: string
       picker: AppNavPickerId
       icon: LucideIcon
-      isActive: (pathname: string) => boolean
+      isActive: IsActive
     }
 
 // Single source of truth for the logged-in product nav, links and pickers in one
@@ -81,15 +90,20 @@ const APP_NAV: AppNavItem[] = [
     isActive: (pathname) => pathname.startsWith("/dashboard"),
   },
   {
-    // Each interview track is a different round with a different bar, so the entry
-    // offers the choice instead of picking one for the user the way the old default
-    // tab did. The tracks live in the interview registry, which is JSX-free and
-    // registry-free precisely so the header can import it on every page.
-    kind: "picker",
-    label: "Interview",
-    picker: "interview",
-    icon: Terminal,
-    isActive: (pathname) => pathname.startsWith("/interview"),
+    // Debugging is the core round, so it gets its own tab and comes first. It used to share an
+    // "Interview" picker with DSA, which put a choice in front of every visit.
+    kind: "link",
+    label: "Debugging",
+    href: interviewTrackPath("debugging"),
+    icon: Bug,
+    isActive: debuggingIsActive,
+  },
+  {
+    kind: "link",
+    label: "DSA",
+    href: interviewTrackPath("dsa"),
+    icon: Cpu,
+    isActive: dsaIsActive,
   },
   {
     // The public Labs chooser offers both paths with their commitment and access terms.
@@ -142,12 +156,17 @@ const APP_NAV: AppNavItem[] = [
 // the homepage's primary practice CTAs and signed-in app nav retain defaults.
 const MARKETING_NAV: MarketingNavItem[] = [
   {
-    // The DSA and Debugging rounds are the product a visitor can use today, so they get
-    // the first slot. Labs stays out of this list while every lab is Coming soon; the
-    // footer still links the catalog.
-    label: "Interview",
-    href: "/interview",
-    isActive: (pathname) => pathname.startsWith("/interview"),
+    // The rounds are the product a visitor can use today, so they get the first slots, Debugging
+    // first because it is the round nobody else practises well. Labs stays out of this list while
+    // every lab is Coming soon; the footer still links the catalog.
+    label: "Debugging",
+    href: interviewTrackPath("debugging"),
+    isActive: debuggingIsActive,
+  },
+  {
+    label: "DSA",
+    href: interviewTrackPath("dsa"),
+    isActive: dsaIsActive,
   },
   {
     // The page argues for the method (the problem, the learning science, the research). It does not
@@ -176,7 +195,8 @@ export function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   // One picker window per hub drives both the desktop nav button and the mobile menu row.
-  const [isInterviewPickerOpen, setIsInterviewPickerOpen] = useState(false)
+  const [interviewTrack, setInterviewTrack] = useState<InterviewTrackId | null>(null)
+  const navContext: NavContext = { interviewTrack }
   const [isLearnPickerOpen, setIsLearnPickerOpen] = useState(false)
   // False on the server and on the first client render, true only after mount. It
   // gates every auth-dependent branch so the first client render matches the server
@@ -189,7 +209,6 @@ export function Header() {
   // Lets a picker nav entry reach its own window by id, so both menus stay a plain
   // map over APP_NAV instead of growing a branch per hub.
   const navPickers: Record<AppNavPickerId, { open: boolean; setOpen: (open: boolean) => void }> = {
-    interview: { open: isInterviewPickerOpen, setOpen: setIsInterviewPickerOpen },
     learn: { open: isLearnPickerOpen, setOpen: setIsLearnPickerOpen },
   }
 
@@ -289,7 +308,7 @@ export function Header() {
                 <>
                   <div className="flex items-center gap-0.5">
                     {APP_NAV.map((item) => {
-                      const active = item.isActive(pathname)
+                      const active = item.isActive(pathname, navContext)
                       const activeClass = active
                         ? "bg-foreground/10 text-foreground"
                         : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
@@ -374,7 +393,7 @@ export function Header() {
                       key={item.href}
                       href={item.href}
                       prefetch={false}
-                      className={marketingTabClass(item.isActive(pathname))}
+                      className={marketingTabClass(item.isActive(pathname, navContext))}
                     >
                       {item.label}
                     </Link>
@@ -418,7 +437,7 @@ export function Header() {
                   <>
                     {APP_NAV.map((item) => {
                       const Icon = item.icon
-                      const active = item.isActive(pathname)
+                      const active = item.isActive(pathname, navContext)
                       const activeClass = active
                         ? "text-accent-strong"
                         : "hover:text-accent-strong text-foreground/90"
@@ -491,7 +510,7 @@ export function Header() {
                         href={item.href}
                         prefetch={false}
                         className={`focus-visible:ring-accent/50 cursor-pointer rounded-sm text-[15px] transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none ${
-                          item.isActive(pathname)
+                          item.isActive(pathname, navContext)
                             ? "text-foreground font-medium"
                             : "text-muted-foreground hover:text-foreground font-normal"
                         }`}
@@ -513,7 +532,9 @@ export function Header() {
         </div>
       </div>
 
-      <InterviewTrackDialog open={isInterviewPickerOpen} onOpenChange={setIsInterviewPickerOpen} />
+      <Suspense fallback={null}>
+        <InterviewNavTrackSync onChange={setInterviewTrack} />
+      </Suspense>
       <LearnTrackDialog open={isLearnPickerOpen} onOpenChange={setIsLearnPickerOpen} />
     </header>
   )

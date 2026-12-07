@@ -111,3 +111,19 @@ export function resolveInterviewTrack(raw: string | null | undefined): Interview
 export function trackOwnsScenarioType(track: InterviewTrack, type: ScenarioType): boolean {
   return track.types.includes(type)
 }
+
+/**
+ * Which interview nav tab is current. A bare `/interview` is Debugging (the default); a live
+ * session addressed only by `?scenario=`/`?session=` claims neither tab, since its round could be
+ * either and a wrong highlight is worse than none.
+ */
+export function activeInterviewNavTrack(
+  pathname: string,
+  params: { get(name: string): string | null } | null
+): InterviewTrackId | null {
+  if (!pathname.startsWith("/interview")) return null
+  const named = findInterviewTrack(params?.get(INTERVIEW_TRACK_PARAM))
+  if (named) return named.id
+  if (params?.get("scenario") || params?.get("session")) return null
+  return DEFAULT_INTERVIEW_TRACK_ID
+}

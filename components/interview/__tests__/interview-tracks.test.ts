@@ -5,6 +5,7 @@ import type { ScenarioType } from "@/lib/scenarios/types"
 
 import {
   DEFAULT_INTERVIEW_TRACK_ID,
+  activeInterviewNavTrack,
   INTERVIEW_TRACKS,
   UNTRACKED_SCENARIO_TYPES,
   findInterviewTrack,
@@ -127,5 +128,18 @@ describe("default track", () => {
     expect(resolveInterviewTrack("junk").id).toBe("debugging")
     expect(resolveInterviewTrack("dsa").id).toBe("dsa")
     expect(INTERVIEW_TRACKS[0].id).toBe(DEFAULT_INTERVIEW_TRACK_ID)
+  })
+})
+
+describe("activeInterviewNavTrack", () => {
+  const q = (query: string) => new URLSearchParams(query)
+  it("marks Debugging for a bare /interview and the named track otherwise", () => {
+    expect(activeInterviewNavTrack("/interview", q(""))).toBe("debugging")
+    expect(activeInterviewNavTrack("/interview", q("track=dsa"))).toBe("dsa")
+    expect(activeInterviewNavTrack("/interview", q("track=debugging&view=all"))).toBe("debugging")
+  })
+  it("claims no tab during a session or off the interview page", () => {
+    expect(activeInterviewNavTrack("/interview", q("scenario=x&session=y"))).toBeNull()
+    expect(activeInterviewNavTrack("/pricing", q("track=dsa"))).toBeNull()
   })
 })

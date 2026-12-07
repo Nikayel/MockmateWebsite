@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/pricing",
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 import { Header } from "../header"
@@ -16,9 +17,14 @@ import { Header } from "../header"
 describe("signed-out header nav", () => {
   const html = renderToStaticMarkup(<Header />)
 
-  it("links to the interview rounds", () => {
-    expect(html).toContain('href="/interview"')
-    expect(html).toContain(">Interview<")
+  it("gives Debugging and DSA their own tabs, Debugging first, with no chooser in between", () => {
+    const debugging = html.indexOf('href="/interview?track=debugging"')
+    const dsa = html.indexOf('href="/interview?track=dsa"')
+    expect(debugging).toBeGreaterThan(-1)
+    expect(dsa).toBeGreaterThan(debugging)
+    expect(html).toContain(">Debugging<")
+    expect(html).toContain(">DSA<")
+    expect(html).not.toContain(">Interview<")
   })
 
   it("does not send visitors to the locked Labs chooser", () => {
