@@ -12,7 +12,7 @@ const visibleTestPaths = pathsWhere(
 const hiddenTestPaths = pathsWhere(
   (file) => file.role === "test" && Boolean(file.hidden) && TEST_MODULE.test(file.path)
 )
-const PRIMARY_FILE = "app/services/checkout_service.py"
+const PRIMARY_FILE = "app/main.py"
 
 export const bugfixAgentCheckoutFastapiScenario = defineBugfixScenario({
   id: "bugfix-agent-checkout-fastapi",
