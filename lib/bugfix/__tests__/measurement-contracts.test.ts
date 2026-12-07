@@ -45,8 +45,16 @@ describe("debugging measurements", () => {
   })
 
   it("distinguishes a passing final source from a stale passing run", () => {
-    const current = summarizeBugfixEvidence({ events: [run(1, 0)], finalSourceRevision: "current" })
-    const stale = summarizeBugfixEvidence({ events: [run(1, 0)], finalSourceRevision: "changed" })
+    // An edit, so verification is graded at all (a no-fix submission scores 0 either way).
+    const edit = { type: "file_edited" as const, filePath: "app.py", timestamp: 0 }
+    const current = summarizeBugfixEvidence({
+      events: [edit, run(1, 0)],
+      finalSourceRevision: "current",
+    })
+    const stale = summarizeBugfixEvidence({
+      events: [edit, run(1, 0)],
+      finalSourceRevision: "changed",
+    })
     expect(current.finalSourceVerified).toBe(true)
     expect(stale.finalSourceVerified).toBe(false)
     expect(calculateBugfixEvidenceScore(stale).verificationDiscipline).toBeLessThan(

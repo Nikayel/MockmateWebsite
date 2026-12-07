@@ -18,6 +18,24 @@ import {
  */
 const UNJUDGED_LANGUAGE_SCORE = 50
 
+/**
+ * A bugfix submission that never changed an editable file has no fix to grade.
+ *
+ * The deterministic dimensions below were written assuming an attempt: "reproduced before
+ * editing" is vacuously true with no edits, zero edits reads as perfect over-edit control, and
+ * the final pass rate is the starter code's baseline (a 2026-12-07 session ran the suite once,
+ * edited nothing, submitted after 36 seconds, and scored 39 because 15/26 tests already passed).
+ * So the fix dimensions score 0 and the overall is capped.
+ */
+export const NO_FIX_OVERALL_CAP = 20
+
+/** True only when the evidence is present and shows no editable file changed. */
+export function isNoFixSubmission(
+  evidence: Pick<BugfixEvidenceSummary, "editedFiles"> | null | undefined
+): boolean {
+  return Boolean(evidence) && evidence!.editedFiles.length === 0
+}
+
 function clampScore(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)))
 }
@@ -114,6 +132,7 @@ export function calculateBugfixEvidenceScore(
     evidence.expectedTouchedFiles.includes(path)
   ).length
   const overrides = options.semanticOverrides ?? {}
+  const noFix = isNoFixSubmission(evidence)
 
   const breakdown: Omit<BugfixScoreBreakdown, "overall"> = {
     reproductionDiscipline: evidence.reproducedBeforeEditing ? 100 : 35,
@@ -129,20 +148,23 @@ export function calculateBugfixEvidenceScore(
         : 50,
     evidenceGathering: evidence.reproducedBeforeEditing ? 100 : 50,
     hypothesisQuality: overrides.hypothesisQuality ?? UNJUDGED_LANGUAGE_SCORE,
-    minimalFixQuality:
-      expectedTouched === 0
+    minimalFixQuality: noFix
+      ? 0
+      : expectedTouched === 0
         ? 70
         : clampScore(
             ratioScore(touchedExpected, expectedTouched) - evidence.overEditedFiles.length * 25
           ),
     // Repeating the same test must not improve the score.
-    verificationDiscipline:
-      evidence.finalSourceVerified === false
+    // With no edits the pass rate is the starter code's, not the candidate's.
+    verificationDiscipline: noFix
+      ? 0
+      : evidence.finalSourceVerified === false
         ? 35
         : evidence.visibleTestsRun > 0
           ? clampScore(evidence.finalPassRate)
           : 50,
-    overEditControl: clampScore(100 - evidence.overEditedFiles.length * 35),
+    overEditControl: noFix ? 0 : clampScore(100 - evidence.overEditedFiles.length * 35),
     rootCauseUnderstanding: overrides.rootCauseAccuracy ?? UNJUDGED_LANGUAGE_SCORE,
     regressionPrevention: overrides.preventionQuality ?? UNJUDGED_LANGUAGE_SCORE,
     // A request does not establish what help was delivered or understood, so rounds without
@@ -161,6 +183,6 @@ export function calculateBugfixEvidenceScore(
 
   return {
     ...breakdown,
-    overall: clampScore(overall),
+    overall: noFix ? Math.min(NO_FIX_OVERALL_CAP, clampScore(overall)) : clampScore(overall),
   }
 }
