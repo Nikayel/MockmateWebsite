@@ -1,3 +1,4 @@
+import { splitFrontMatter } from "@/components/editor/front-matter"
 import type { WorkspaceContextFile } from "../_types"
 
 /**
@@ -29,7 +30,6 @@ export interface WorkspaceTicket {
 }
 
 const TICKET_PATH = /^tickets\/[^/]+\.md$/i
-const FRONT_MATTER = /^﻿?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
 const DONE_STATUSES = new Set(["done", "closed", "resolved", "fixed", "wontfix", "won't fix"])
 const PRIORITY_RANK: Record<TicketPriority, number> = { P0: 0, P1: 1, P2: 2, P3: 3 }
 
@@ -43,19 +43,11 @@ const parsePriority = (value: string | undefined): TicketPriority => {
 
 /** Returns null when the content has no front-matter with at least an id or a title. */
 export function parseTicket(path: string, content: string): WorkspaceTicket | null {
-  const block = FRONT_MATTER.exec(content)?.[1]
-  if (!block) return null
-
   const fields: Record<string, string> = {}
-  for (const line of block.split(/\r?\n/)) {
-    const separator = line.indexOf(":")
-    if (separator <= 0) continue
-    const key = line.slice(0, separator).trim().toLowerCase()
-    const value = line
-      .slice(separator + 1)
-      .trim()
-      .replace(/^(["'])(.*)\1$/, "$2")
-    if (key && value && !(key in fields)) fields[key] = value
+  for (const [rawKey, rawValue] of splitFrontMatter(content).fields) {
+    const key = rawKey.toLowerCase()
+    const value = rawValue.replace(/^(["'])(.*)\1$/, "$2")
+    if (value && !(key in fields)) fields[key] = value
   }
 
   const fileName = path.split("/").pop() ?? path

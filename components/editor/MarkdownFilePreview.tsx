@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import { splitFrontMatter } from "./front-matter"
 import "./markdown-file-preview.css"
 
 interface MarkdownFilePreviewProps {
@@ -21,6 +22,7 @@ export default function MarkdownFilePreview({
   useEffect(() => {
     if (focusOnOpen) articleRef.current?.focus({ preventScroll: true })
   }, [fileName, focusOnOpen])
+  const { fields, body } = splitFrontMatter(content)
 
   return (
     <article
@@ -29,6 +31,16 @@ export default function MarkdownFilePreview({
       aria-label={`${fileName} preview`}
       className="markdown-file-preview text-foreground mx-auto max-w-3xl p-5 sm:p-8"
     >
+      {fields.length > 0 && (
+        <dl className="border-border text-muted-foreground mb-6 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 border-b pb-4 text-sm">
+          {fields.map(([key, value]) => (
+            <div key={key} className="contents">
+              <dt className="font-medium capitalize">{key}</dt>
+              <dd className="text-foreground">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         skipHtml
@@ -51,7 +63,7 @@ export default function MarkdownFilePreview({
           ),
         }}
       >
-        {content}
+        {body}
       </ReactMarkdown>
     </article>
   )
