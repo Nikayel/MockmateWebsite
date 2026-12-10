@@ -53,6 +53,20 @@ export const DEBUGGING_PATH_STAGES: readonly DebuggingPathStage[] = [
   },
 ]
 
+/**
+ * Where a new account goes after the welcome screens: the debugging path, told to start its next
+ * round on its own. "Next" rather than a fixed id, so someone who finished the warm-up as a guest
+ * before signing up lands on round 2 instead of repeating round 1.
+ */
+export const PATH_START_PARAM = "start"
+export const FIRST_ROUND_HREF = `/interview?track=debugging&${PATH_START_PARAM}=next`
+
+export function requestsPathAutoStart(
+  params: { get(name: string): string | null } | null | undefined
+): boolean {
+  return params?.get(PATH_START_PARAM) === "next"
+}
+
 export const SKIP_REASONS = [
   { id: "already-comfortable", label: "I'm already comfortable with this" },
   { id: "not-my-language", label: "It's not in my language" },

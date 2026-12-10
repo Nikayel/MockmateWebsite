@@ -10,6 +10,7 @@ import type { UsageLimit } from "@/lib/stores"
 import { cn } from "@/lib/utils"
 import { difficultyColorClass } from "@/lib/ui/difficulty-colors"
 import {
+  PATH_START_PARAM,
   SKIP_REASONS,
   computeDebuggingPath,
   pathKey,
@@ -30,6 +31,12 @@ interface DebuggingPathProps {
   onSelect: (scenario: Scenario) => void
   onStart: (scenario: Scenario) => void
   allRoundsHref: string
+  /**
+   * Start the next round as soon as progress is known (a new account's first visit). The caller
+   * passes true only once its completion list has loaded, so a returning guest is not sent back
+   * to a round they already finished.
+   */
+  autoStartNext?: boolean
 }
 
 /**
@@ -46,13 +53,18 @@ export function DebuggingPath({
   onSelect,
   onStart,
   allRoundsHref,
+  autoStartNext = false,
 }: DebuggingPathProps) {
   // Browser storage is read after mount so the server render and first client render agree.
   const [stored, setStored] = useState<ReturnType<typeof readPathState>>({
     skips: {},
     finished: [],
   })
-  useEffect(() => setStored(readPathState()), [])
+  const [storedLoaded, setStoredLoaded] = useState(false)
+  useEffect(() => {
+    setStored(readPathState())
+    setStoredLoaded(true)
+  }, [])
 
   const doneKeys = useMemo(() => {
     const keys = new Set<string>()
@@ -81,16 +93,35 @@ export function DebuggingPath({
     })
   }, [model])
 
-  const startFromPath = (node: PathNode<Scenario>, scenario: Scenario = node.scenario) => {
+  const startFromPath = (
+    node: PathNode<Scenario>,
+    scenario: Scenario = node.scenario,
+    entry: "click" | "onboarding" = "click"
+  ) => {
     trackEvent("debugging_path_round_started", {
       scenario_id: scenario.id,
       path_position: node.position,
       next_position: model.next?.position ?? null,
       in_order: node.status === "next",
       round_status: node.status,
+      entry,
     })
     onStart(scenario)
   }
+
+  // Once per mount, and the flag leaves the address first: exiting the round reopens this page,
+  // which must show the path rather than start the round again.
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (!autoStartNext || !storedLoaded || autoStarted.current) return
+    autoStarted.current = true
+    const url = new URL(window.location.href)
+    url.searchParams.delete(PATH_START_PARAM)
+    window.history.replaceState(window.history.state, "", url.toString())
+    if (model.next) startFromPath(model.next, model.next.scenario, "onboarding")
+    // startFromPath is a fresh closure each render; the ref is what keeps this to one start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStartNext, storedLoaded, model])
 
   const skip = (node: PathNode<Scenario>, reason: SkipReasonId) => {
     setStored(saveSkip(pathKey(node.scenario), reason))

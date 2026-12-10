@@ -14,25 +14,28 @@ vi.mock("../ScenarioPracticeChoice", () => ({
 }))
 
 const { DebuggingPath } = await import("../DebuggingPath")
+const { DEBUGGING_PATH_STAGES } = await import("../debugging-path")
 const debugging = scenarios.filter(
   (scenario) => scenario.type === "bugfix" || scenario.type === "add-functionality"
 )
 
-function renderPath(completedProblems: string[] = []) {
+function renderPath(completedProblems: string[] = [], autoStartNext = false) {
   const onStart = vi.fn()
-  render(
+  const element = (completed: string[]) => (
     <DebuggingPath
       catalog={debugging}
-      completedProblems={completedProblems}
+      completedProblems={completed}
       usageLimit={null}
       isStarting={false}
       selectedScenarioId={null}
       onSelect={() => {}}
       onStart={onStart}
       allRoundsHref="/interview?track=debugging&view=all"
+      autoStartNext={autoStartNext}
     />
   )
-  return onStart
+  const { rerender } = render(element(completedProblems))
+  return Object.assign(onStart, { rerender: (completed: string[]) => rerender(element(completed)) })
 }
 
 describe("DebuggingPath", () => {
@@ -91,5 +94,42 @@ describe("DebuggingPath", () => {
     )
     renderPath()
     expect(screen.getByText("1 of 11 rounds done")).toBeTruthy()
+  })
+
+  describe("first round after sign-up (autoStartNext)", () => {
+    it("starts the next round on its own, once, and says it came from onboarding", () => {
+      window.history.replaceState({}, "", "/interview?track=debugging&start=next")
+      const onStart = renderPath([], true)
+      expect(onStart).toHaveBeenCalledTimes(1)
+      expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ id: "bugfix-onboarding" }))
+      expect(trackEvent).toHaveBeenCalledWith(
+        "debugging_path_round_started",
+        expect.objectContaining({ scenario_id: "bugfix-onboarding", entry: "onboarding" })
+      )
+      // Dropped from the address so leaving the round does not start it again.
+      expect(window.location.search).toBe("?track=debugging")
+
+      onStart.rerender(["generic-log-error-rollup"])
+      expect(onStart).toHaveBeenCalledTimes(1)
+    })
+
+    it("skips a round the user already finished as a guest", () => {
+      const onStart = renderPath(["bugfix-onboarding"], true)
+      expect(onStart).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "generic-log-error-rollup" })
+      )
+    })
+
+    it("starts nothing when every round is done", () => {
+      const onStart = renderPath(
+        DEBUGGING_PATH_STAGES.flatMap((stage) => stage.roundIds),
+        true
+      )
+      expect(onStart).not.toHaveBeenCalled()
+    })
+
+    it("starts nothing without the flag", () => {
+      expect(renderPath()).not.toHaveBeenCalled()
+    })
   })
 })

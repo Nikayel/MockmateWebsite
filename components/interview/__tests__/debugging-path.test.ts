@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest"
 import { scenarios } from "@/lib/scenarios"
 import {
   DEBUGGING_PATH_STAGES,
+  FIRST_ROUND_HREF,
   computeDebuggingPath,
   pathKey,
   pathPositionOf,
+  requestsPathAutoStart,
 } from "../debugging-path"
+import { debuggingViewFrom } from "../DebuggingFormatNavigation"
+import { resolveInterviewTrack } from "../interview-tracks"
 
 const pathIds = DEBUGGING_PATH_STAGES.flatMap((stage) => stage.roundIds)
 
@@ -79,5 +83,16 @@ describe("computeDebuggingPath", () => {
     expect(pathPositionOf(js, catalog)).toBe(6)
     const maze = catalog.find((scenario) => scenario.id === "bugfix-maze-navigation")!
     expect(pathPositionOf(maze, catalog)).toBeNull()
+  })
+})
+
+describe("first round link", () => {
+  it("opens the debugging path and asks it to start the next round", () => {
+    const params = new URL(FIRST_ROUND_HREF, "https://example.com").searchParams
+    expect(resolveInterviewTrack(params.get("track")).id).toBe("debugging")
+    expect(debuggingViewFrom(params.get("view"))).toBe("path")
+    expect(requestsPathAutoStart(params)).toBe(true)
+    expect(requestsPathAutoStart(new URLSearchParams("track=debugging"))).toBe(false)
+    expect(requestsPathAutoStart(null)).toBe(false)
   })
 })
