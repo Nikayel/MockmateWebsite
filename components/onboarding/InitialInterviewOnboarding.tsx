@@ -32,9 +32,9 @@ const INITIAL_INTERVIEW_CONFIG = {
     {
       kind: "handoff" as const,
       chapter: "Start",
-      heading: "Choose your first practice lane.",
-      body: "Start with DSA or debugging. Your first personalized roadmap is free. Labs and decomposition practice are currently in beta.",
-      ctaLabel: "Choose a practice lane",
+      heading: "Your first debugging round is next.",
+      body: "A small codebase with one bug. Talk through what you see, then fix it. DSA practice is one tab away whenever you want it.",
+      ctaLabel: "Start the round",
     },
   ],
 }

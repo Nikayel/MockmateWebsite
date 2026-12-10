@@ -42,6 +42,7 @@ import type { UserMetricsData } from "@/lib/user-metrics/service"
 import { INTERVIEW_AVERAGE_EXPLANATION } from "@/lib/user-metrics/explanations"
 import { formatMetricScore } from "@/lib/user-metrics/display"
 import { RecentActivityHeader } from "@/components/dashboard/RecentActivityHeader"
+import { FIRST_ROUND_HREF } from "@/components/interview/debugging-path"
 
 const InitialInterviewOnboarding = dynamic(
   () =>
@@ -386,7 +387,9 @@ export default function DashboardPage() {
         onDone={() => {
           setShowOnboarding(false)
           setReloadKey((key) => key + 1)
-          router.push("/interview?onboarding=1")
+          // Straight into a round: 27 of 87 sign-ups (Aug 31 to Dec 8) never started one when
+          // this screen ended on a list to choose from.
+          router.push(FIRST_ROUND_HREF)
         }}
       />
 
