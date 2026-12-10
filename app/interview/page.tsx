@@ -221,6 +221,8 @@ function InterviewPageContent() {
 
   // Filters (handled inside ScenarioBrowser now)
   const [completedProblems, setCompletedProblems] = useState<string[]>([])
+  // The first-round start after sign-up waits on this, so it can skip rounds already finished.
+  const [completedProblemsLoaded, setCompletedProblemsLoaded] = useState(false)
 
   // Guest-mode + usage-limit entitlement state (see useGuestQuota)
   const {
@@ -835,6 +837,8 @@ function InterviewPageContent() {
         setCompletedProblems(Array.from(completedSet))
       } catch (error) {
         console.error("Error loading completed problems:", error)
+      } finally {
+        setCompletedProblemsLoaded(true)
       }
     }
 
@@ -2330,6 +2334,7 @@ function InterviewPageContent() {
           isStarting={isStarting}
           usageLimit={usageLimit}
           completedProblems={completedProblems}
+          completedProblemsLoaded={completedProblemsLoaded}
           hasGuestBanner={isGuestMode && !showFeedback}
           // Same formula as the null-return gate above; see the hoisted const
           // for why a fresh-trial guest is deliberately NOT pitch-eligible.

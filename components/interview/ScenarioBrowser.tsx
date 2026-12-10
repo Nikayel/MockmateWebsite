@@ -18,7 +18,7 @@ import {
   debuggingViewFrom,
 } from "./DebuggingFormatNavigation"
 import { DebuggingPath } from "./DebuggingPath"
-import { DEBUGGING_PATH_STAGES } from "./debugging-path"
+import { DEBUGGING_PATH_STAGES, requestsPathAutoStart } from "./debugging-path"
 
 const PATH_ROUND_COUNT = DEBUGGING_PATH_STAGES.reduce(
   (sum, stage) => sum + stage.roundIds.length,
@@ -53,6 +53,8 @@ interface ScenarioBrowserProps {
   isStarting?: boolean
   usageLimit: UsageLimit | null
   completedProblems: string[]
+  /** False until the signed-in completion list has loaded; gates the path's first-round start. */
+  completedProblemsLoaded?: boolean
   hasGuestBanner?: boolean
   /**
    * True when the bare landing should pitch the roadmap instead of the track cards. The page
@@ -84,6 +86,7 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
   isStarting = false,
   usageLimit,
   completedProblems,
+  completedProblemsLoaded = false,
   hasGuestBanner = false,
   roadmapPitchEligible = false,
 }: ScenarioBrowserProps) {
@@ -346,6 +349,7 @@ export const ScenarioBrowser = memo(function ScenarioBrowser({
             onSelect={setSelectedScenario}
             onStart={onStartInterview}
             allRoundsHref={ALL_ROUNDS_PATH}
+            autoStartNext={completedProblemsLoaded && requestsPathAutoStart(searchParams)}
           />
         ) : (
           renderProblemList()
