@@ -24,8 +24,10 @@ import { extractTopicsFromMessage } from "@/lib/interview/topic-extraction"
 import {
   REFUSAL_TITLES,
   UPGRADE_PATH,
-  UPGRADE_RESOLVES,
   isKnownRefusalCode,
+  isPaceLimitCode,
+  paceLimitMessage,
+  upgradeResolves,
 } from "@/lib/interview/refusal-copy"
 import { trackUserMessage, trackAIMessage } from "@/lib/scoring/track-chat"
 import {
@@ -239,18 +241,31 @@ export interface ChatErrorToast {
  */
 export function buildChatErrorToast(
   status: number,
-  data: { code?: unknown; message?: unknown; error?: unknown } | null | undefined
+  data:
+    | { code?: unknown; message?: unknown; error?: unknown; tier?: unknown; retryAfter?: unknown }
+    | null
+    | undefined
 ): ChatErrorToast {
   const code = typeof data?.code === "string" ? data.code : undefined
   const message = typeof data?.message === "string" ? data.message : undefined
   const error = typeof data?.error === "string" ? data.error : undefined
+
+  // The per-minute cap clears in seconds; on the free plan, Pro also lifts it.
+  if (isPaceLimitCode(code)) {
+    return {
+      title: REFUSAL_TITLES[code!] ?? "The interviewer needs a moment",
+      description: paceLimitMessage(data?.tier, data?.retryAfter),
+      showUpgradeAction: upgradeResolves(code, data?.tier),
+      canRetry: true,
+    }
+  }
 
   // Anything the entitlement layer labelled gets its real message surfaced.
   if (isKnownRefusalCode(code)) {
     return {
       title: REFUSAL_TITLES[code] ?? "We couldn't continue",
       description: message ?? error ?? "Please try again in a moment.",
-      showUpgradeAction: UPGRADE_RESOLVES.has(code),
+      showUpgradeAction: upgradeResolves(code, data?.tier),
       // A refusal is a decision, not a hiccup. Retrying it just repeats the refusal.
       canRetry: false,
     }

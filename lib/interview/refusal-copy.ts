@@ -19,9 +19,11 @@
  * the numbers (which tier, which cap, when it resets). This module only supplies
  * the label and the fallback when a response arrives without one.
  *
- * Keep the keys in sync with the `code` values in lib/quota-enforcement.ts and
- * app/api/feedback/stream/route.ts.
+ * Keep the keys in sync with the `code` values in lib/quota-enforcement.ts,
+ * lib/rate-limiter.ts (checkRateLimit) and app/api/feedback/stream/route.ts.
  */
+
+import { RATE_LIMITS } from "@/lib/pricing"
 
 /** Titles for the codes the API can return. */
 export const REFUSAL_TITLES: Record<string, string> = {
@@ -35,6 +37,10 @@ export const REFUSAL_TITLES: Record<string, string> = {
   SERVICE_UNAVAILABLE: "That service is briefly unavailable",
   RATE_LIMITED: "Too many requests",
   AUTH_REQUIRED: "Please sign in to continue",
+  // lib/rate-limiter.ts, the per-minute guard on model calls.
+  TOKEN_RATE_LIMIT_EXCEEDED: "The interviewer needs a moment",
+  CONCURRENT_LIMIT_EXCEEDED: "The interviewer needs a moment",
+  MONTHLY_BUDGET_EXCEEDED: "You've used this month's AI allowance",
 }
 
 /**
@@ -53,7 +59,48 @@ export const UPGRADE_RESOLVES: ReadonlySet<string> = new Set([
   "FREE_TRIAL_EXHAUSTED",
   "SUBSCRIPTION_INACTIVE",
   "PRO_REQUIRED",
+  "MONTHLY_BUDGET_EXCEEDED",
 ])
+
+/**
+ * The per-minute caps clear on their own in seconds, so for most plans waiting is the answer.
+ * On the free plan, though, Pro really does lift them (its cap is several times higher), so an
+ * upgrade is an honest offer there and only there.
+ */
+const PACE_LIMIT_CODES: ReadonlySet<string> = new Set([
+  "TOKEN_RATE_LIMIT_EXCEEDED",
+  "CONCURRENT_LIMIT_EXCEEDED",
+])
+
+const PRO_PACE_MULTIPLE = Math.round(
+  RATE_LIMITS.pro.tokensPerMinute / RATE_LIMITS.free.tokensPerMinute
+)
+
+export function isPaceLimitCode(code: string | undefined): boolean {
+  return typeof code === "string" && PACE_LIMIT_CODES.has(code)
+}
+
+/**
+ * Whether upgrading lifts this refusal for this caller. `tier` is the plan the server reported;
+ * absent means a guest, who has no account to upgrade.
+ */
+export function upgradeResolves(code: string | undefined, tier: unknown): boolean {
+  if (!code) return false
+  if (UPGRADE_RESOLVES.has(code)) return true
+  return PACE_LIMIT_CODES.has(code) && tier === "free"
+}
+
+/** What to tell someone who hit a per-minute cap; the limiter's own wording is for logs. */
+export function paceLimitMessage(tier: unknown, retryAfterSeconds: unknown): string {
+  const wait =
+    typeof retryAfterSeconds === "number" && retryAfterSeconds > 0
+      ? `${Math.ceil(retryAfterSeconds)} seconds`
+      : "a few seconds"
+  const base = `You've sent a lot in the last minute. Your message is back in the box; send it again in ${wait}.`
+  return tier === "free"
+    ? `${base} Pro gives you ${PRO_PACE_MULTIPLE}x the pace, so long rounds never pause.`
+    : base
+}
 
 /** Where a user goes to lift a quota or entitlement block. */
 export const UPGRADE_PATH = "/upgrade"

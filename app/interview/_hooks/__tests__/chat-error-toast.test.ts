@@ -158,4 +158,35 @@ describe("buildChatErrorToast", () => {
     expect(result?.title).toBe("Too many requests")
     expect(result?.description).toBe("Too many requests")
   })
+
+  describe("the per-minute AI cap", () => {
+    const capped = (tier?: string) =>
+      buildChatErrorToast(429, {
+        error: "Token limit exceeded. 240,000 tokens/minute for free tier.",
+        code: "TOKEN_RATE_LIMIT_EXCEEDED",
+        tier,
+        retryAfter: 20,
+      })
+
+    it("offers Pro to a free user, since Pro's cap is ten times higher", () => {
+      const result = capped("free")
+      expect(result.showUpgradeAction).toBe(true)
+      expect(result.canRetry).toBe(true)
+      // The limiter's own wording is for logs, not for a candidate mid-question.
+      expect(result.description).not.toContain("tokens/minute")
+      expect(result.description).toContain("20 seconds")
+      expect(result.description).toContain("10x")
+    })
+
+    it("only asks a Pro user to wait", () => {
+      const result = capped("pro")
+      expect(result.showUpgradeAction).toBe(false)
+      expect(result.description).toContain("20 seconds")
+      expect(result.description).not.toContain("Pro")
+    })
+
+    it("does not sell a plan to a guest, who has no account to upgrade", () => {
+      expect(capped(undefined).showUpgradeAction).toBe(false)
+    })
+  })
 })
