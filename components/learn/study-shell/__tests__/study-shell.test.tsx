@@ -26,6 +26,23 @@ const SAMPLE_TREE: LearnNavTree = {
   courseLabel: "System Design",
   courseHref: "/learn/system-design",
   totalLessons: 2,
+  tracks: [
+    {
+      id: "full",
+      label: "Full Roadmap",
+      description: "All lessons",
+      estimatedHours: "~90h",
+      levelIds: [],
+    },
+    {
+      id: "intern",
+      label: "Intern & New Grad",
+      description: "Core essentials",
+      estimatedHours: "~12h",
+      levelIds: [0],
+      lessonIds: ["sd-l0-single-server-to-millions"],
+    },
+  ],
   groups: [
     {
       id: "overview",

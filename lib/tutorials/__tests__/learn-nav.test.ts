@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { COURSE_IDS, listCourseEntries } from "../course-catalog"
 import { getCourseNavTree } from "../learn-nav"
+import { isNavItemInTrack, resolveNavItemHref } from "../learn-nav-types"
 import { SYSTEM_DESIGN_OVERVIEW_GUIDES } from "../system-design/archetypes"
 
 describe("getCourseNavTree", () => {
@@ -46,5 +47,28 @@ describe("getCourseNavTree", () => {
     expect(scaling?.modalities.hasPlate).toBe(true)
     expect(rag?.modalities.hasSim).toBe(true)
     expect(rag?.modalities.hasPlate).toBe(true)
+  })
+
+  it("exposes data-driven track filters and resolves item hrefs consistently", () => {
+    const tree = getCourseNavTree("system-design")
+    expect(tree.tracks && tree.tracks.length).toBeGreaterThan(1)
+
+    const internTrack = tree.tracks?.find((t) => t.id === "intern")
+    const allItems = tree.groups.flatMap((g) => g.items)
+    const guide = allItems.find((i) => i.kind === "guide")!
+    const scaling = allItems.find((i) => i.id === "sd-l0-single-server-to-millions")!
+    const rag = allItems.find((i) => i.id === "sd-l11-rag-architecture")!
+
+    // Guides stay visible across every track and never pick up ?track= query params
+    expect(isNavItemInTrack(guide, internTrack)).toBe(true)
+    expect(resolveNavItemHref(guide, false, "intern", true)).toBe(guide.href)
+
+    // Curated track filters lessons accurately and preserves ?track= on both read and workspace hrefs
+    expect(isNavItemInTrack(scaling, internTrack)).toBe(true)
+    expect(isNavItemInTrack(rag, internTrack)).toBe(false)
+    expect(resolveNavItemHref(scaling, false, "intern", true)).toBe(`${scaling.href}?track=intern`)
+    expect(resolveNavItemHref(scaling, true, "intern", true)).toBe(
+      `${scaling.workspaceHref}?track=intern`
+    )
   })
 })

@@ -366,6 +366,23 @@ export type LessonNextStep<Id extends TutorialLevelId = TutorialLevelId> =
     }
   | { kind: "finished" }
 
+/** Project a `LessonNextStep` into a `{ title, href }` link for TOC/footer controls, or null at course end. */
+export function resolveNextLessonLink<Id extends TutorialLevelId>(
+  nextStep: LessonNextStep<Id>,
+  hrefFor: (slug: string, id: string) => string
+): { title: string; href: string } | null {
+  if (nextStep.kind === "lesson") {
+    return { title: nextStep.title, href: hrefFor(nextStep.slug, nextStep.id) }
+  }
+  if (nextStep.kind === "level-complete") {
+    return {
+      title: `Start Level ${nextStep.levelId}`,
+      href: hrefFor(nextStep.slug, nextStep.id),
+    }
+  }
+  return null
+}
+
 /** One module of lessons in the current level, powering the workspace level outline. */
 export interface LevelOutlineModule {
   id: string

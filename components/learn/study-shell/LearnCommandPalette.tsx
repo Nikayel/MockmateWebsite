@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
 import { Command } from "cmdk"
 import { Check, Compass, Search, Star, X } from "lucide-react"
-import type { LearnNavItem, LearnNavTree } from "@/lib/tutorials/learn-nav-types"
 import {
-  SYSTEM_DESIGN_TRACKS,
-  appendTrackParam,
-  type SystemDesignTrackId,
-} from "@/lib/tutorials/system-design/tracks"
+  resolveNavItemHref,
+  type LearnNavItem,
+  type LearnNavTree,
+} from "@/lib/tutorials/learn-nav-types"
 import { cn } from "@/lib/utils"
 
 /**
@@ -31,13 +30,15 @@ export function LearnCommandPalette({
   onOpenChange: (next: boolean) => void
   navTree: LearnNavTree
   isWorkspace?: boolean
-  trackId: SystemDesignTrackId
-  onSelectTrack: (next: SystemDesignTrackId) => void
+  trackId: string
+  onSelectTrack: (next: string) => void
   completed: ReadonlySet<string>
   saved: ReadonlySet<string>
 }) {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
+  const tracks = navTree.tracks
+  const hasTracks = Boolean(tracks && tracks.length > 0)
 
   const flatItems = useMemo(
     () =>
@@ -48,13 +49,8 @@ export function LearnCommandPalette({
   )
 
   const navigateTo = (item: LearnNavItem) => {
-    const base = isWorkspace && item.workspaceHref ? item.workspaceHref : item.href
-    const dest =
-      navTree.courseId === "system-design" && item.kind !== "guide"
-        ? appendTrackParam(base, trackId)
-        : base
     onOpenChange(false)
-    router.push(dest)
+    router.push(resolveNavItemHref(item, isWorkspace, trackId, hasTracks))
   }
 
   return (
@@ -138,12 +134,12 @@ export function LearnCommandPalette({
                 })}
               </Command.Group>
 
-              {navTree.courseId === "system-design" && (
+              {hasTracks && tracks && (
                 <Command.Group
                   heading="Switch Track"
                   className="[&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:uppercase"
                 >
-                  {SYSTEM_DESIGN_TRACKS.map((track) => (
+                  {tracks.map((track) => (
                     <Command.Item
                       key={track.id}
                       value={`track ${track.label} ${track.description}`}

@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo } from "react"
 import Link from "next/link"
-import { Check, ChevronRight } from "lucide-react"
+import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Header } from "@/components/header"
+import { LearnStudyShell } from "@/components/learn/study-shell/LearnStudyShell"
 import { LevelSummaryRail } from "./LevelSummaryRail"
 import { LessonPathCard } from "./LessonPathCard"
 import { useLessonCompletion, type LessonCompletionTarget } from "./useCompletedLessons"
@@ -14,34 +14,21 @@ import {
   withWorkspaceDestinations,
   type LevelListModel,
 } from "@/lib/tutorials/level-path"
-import { LEARN_COURSE_LABEL, trackPath } from "@/lib/tutorials/lesson-routes"
+import { LEARN_COURSE_LABEL, LEARN_HUB_PATH, trackPath } from "@/lib/tutorials/lesson-routes"
 import type { CourseId, PythonLevelId, TutorialLevelId } from "@/lib/tutorials/types"
 
 /**
- * The level's lesson list, rebuilt as a guided path (not a catalog). Shared by all three courses
- * (Python, SQL, and System Design) — only `courseId` / `courseLabel` differ. A slim breadcrumb bar, a
- * sticky resume-first summary rail, and a
- * right column of sections whose lessons pack into an auto-fill grid. Per-lesson status, progress,
- * minutes-left, and the Continue target are all computed from the (best-effort) completion overlay.
+ * The level's lesson list, rendered inside the unified 4-pane `LearnStudyShell` (`wideCenter`) so
+ * navigating between a course landing, a level index, and a lesson produces zero chrome shift.
  *
- * This is the ONE place that decides where a lesson card goes. The level page is public now, so a
- * signed-out visitor must land on the public reading page and a signed-in learner must land in their
- * workspace; `withWorkspaceDestinations` performs that swap after auth resolves, and every child
- * (`LessonPathCard`, `LevelSummaryRail`) keeps consuming a single already-resolved `href`.
+ * This is the ONE place that decides where a level's lesson cards go: public reading pages for
+ * signed-out visitors, or gated workspaces once auth resolves (`withWorkspaceDestinations`).
  */
-export function LevelPathView({
-  model,
-  courseId,
-  courseLabel = `Learn ${LEARN_COURSE_LABEL[courseId]}`,
-}: {
-  model: LevelListModel
-  courseId: CourseId
-  /** Breadcrumb label. Defaults to "Learn <Course>", which is what all three tracks use. */
-  courseLabel?: string
-}) {
+export function LevelPathView({ model, courseId }: { model: LevelListModel; courseId: CourseId }) {
   const { completed, signedIn, toggleLesson, setLessonsCompleted } = useLessonCompletion()
   const isPython = courseId === "python"
   const basePath = trackPath(courseId)
+  const courseLabel = LEARN_COURSE_LABEL[courseId]
   const showProgress = signedIn || completed.size > 0
 
   // Keep the Python resume pointer (cs_py_level) in sync when a level page is opened directly.
@@ -55,126 +42,104 @@ export function LevelPathView({
   }, [model, completed, courseId, signedIn])
 
   return (
-    <div className="min-h-screen">
-      {/* The full site header, then the course breadcrumb, so a learner is never cut off from
-          Interview or Pricing. The summary rail's lg:top-20 clears the fixed header. */}
-      <Header />
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 pt-20 sm:px-6">
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-          <Link
-            href="/learn"
-            className="text-muted-foreground hover:text-foreground hidden shrink-0 transition-colors sm:inline"
-          >
-            Learn
-          </Link>
-          <ChevronRight
-            className="text-muted-foreground/50 hidden h-3.5 w-3.5 shrink-0 sm:inline"
-            aria-hidden="true"
-          />
-          <Link
-            href={basePath}
-            className="text-muted-foreground hover:text-foreground shrink-0 transition-colors"
-          >
-            {courseLabel}
-          </Link>
-          <ChevronRight
-            className="text-muted-foreground/50 h-3.5 w-3.5 shrink-0"
-            aria-hidden="true"
-          />
-          <span className="text-foreground truncate font-medium" aria-current="page">
-            Level {model.id}
-          </span>
-        </nav>
+    <LearnStudyShell
+      courseId={courseId}
+      layoutMode="page"
+      wideCenter
+      breadcrumb={[
+        { label: "Learn", href: LEARN_HUB_PATH },
+        { label: courseLabel, href: basePath },
+        { label: `Level ${model.id}` },
+      ]}
+      topRightSlot={
         <Link
           href={basePath}
-          className="text-muted-foreground hover:text-foreground hidden shrink-0 text-sm transition-colors sm:inline"
+          className="text-muted-foreground hover:text-foreground hidden shrink-0 text-xs font-medium transition-colors sm:inline"
         >
           All levels
         </Link>
-      </div>
+      }
+    >
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr] lg:gap-10">
+        <LevelSummaryRail
+          eyebrow={`Level ${model.id}`}
+          title={model.title}
+          tagline={model.tagline}
+          path={path}
+          showProgress={showProgress}
+        />
 
-      <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:py-10">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[280px_1fr] lg:gap-11">
-          <LevelSummaryRail
-            eyebrow={`Level ${model.id}`}
-            title={model.title}
-            tagline={model.tagline}
-            path={path}
-            showProgress={showProgress}
-          />
-
-          <main className="min-w-0">
-            {path.isEmpty ? (
-              <p className="border-border text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
-                Lessons for this level are coming soon.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-10">
-                {path.sections.map((section) => {
-                  const levelId = model.id as TutorialLevelId
-                  const moduleTargets: LessonCompletionTarget[] = section.lessons.map((node) => ({
-                    lessonId: node.item.id,
-                    levelId,
-                  }))
-                  const moduleComplete = section.total > 0 && section.done === section.total
-                  return (
-                    <section key={section.id} id={section.id} className="scroll-mt-24">
-                      <div className="border-border flex flex-wrap items-start justify-between gap-3 border-b pb-3">
-                        <div className="min-w-0">
-                          <h2 className="text-foreground text-lg font-semibold">{section.title}</h2>
-                          {section.description && (
-                            <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
-                              {section.description}
-                            </p>
+        <div className="min-w-0">
+          {path.isEmpty ? (
+            <p className="border-border text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
+              Lessons for this level are coming soon.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-10">
+              {path.sections.map((section) => {
+                const levelId = model.id as TutorialLevelId
+                const moduleTargets: LessonCompletionTarget[] = section.lessons.map((node) => ({
+                  lessonId: node.item.id,
+                  levelId,
+                }))
+                const moduleComplete = section.total > 0 && section.done === section.total
+                return (
+                  <section key={section.id} id={section.id} className="scroll-mt-16">
+                    <div className="border-border flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+                      <div className="min-w-0">
+                        <h2 className="text-foreground text-lg font-semibold">{section.title}</h2>
+                        {section.description && (
+                          <p className="text-muted-foreground mt-0.5 text-sm text-pretty">
+                            {section.description}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLessonsCompleted(moduleTargets, !moduleComplete, section.title)
+                          }
+                          className="border-border bg-background text-muted-foreground hover:border-accent/50 hover:text-foreground focus-visible:ring-accent/50 inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          {moduleComplete ? "Reset module" : "Mark known"}
+                        </button>
+                        <span
+                          className={cn(
+                            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums",
+                            showProgress && section.status === "complete"
+                              ? "border-success/40 bg-success/10 text-success"
+                              : "border-border text-muted-foreground"
                           )}
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setLessonsCompleted(moduleTargets, !moduleComplete, section.title)
-                            }
-                            className="border-border bg-background text-muted-foreground hover:border-accent/50 hover:text-foreground focus-visible:ring-accent/50 inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                          >
-                            {moduleComplete ? "Reset module" : "Mark known"}
-                          </button>
-                          <span
-                            className={cn(
-                              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums",
-                              showProgress && section.status === "complete"
-                                ? "border-success/40 bg-success/10 text-success"
-                                : "border-border text-muted-foreground"
-                            )}
-                          >
-                            {showProgress && section.status === "complete" && (
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            {showProgress
-                              ? `${section.done}/${section.total}`
-                              : `${section.total} ${section.total === 1 ? "lesson" : "lessons"}`}
-                          </span>
-                        </div>
+                        >
+                          {showProgress && section.status === "complete" && (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          {showProgress
+                            ? `${section.done}/${section.total}`
+                            : `${section.total} ${section.total === 1 ? "lesson" : "lessons"}`}
+                        </span>
                       </div>
+                    </div>
 
-                      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3">
-                        {section.lessons.map((node) => (
-                          <LessonPathCard
-                            key={node.item.id}
-                            node={node}
-                            onToggleDone={() =>
-                              toggleLesson({ lessonId: node.item.id, levelId }, node.item.title)
-                            }
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  )
-                })}
-              </div>
-            )}
-          </main>
+                    <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(236px,1fr))] gap-3">
+                      {section.lessons.map((node) => (
+                        <LessonPathCard
+                          key={node.item.id}
+                          node={node}
+                          onToggleDone={() =>
+                            toggleLesson({ lessonId: node.item.id, levelId }, node.item.title)
+                          }
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </LearnStudyShell>
   )
 }

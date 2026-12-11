@@ -234,17 +234,6 @@ export function PublicLessonArticle({
   const readMinutes = isSystemDesign ? estimateLessonReadMinutes(preview.teach.markdown) : null
   const designMinutes =
     readMinutes !== null ? Math.max(5, preview.estimatedMinutes - readMinutes) : null
-  const modalities = {
-    hasSim:
-      /```cswidget\s*[\r\n]+\s*\{[^}]*"type"\s*:\s*"(calc|hash-ring|sequence|rate-limiter|quorum|cache-sim|queue-sim|partition-sim|replication-lag|watermark-sim|steps)"/.test(
-        preview.teach.markdown
-      ),
-    hasPlate: /!\[[^\]]*\]\(\/images\/learn\//.test(preview.teach.markdown),
-    hasCode:
-      preview.courseId === "python" ||
-      preview.courseId === "data-engineering" ||
-      Boolean(preview.teach.demoCode?.trim()),
-  }
 
   return (
     <>
@@ -277,7 +266,6 @@ export function PublicLessonArticle({
           { label: preview.title },
         ]}
         headings={headings}
-        modalities={modalities}
         exerciseAnchorHref="#apply-exercise"
         exerciseLabel={isSystemDesign ? "Design exercise" : "Apply & Practice"}
         nextLesson={nav.next}

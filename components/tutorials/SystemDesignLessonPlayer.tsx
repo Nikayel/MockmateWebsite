@@ -6,7 +6,11 @@ import { Check } from "lucide-react"
 import { toast } from "sonner"
 import { freshSections, useTutorialStore } from "@/lib/stores/tutorial-store"
 import type { EntryPhase } from "@/lib/tutorials/entry-phase"
-import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
+import {
+  resolveNextLessonLink,
+  type LeanTutorialLevel,
+  type LessonNavModel,
+} from "@/lib/tutorials/level-path"
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
 import type { ResolvedRelatedLink } from "@/lib/tutorials/related-concepts"
 import type { LessonDrill } from "@/lib/tutorials/system-design/lesson-drills"
@@ -179,12 +183,9 @@ export function SystemDesignLessonPlayer({
     () => selectTocHeadings(lesson.teach.markdown),
     [lesson.teach.markdown]
   )
-  const tocNextLesson =
-    nav.nextStep.kind === "lesson"
-      ? { title: nav.nextStep.title, href: nextAction.href }
-      : nav.nextStep.kind === "level-complete"
-        ? { title: `Start Level ${nav.nextStep.levelId}`, href: nextAction.href }
-        : null
+  const tocNextLesson = resolveNextLessonLink(nav.nextStep, (slug, id) =>
+    appendTrackParam(lessonWorkspacePath("system-design", slug, id), trackId)
+  )
 
   return (
     <LessonTelemetryProvider lessonId={lesson.id} levelId={level.id} skills={lesson.skills}>

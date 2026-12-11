@@ -4,7 +4,11 @@ import { type ReactNode, useMemo, useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { EntryPhase } from "@/lib/tutorials/entry-phase"
-import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
+import {
+  resolveNextLessonLink,
+  type LeanTutorialLevel,
+  type LessonNavModel,
+} from "@/lib/tutorials/level-path"
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { selectTocHeadings } from "@/lib/tutorials/teach-segments"
 import type {
@@ -120,15 +124,7 @@ export function CodeLessonPlayer<E extends CodeExerciseBase, Id extends Tutorial
     () => selectTocHeadings(lesson.teach.markdown),
     [lesson.teach.markdown]
   )
-  const tocNextLesson =
-    nav.nextStep.kind === "lesson"
-      ? { title: nav.nextStep.title, href: lessonHref(nav.nextStep.slug, nav.nextStep.id) }
-      : nav.nextStep.kind === "level-complete"
-        ? {
-            title: `Start Level ${nav.nextStep.levelId}`,
-            href: lessonHref(nav.nextStep.slug, nav.nextStep.id),
-          }
-        : null
+  const tocNextLesson = resolveNextLessonLink(nav.nextStep, lessonHref)
 
   return (
     <LessonTelemetryProvider lessonId={lesson.id} levelId={level.id} skills={lesson.skills}>

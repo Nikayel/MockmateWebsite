@@ -58,7 +58,7 @@ export function LevelSummaryRail({
   const hasLessons = path.total > 0
 
   return (
-    <aside className="flex flex-col gap-5 lg:sticky lg:top-20 lg:self-start">
+    <aside className="flex flex-col gap-5 lg:sticky lg:top-16 lg:self-start">
       <div>
         <p className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
           {eyebrow}

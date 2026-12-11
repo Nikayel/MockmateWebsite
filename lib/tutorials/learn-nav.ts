@@ -30,6 +30,7 @@ import {
   resolveSystemDesignArchetypeId,
 } from "./system-design/archetypes"
 import { isHeavyDiagram, SIMULATION_WIDGET_FAMILIES } from "./system-design/coverage"
+import { SYSTEM_DESIGN_TRACKS } from "./system-design/tracks"
 import type { CourseId } from "./types"
 import { parseWidgetSpec } from "./widgets/schema"
 
@@ -155,6 +156,14 @@ function buildSystemDesignTree(): LearnNavTree {
     courseHref: trackPath("system-design"),
     totalLessons,
     groups,
+    tracks: SYSTEM_DESIGN_TRACKS.map((t) => ({
+      id: t.id,
+      label: t.label,
+      description: t.description,
+      estimatedHours: t.estimatedHours,
+      levelIds: t.levelIds,
+      lessonIds: t.lessonIds,
+    })),
   }
 }
 

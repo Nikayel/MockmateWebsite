@@ -12,14 +12,13 @@ import {
   SlidersHorizontal,
   Star,
 } from "lucide-react"
-import type { LearnNavGroup, LearnNavItem, LearnNavTree } from "@/lib/tutorials/learn-nav-types"
 import {
-  SYSTEM_DESIGN_TRACKS,
-  appendTrackParam,
-  getSystemDesignTrack,
-  isLessonInTrack,
-  type SystemDesignTrackId,
-} from "@/lib/tutorials/system-design/tracks"
+  isNavItemInTrack,
+  resolveNavItemHref,
+  type LearnNavGroup,
+  type LearnNavItem,
+  type LearnNavTree,
+} from "@/lib/tutorials/learn-nav-types"
 import { cn } from "@/lib/utils"
 
 export interface CurriculumTreeSidebarProps {
@@ -30,23 +29,10 @@ export interface CurriculumTreeSidebarProps {
   saved: ReadonlySet<string>
   savedOnly: boolean
   onClearSavedOnly: () => void
-  trackId: SystemDesignTrackId
-  onSelectTrack: (next: SystemDesignTrackId) => void
+  trackId: string
+  onSelectTrack: (next: string) => void
   onCollapse?: () => void
   onNavigate?: () => void
-}
-
-function resolveHref(
-  item: LearnNavItem,
-  isWorkspace: boolean,
-  courseId: LearnNavTree["courseId"],
-  trackId: SystemDesignTrackId
-): string {
-  const base = isWorkspace && item.workspaceHref ? item.workspaceHref : item.href
-  if (courseId === "system-design" && item.kind !== "guide") {
-    return appendTrackParam(base, trackId)
-  }
-  return base
 }
 
 function ModalityGlyph({ item }: { item: LearnNavItem }) {
@@ -102,8 +88,9 @@ export function CurriculumTreeSidebar({
   onNavigate,
 }: CurriculumTreeSidebarProps) {
   const activeRef = useRef<HTMLAnchorElement | null>(null)
-  const isSystemDesign = navTree.courseId === "system-design"
-  const activeTrack = useMemo(() => getSystemDesignTrack(trackId), [trackId])
+  const tracks = navTree.tracks
+  const hasTracks = Boolean(tracks && tracks.length > 0)
+  const activeTrack = useMemo(() => tracks?.find((t) => t.id === trackId), [tracks, trackId])
 
   useEffect(() => {
     if (typeof activeRef.current?.scrollIntoView === "function") {
@@ -116,17 +103,12 @@ export function CurriculumTreeSidebar({
       .map((group) => {
         const items = group.items.filter((item) => {
           if (savedOnly && !saved.has(item.id)) return false
-          if (isSystemDesign && trackId !== "full") {
-            if (item.kind === "guide") return true
-            const lvl = typeof item.levelId === "number" ? item.levelId : -1
-            return isLessonInTrack(item.id, lvl, activeTrack)
-          }
-          return true
+          return isNavItemInTrack(item, activeTrack)
         })
         return { ...group, items }
       })
       .filter((group) => group.items.length > 0)
-  }, [navTree.groups, savedOnly, saved, isSystemDesign, trackId, activeTrack])
+  }, [navTree.groups, savedOnly, saved, activeTrack])
 
   const { visibleLessons, doneVisibleLessons } = useMemo(() => {
     let total = 0
@@ -174,16 +156,16 @@ export function CurriculumTreeSidebar({
           </div>
         </div>
 
-        {isSystemDesign && (
+        {hasTracks && tracks && (
           <label className="block">
-            <span className="sr-only">Filter System Design track</span>
+            <span className="sr-only">Filter {navTree.courseLabel} track</span>
             <select
               value={trackId}
-              onChange={(e) => onSelectTrack(e.target.value as SystemDesignTrackId)}
-              aria-label="Select System Design track"
+              onChange={(e) => onSelectTrack(e.target.value)}
+              aria-label={`Select ${navTree.courseLabel} track`}
               className="border-border bg-card text-foreground focus-visible:ring-accent/50 w-full cursor-pointer rounded-md border px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
             >
-              {SYSTEM_DESIGN_TRACKS.map((track) => (
+              {tracks.map((track) => (
                 <option key={track.id} value={track.id}>
                   {track.label}
                   {track.lessonIds ? ` (${track.lessonIds.length})` : ""}
@@ -246,7 +228,7 @@ export function CurriculumTreeSidebar({
               const shouldOpen =
                 containsActive ||
                 savedOnly ||
-                (isSystemDesign && trackId !== "full") ||
+                (hasTracks && trackId !== "full") ||
                 Boolean(group.defaultOpen)
 
               return (
@@ -268,7 +250,7 @@ export function CurriculumTreeSidebar({
                       const isActive = item.id === activeItemId
                       const isDone = completed.has(item.id)
                       const isBookmarked = saved.has(item.id)
-                      const href = resolveHref(item, isWorkspace, navTree.courseId, trackId)
+                      const href = resolveNavItemHref(item, isWorkspace, trackId, hasTracks)
 
                       return (
                         <li key={item.id}>
