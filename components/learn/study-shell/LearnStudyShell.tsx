@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode, type RefObject } from "react"
 import Link from "next/link"
-import { ChevronRight, Menu, PanelLeftOpen, Search, Star, X } from "lucide-react"
+import { ChevronRight, Menu, PanelLeftOpen, Search, Star } from "lucide-react"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { useCompletedLessons } from "@/components/tutorials/useCompletedLessons"
 import { usePersistentState } from "@/components/tutorials/usePersistentState"
@@ -12,7 +12,6 @@ import type { LearnNavModalities, LearnNavTree } from "@/lib/tutorials/learn-nav
 import type { LessonHeading } from "@/lib/tutorials/teach-segments"
 import type { CourseId } from "@/lib/tutorials/types"
 import { cn } from "@/lib/utils"
-import { CourseIconRail } from "./CourseIconRail"
 import { CurriculumTreeSidebar } from "./CurriculumTreeSidebar"
 import { LearnCommandPalette } from "./LearnCommandPalette"
 import { useLearnNav } from "./LearnNavContext"
@@ -57,12 +56,12 @@ export interface LearnStudyShellProps {
 }
 
 /**
- * Unified 4-pane Docs-Grade Study Shell shared across `/learn/{course}` landing, guides,
- * public lesson articles, and authenticated workspaces:
- *   1. Far-left slim icon rail (52px)
- *   2. Collapsible curriculum tree sidebar (272px desktop / slide-over drawer mobile)
- *   3. Fluid center reading / practice stage with breadcrumb + Save + Read/Practice bar
- *   4. Right sticky "Lesson contents" TOC with scroll-spy (`xl:` desktop)
+ * Unified 3-pane Docs-Grade Study Shell shared across `/learn/{course}` landing, guides,
+ * level indexes, public lesson articles, and authenticated workspaces:
+ *   1. Collapsible course-scoped curriculum sidebar (280px desktop / slide-over drawer mobile)
+ *      with a labeled `All courses` button back to `/learn`, Search (`⌘K`), Track/Saved filters
+ *   2. Fluid center reading / practice stage with breadcrumb + Save + Read/Practice bar
+ *   3. Right sticky "Lesson contents" TOC with scroll-spy (`xl:` desktop)
  */
 export function LearnStudyShell({
   courseId,
@@ -121,6 +120,7 @@ export function LearnStudyShell({
 
   return (
     <div
+      data-course={courseId}
       className={cn(
         "bg-background text-foreground flex w-full",
         isWorkspaceFrame ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"
@@ -133,26 +133,13 @@ export function LearnStudyShell({
         Skip to content
       </a>
 
-      {/* 1. Far-left Slim Icon Rail */}
-      <CourseIconRail
-        courseId={courseId}
-        savedCount={saved.size}
-        savedOnly={navCtx.savedOnly}
-        onToggleSavedOnly={() => {
-          const next = !navCtx.savedOnly
-          navCtx.setSavedOnly(next)
-          if (next && !sidebarOpen) setSidebarPref("1")
-        }}
-        onOpenSearch={() => setSearchOpen(true)}
-        sticky={!isWorkspaceFrame}
-      />
-
-      {/* 2. Left Collapsible Curriculum Tree (Desktop `lg:`) */}
-      {navTree && sidebarOpen && (
+      {/* 1. Left Collapsible Course-Scoped Curriculum Sidebar (Desktop `lg:`) */}
+      {/* Unmount while mobile drawer is open so duplicate inline SVG gradient IDs (Sparra) never collide. */}
+      {navTree && sidebarOpen && !mobileOpen && (
         <aside
           aria-label="Curriculum sidebar"
           className={cn(
-            "border-border bg-card/20 hidden w-[272px] shrink-0 border-r lg:block",
+            "border-border bg-card/20 hidden w-[280px] shrink-0 border-r lg:block",
             isWorkspaceFrame ? "h-full overflow-hidden" : "sticky top-0 h-[100dvh] overflow-hidden"
           )}
         >
@@ -163,7 +150,9 @@ export function LearnStudyShell({
             completed={completed}
             saved={saved}
             savedOnly={navCtx.savedOnly}
+            onToggleSavedOnly={() => navCtx.setSavedOnly(!navCtx.savedOnly)}
             onClearSavedOnly={() => navCtx.setSavedOnly(false)}
+            onOpenSearch={() => setSearchOpen(true)}
             trackId={navCtx.trackId}
             onSelectTrack={navCtx.setTrackId}
             onCollapse={() => setSidebarPref("0")}
@@ -185,19 +174,6 @@ export function LearnStudyShell({
             aria-hidden="true"
           />
           <div className="border-border bg-background relative z-10 flex h-full w-[min(300px,85vw)] flex-col border-r shadow-xl">
-            <div className="border-border flex items-center justify-between border-b px-3.5 py-2.5">
-              <span className="text-foreground text-xs font-semibold tracking-wide uppercase">
-                Curriculum
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close curriculum menu"
-                className="text-muted-foreground hover:bg-muted/60 hover:text-foreground flex h-8 w-8 cursor-pointer items-center justify-center rounded-md"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
             <div className="min-h-0 flex-1 overflow-hidden">
               <CurriculumTreeSidebar
                 navTree={navTree}
@@ -206,9 +182,15 @@ export function LearnStudyShell({
                 completed={completed}
                 saved={saved}
                 savedOnly={navCtx.savedOnly}
+                onToggleSavedOnly={() => navCtx.setSavedOnly(!navCtx.savedOnly)}
                 onClearSavedOnly={() => navCtx.setSavedOnly(false)}
+                onOpenSearch={() => {
+                  setMobileOpen(false)
+                  setSearchOpen(true)
+                }}
                 trackId={navCtx.trackId}
                 onSelectTrack={navCtx.setTrackId}
+                onCloseDrawer={() => setMobileOpen(false)}
                 onNavigate={() => setMobileOpen(false)}
               />
             </div>
@@ -301,9 +283,13 @@ export function LearnStudyShell({
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search curriculum"
-                className="text-muted-foreground hover:bg-muted/60 hover:text-foreground flex h-8 w-8 cursor-pointer items-center justify-center rounded-md md:hidden"
+                className={cn(
+                  "border-border bg-card text-muted-foreground hover:text-foreground focus-visible:ring-accent/50 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  sidebarOpen ? "lg:hidden" : "inline-flex"
+                )}
               >
-                <Search className="h-4 w-4" aria-hidden="true" />
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Search</span>
               </button>
             )}
 
@@ -330,7 +316,7 @@ export function LearnStudyShell({
               </button>
             )}
 
-            <ThemeToggle className="h-8 w-8 md:hidden" />
+            <ThemeToggle className={cn("h-8 w-8", sidebarOpen && "lg:hidden")} />
           </div>
 
           {typeof headerProgressPercent === "number" && (

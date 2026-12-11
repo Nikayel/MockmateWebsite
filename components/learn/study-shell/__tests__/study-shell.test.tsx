@@ -143,6 +143,12 @@ describe("LearnStudyShell", () => {
       </LearnNavProvider>
     )
 
+    // Labeled "All courses" link back to /learn course selector, without unlabeled sibling course icons
+    const allCoursesLinks = screen.getAllByRole("link", { name: /^All courses$/i })
+    expect(allCoursesLinks[0]?.getAttribute("href")).toBe("/learn")
+    expect(screen.queryByRole("link", { name: /^Python$/i })).toBeNull()
+    expect(screen.queryByRole("link", { name: /^Data Engineering$/i })).toBeNull()
+
     // Both lessons visible initially on Full Roadmap
     expect(screen.getByText("RAG Architecture")).toBeTruthy()
     expect(screen.getByText("Interactive sim")).toBeTruthy()
@@ -154,12 +160,13 @@ describe("LearnStudyShell", () => {
     expect(screen.queryByText("RAG Architecture")).toBeNull()
     expect(screen.getByText("Fast Track & Prep Plans")).toBeTruthy()
 
-    // Toggle Save button
+    // Toggle Save button -> course-scoped Saved (1) counter updates in sidebar
     const saveBtn = screen.getByRole("button", { name: /^Save$/i })
     fireEvent.click(saveBtn)
     expect(screen.getByRole("button", { name: /^Saved$/i }).getAttribute("aria-pressed")).toBe(
       "true"
     )
+    expect(screen.getByRole("button", { name: /^Saved \(1\)$/i })).toBeTruthy()
   })
 
   it("renders LessonWorkspaceShell on the shared study shell with phase switching and wide editor toggle", () => {
