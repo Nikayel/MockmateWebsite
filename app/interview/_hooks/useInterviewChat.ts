@@ -18,12 +18,10 @@ import { useEffect, useRef } from "react"
 import { getWorkspacePrimaryCode } from "@/lib/workspace-execution/files"
 import { isWorkspaceScenario } from "@/lib/workspace-execution/validators"
 import type { Dispatch, SetStateAction } from "react"
-import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { extractTopicsFromMessage } from "@/lib/interview/topic-extraction"
 import {
   REFUSAL_TITLES,
-  UPGRADE_PATH,
   isKnownRefusalCode,
   isPaceLimitCode,
   paceLimitMessage,
@@ -49,6 +47,7 @@ import {
   GUEST_CHAT_LIMIT_CODE,
   GUEST_TURNS_REMAINING_HEADER,
 } from "@/lib/interview/guest-chat-limit"
+import { openUpgradePrompt } from "@/lib/billing/upgrade-prompt-store"
 import type { Scenario } from "@/lib/scenarios"
 import type { BugfixEvidenceEvent } from "@/lib/bugfix"
 import type { ChatMessage, WorkspaceContextFile } from "../_types"
@@ -305,7 +304,6 @@ export function buildChatErrorToast(
  * effects owned by other slices are injected as callbacks.
  */
 export function useInterviewChat(opts: UseInterviewChatOptions): UseInterviewChatReturn {
-  const router = useRouter()
   const controllers = useRef(new Set<AbortController>())
   useEffect(() => {
     const active = controllers.current
@@ -445,18 +443,25 @@ export function useInterviewChat(opts: UseInterviewChatOptions): UseInterviewCha
         setInput(failed.message)
 
         const errorToast = buildChatErrorToast(status, data)
+        // A limit Pro lifts gets the one shared upgrade popup, over the round, not a toast.
+        if (errorToast.showUpgradeAction) {
+          openUpgradePrompt({
+            source: "chat-limit",
+            code: typeof data?.code === "string" ? data.code : undefined,
+            title: errorToast.title,
+            description: errorToast.description,
+          })
+          return
+        }
         toast.error(errorToast.title, {
           description: errorToast.description,
-          // Longer than the usual 6s: these carry a decision, not just news.
-          duration: errorToast.showUpgradeAction ? 12000 : 6000,
-          action: errorToast.showUpgradeAction
-            ? { label: "See Pro plans", onClick: () => router.push(UPGRADE_PATH) }
-            : errorToast.canRetry
-              ? {
-                  label: "Retry",
-                  onClick: () => handleSendMessage(isInterviewer, failed.message),
-                }
-              : undefined,
+          duration: 6000,
+          action: errorToast.canRetry
+            ? {
+                label: "Retry",
+                onClick: () => handleSendMessage(isInterviewer, failed.message),
+              }
+            : undefined,
         })
       }
 
