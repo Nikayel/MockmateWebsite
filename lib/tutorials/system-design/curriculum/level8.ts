@@ -1390,6 +1390,8 @@ Put numbers on role explosion, because the two models fail at very different siz
 
 A Zanzibar-style system answers two query shapes: **Check** ("can alice view doc:readme?") walks the relationship graph, and **Expand / reverse-index** ("list every doc alice can view" or "list every user who can view this doc") which powers search filtering and share dialogs. It must return decisions in single-digit milliseconds because every request blocks on it.
 
+![Coarse RBAC role matrix versus Zanzibar ReBAC relationship graph: RBAC suffers per-document role explosion while ReBAC traverses user-group-folder-doc tuples guarded by a Zookie consistency token](/images/learn/system-design/authz-rbac-rebac-graph.svg)
+
 \`\`\`cswidget
 {
   "type": "check",

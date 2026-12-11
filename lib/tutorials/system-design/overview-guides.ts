@@ -307,7 +307,7 @@ Interviewers score the same four engineering signals across every level, raising
 
 ## Put the rubric into practice
 
-Pick a case study from the sidebar, draft your answer in **Practice** mode, and score your own write-up against the model outline — then test your pacing in a live [timed AI system design drill](/interview).
+Pick a case study from the sidebar, draft your answer in **Practice** mode, and score your own write-up against the model outline; then test your pacing in a live [timed AI system design drill](/interview).
 `.trim()
 
 const GUIDE_MAP: Record<SystemDesignOverviewGuideMeta["slug"], SystemDesignOverviewGuide> = {

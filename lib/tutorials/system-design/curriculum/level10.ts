@@ -438,6 +438,76 @@ Worker-id assignment is the other operational detail. Each node needs a unique 1
 }
 \`\`\`
 
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Snowflake 64-Bit Budget, Fleet Capacity and Epoch Horizon Calculator",
+  "predictPrompt": {
+    "question": "If you expand worker IDs from 10 bits (1,024 nodes) to 14 bits (16,384 nodes) without shrinking the 41-bit timestamp, what happens to each node's per-second ID ceiling?",
+    "options": [
+      "It stays 4.1M IDs/sec per node because timestamps drive throughput",
+      "It drops by 16x (from 4.1M to 256K IDs/sec per node) because sequence bits shrink by 4",
+      "It doubles because more workers share the sequence counter"
+    ]
+  },
+  "workedExample": "In the classic 1 + 41 + 10 + 12 layout, 41 timestamp bits buy 69.68 years from your custom epoch, 10 worker bits support 1.02K nodes, and the remaining 12 sequence bits mint 4.1M IDs/s per node with zero coordination. Drag Worker bits up to 14 and watch per-node ceiling fall 16x to 256K IDs/s.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "tsBits",
+      "label": "Timestamp bits (ms)",
+      "min": 38,
+      "max": 43,
+      "step": 1,
+      "initial": 41,
+      "unit": "bits"
+    },
+    {
+      "kind": "slider",
+      "id": "workerBits",
+      "label": "Worker / datacenter bits",
+      "min": 6,
+      "max": 14,
+      "step": 1,
+      "initial": 10,
+      "unit": "bits"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "seqBits",
+      "label": "Remaining sequence bits",
+      "expr": "63 - tsBits - workerBits",
+      "format": "number",
+      "unit": "bits"
+    },
+    {
+      "id": "epochYears",
+      "label": "Custom epoch horizon",
+      "expr": "2 ^ tsBits / 31557600000",
+      "format": "number",
+      "unit": "years"
+    },
+    {
+      "id": "maxWorkers",
+      "label": "Max simultaneous nodes",
+      "expr": "2 ^ workerBits",
+      "format": "compact",
+      "unit": "nodes"
+    },
+    {
+      "id": "idsPerNodeSec",
+      "label": "Peak throughput per node",
+      "expr": "2 ^ seqBits * 1000",
+      "format": "compact",
+      "unit": "IDs/s per node",
+      "sparkline": { "over": "workerBits" }
+    }
+  ],
+  "caption": "Every bit you spend on fleet size or epoch lifespan comes straight out of the per-millisecond sequence counter."
+}
+\`\`\`
+
 There is a real tension: sortability leaks information. A time-sortable ID reveals creation time and, worse, sequential-ish IDs let an attacker enumerate or estimate volume ("how many orders did they get today"). If unpredictability matters (public-facing resource ids), do not expose the raw sortable id; use a random UUID externally and keep the Snowflake id internal, or add a non-sequential public slug.
 
 **Recap:** budget the 64 bits (timestamp high for sortability, worker id, sequence), which lets every node mint millions of unique IDs per second with zero coordination; defend the clock by refusing to issue on a backward jump; and remember that sortability trades away unpredictability, so hide raw ids when enumeration is a threat.
@@ -1312,6 +1382,8 @@ Chat is a real-time delivery problem at massive concurrency. WhatsApp famously r
 
 Messaging needs the server to push to the client the instant a message arrives, so you hold persistent connections, WebSocket (or MQTT, a lightweight publish/subscribe protocol built for devices on a battery and a flaky signal, which Facebook Messenger adopted for battery efficiency on mobile; WhatsApp itself ran a customized binary variant of XMPP, an XML-based messaging protocol). A tier of connection servers each hold hundreds of thousands to millions of open sockets. A user is connected to exactly one connection server at a time; a routing layer (a session registry in Redis mapping \`user_id -> connection_server\`) knows where each user is. When Alice sends to Bob, the system looks up Bob's connection server and forwards the message there over an internal pub/sub backplane (Kafka or a Redis pub/sub / a dedicated message bus).
 
+![Real-time chat delivery pipeline: sender writes over a sticky WebSocket to Chat Router Core, which persists first with an idempotency key and routes via Redis presence to live WebSocket push for online recipients or APNs/FCM push plus cursor sync for offline devices](/images/learn/system-design/chat-messaging-fanout.svg)
+
 \`\`\`csdiagram
 {
   "type": "topology",
@@ -1434,6 +1506,126 @@ Delivery is a state machine per message: sent (server accepted), delivered (reci
 \`\`\`
 
 If Bob is offline, you cannot push. Persist the message in Bob's per-user inbox / mailbox (a durable store), and when Bob reconnects, his device pulls everything since its last acknowledged sequence number. The message store is a wide-column database (Cassandra / HBase) partitioned by conversation or by recipient, which suits the append-heavy, time-ordered access pattern. Messages are typically deleted or aged out after delivery to all devices.
+
+\`\`\`cswidget
+{
+  "type": "sequence",
+  "title": "Trace chat message delivery: online push, offline store-and-forward, and flaky retries",
+  "actors": [
+    { "id": "alice", "label": "Alice" },
+    { "id": "gwa", "label": "WS Gateway A" },
+    { "id": "core", "label": "Chat Store + Redis" },
+    { "id": "gwb", "label": "WS Gateway B / Push" },
+    { "id": "bob", "label": "Bob" }
+  ],
+  "toggles": [
+    {
+      "id": "bobOffline",
+      "label": "Bob is offline",
+      "description": "Redis presence lookup misses; route to APNs/FCM push and catch-up sync"
+    },
+    {
+      "id": "lostAck",
+      "label": "Drop Alice ACK (client retry)",
+      "description": "Alice resends the same msg_uuid; store deduplicates idempotently"
+    }
+  ],
+  "steps": [
+    {
+      "from": "alice",
+      "to": "gwa",
+      "kind": "request",
+      "label": "SEND msg_uuid=u81 (chat_42)"
+    },
+    {
+      "from": "gwa",
+      "to": "core",
+      "kind": "request",
+      "label": "Persist (chat_42, seq=109, u81)",
+      "state": { "store": "seq 109 committed", "dedup": "u81 recorded" }
+    },
+    {
+      "from": "core",
+      "to": "alice",
+      "kind": "response",
+      "label": "SENT ACK (seq=109)",
+      "when": "!lostAck",
+      "state": { "alice_ui": "single check (sent)" }
+    },
+    {
+      "from": "core",
+      "to": "alice",
+      "kind": "response",
+      "status": "lost",
+      "label": "SENT ACK dropped on cellular",
+      "when": "lostAck"
+    },
+    {
+      "from": "alice",
+      "to": "core",
+      "kind": "request",
+      "label": "RETRY SEND msg_uuid=u81",
+      "when": "lostAck",
+      "predict": {
+        "question": "Alice retries with the same msg_uuid=u81 after her ACK timed out. What should the Chat Store do?",
+        "options": [
+          "Insert a second row at seq=110 so Bob sees the message twice",
+          "Detect u81 in the dedup table and return the existing seq=109 ACK without duplicating",
+          "Reject the retry with HTTP 500 and force Alice to retype"
+        ]
+      },
+      "state": { "dedup": "u81 hit -> return seq 109" }
+    },
+    {
+      "from": "core",
+      "to": "gwb",
+      "kind": "event",
+      "label": "Redis presence: Bob on GW B -> publish",
+      "when": "!bobOffline"
+    },
+    {
+      "from": "gwb",
+      "to": "bob",
+      "kind": "event",
+      "label": "Live WebSocket push (seq=109)",
+      "when": "!bobOffline",
+      "state": { "bob_ui": "delivered in 65ms" }
+    },
+    {
+      "from": "bob",
+      "to": "alice",
+      "kind": "response",
+      "label": "DELIVERED ACK (seq=109)",
+      "when": "!bobOffline",
+      "state": { "alice_ui": "double check (delivered)" }
+    },
+    {
+      "from": "core",
+      "to": "gwb",
+      "kind": "event",
+      "label": "Redis presence: offline -> enqueue APNs/FCM",
+      "when": "bobOffline",
+      "state": { "inbox": "seq 109 queued durably" }
+    },
+    {
+      "from": "bob",
+      "to": "core",
+      "kind": "request",
+      "label": "Reconnect: GET /sync?since=108",
+      "when": "bobOffline"
+    },
+    {
+      "from": "core",
+      "to": "bob",
+      "kind": "response",
+      "label": "Return missed batch [seq=109]",
+      "when": "bobOffline",
+      "state": { "bob_ui": "synced with zero gaps" }
+    }
+  ],
+  "caption": "Flip the toggles to compare live socket delivery against offline store-and-forward and idempotent retry handling."
+}
+\`\`\`
 
 A group message is written once and delivered to each member: look up each member's connection server (or inbox if offline) and forward. For small groups this is a simple loop. For very large channels (Telegram-style broadcast channels with millions of members) you need hierarchical distribution: shard the member list, fan out through layers of workers rather than one server pushing millions of copies, similar to the celebrity timeline problem.
 
@@ -2363,6 +2555,8 @@ Video is two very different problems bolted together: an **asynchronous ingest/t
 
 A raw upload lands in object storage (S3). You never serve that file. Instead a job is enqueued (SQS/Kafka) and a fleet of transcoding workers produces an **ABR ladder**: the same content re-encoded at multiple resolutions and bitrates (for example 240p at 400kbps, 480p, 720p, 1080p, 4K), each in modern codecs (H.264 for compatibility, plus H.265/VP9/AV1 for efficiency). Transcoding is embarrassingly parallel: split the video into segments, transcode segments across many workers, then assemble. Each rendition is cut into short **segments** (2 to 10 seconds) and described by a **manifest** (an HLS \`.m3u8\` or DASH \`.mpd\`) that lists the available bitrates and segment URLs.
 
+![Video streaming pipeline: raw 4K mezzanine uploads split into 4-second GOP chunks for a parallel ABR transcode ladder (1080p to 360p), write immutable HLS/DASH segments to object storage, and serve millions of viewers through 95%+ hit-rate edge CDN caches into an adaptive client buffer](/images/learn/system-design/video-streaming-abr-pipeline.svg)
+
 \`\`\`csdiagram
 {
   "type": "topology",
@@ -2485,6 +2679,80 @@ A raw upload lands in object storage (S3). You never serve that file. Instead a 
 ## Adaptive bitrate
 
 The player, not the server, drives quality. It downloads the manifest, measures throughput and buffer level, and requests the next 4-second segment at whatever bitrate it can sustain. Bandwidth drops on a train, the player steps down to 480p mid-stream and steps back up later, all by choosing different segment URLs from the same manifest. This is why segmentation and per-bitrate manifests exist: they make quality a client-side, per-segment choice with no server session state.
+
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "ABR Bitrate Ladder, Edge CDN Hit Ratio and Origin Egress Estimator",
+  "predictPrompt": {
+    "question": "100,000 concurrent viewers stream 1080p video at 5 Mbps while your edge CDN holds a 96% cache hit ratio. Roughly how much bandwidth still leaks back to your origin storage?",
+    "options": [
+      "500 Gbps (origin carries every viewer stream directly)",
+      "20 Gbps (4% cache misses out of 500 Gbps edge egress)",
+      "Under 1 Gbps (manifests compress video traffic 500x)"
+    ]
+  },
+  "workedExample": "At 100K concurrent viewers streaming 1080p (5.0 Mbps), total edge CDN egress hits 500 Gbps, moving 5.4 PB per day. A 96% edge cache hit ratio absorbs 480 Gbps so origin storage serves just 20 Gbps. Drag CDN hit ratio down to 80% (the effect of uncacheable query strings or long-tail cold catalog) and watch origin load jump 5x to 100 Gbps.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "viewersK",
+      "label": "Concurrent viewers",
+      "min": 10,
+      "max": 2000,
+      "scale": "log",
+      "initial": 100,
+      "unit": "K viewers"
+    },
+    {
+      "kind": "select",
+      "id": "bitrateMbps",
+      "label": "Average ABR rendition",
+      "options": [
+        { "label": "480p (1.2 Mbps)", "value": 1.2 },
+        { "label": "720p (2.8 Mbps)", "value": 2.8 },
+        { "label": "1080p (5.0 Mbps)", "value": 5 },
+        { "label": "4K HDR (15.0 Mbps)", "value": 15 }
+      ],
+      "initial": 2
+    },
+    {
+      "kind": "slider",
+      "id": "cdnHitPct",
+      "label": "Edge CDN cache hit ratio",
+      "min": 70,
+      "max": 99,
+      "step": 1,
+      "initial": 96,
+      "unit": "%"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "edgeGbps",
+      "label": "Total edge CDN egress",
+      "expr": "viewersK * bitrateMbps",
+      "format": "number",
+      "unit": "Gbps"
+    },
+    {
+      "id": "originGbps",
+      "label": "Origin shield egress",
+      "expr": "edgeGbps * (1 - cdnHitPct / 100)",
+      "format": "number",
+      "unit": "Gbps",
+      "sparkline": { "over": "cdnHitPct" }
+    },
+    {
+      "id": "dailyBytes",
+      "label": "Daily data transferred",
+      "expr": "edgeGbps * 1000000000 / 8 * 86400",
+      "format": "bytes"
+    }
+  ],
+  "caption": "Video economics are read-path bandwidth economics: every 4% drop in CDN hit ratio doubles the traffic hitting your origin."
+}
+\`\`\`
 
 ### Segment duration is a latency floor
 
@@ -8251,6 +8519,8 @@ const localFirstSyncEngineTeach = `
 ## Why local-first feels instantaneous
 
 Classic web apps treat the browser as a thin terminal: every click fires an HTTP request, shows a spinner for 120ms, and waits for the server to confirm before updating the screen. A **local-first sync engine** (Linear, Figma, Replicache) inverts that loop. The UI reads from and writes to an embedded local store (**IndexedDB** in browsers, **SQLite** on desktop and mobile) synchronously, delivering sub-16ms frame updates and full offline editing. Networking moves out of UI components into a background sync engine.
+
+![Local-first CRDT sync engine: Device A and offline Device B both commit at 0ms to local SQLite/IndexedDB stores and persistent outbox queues, then exchange ordered deltas through a sync relay using commutative CRDT merges so every device converges identically](/images/learn/system-design/local-first-crdt-sync.svg)
 
 ## Optimistic mutations and the persistent outbox
 

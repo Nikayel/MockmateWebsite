@@ -4443,6 +4443,8 @@ const durableExecutionWorkflowsTeach = `
 
 Multi-step sagas across microservices usually decay into fragile glue: a Postgres status column, polling cron workers, five Kafka topics, and hand-rolled retry timers. Durable execution engines such as **Temporal** and **Restate** replace that machinery with an append-only **event history** (journal). You write straightforward sequential code with loops, \`try/catch\`, sleeps, and compensations, while the engine logs the result of every step. If a worker process crashes mid-flight or restarts during a deploy, a surviving worker replays the recorded history to rebuild exact local variables and stack frames up to the last completed step.
 
+![Durable execution crash replay: Worker A logs completed Reserve Stock and Charge Card activities to an append-only event history before crashing, allowing Worker B to replay recorded results without re-charging the card and execute only Ship Order](/images/learn/system-design/durable-execution-workflow.svg)
+
 \`\`\`cswidget
 {
   "type": "check",
@@ -4488,6 +4490,127 @@ Durable execution enforces a strict boundary between two layers:
   ],
   "highlight": ["Log completion", "Replay and resume"],
   "caption": "Event histories turn ordinary control flow into durable state. Activities do the side effects; workflow code deterministically replays recorded outcomes."
+}
+\`\`\`
+
+\`\`\`cswidget
+{
+  "type": "steps",
+  "title": "Walk through a mid-workflow worker crash and deterministic replay",
+  "frames": [
+    {
+      "note": "Worker A starts Order 8492 and invokes the ReserveStock activity. Once inventory responds with hold h_91, the engine appends Event 1 to the durable journal.",
+      "rows": [
+        {
+          "label": "Worker A",
+          "cells": [
+            { "text": "ReserveStock() -> h_91", "state": "active" },
+            { "text": "ChargeCard($89)", "state": "dim" },
+            { "text": "ShipOrder()", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Event History",
+          "cells": [
+            { "text": "#0 WorkflowStarted", "state": "normal" },
+            { "text": "#1 StockReserved(h_91)", "state": "new" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Worker A schedules ChargeCard($89) with an order-scoped idempotency key. Stripe succeeds with ch_440 and the engine appends Event 2 to the journal.",
+      "rows": [
+        {
+          "label": "Worker A",
+          "cells": [
+            { "text": "ReserveStock() -> h_91", "state": "normal" },
+            { "text": "ChargeCard($89) -> ch_440", "state": "active" },
+            { "text": "ShipOrder()", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Event History",
+          "cells": [
+            { "text": "#0 WorkflowStarted", "state": "normal" },
+            { "text": "#1 StockReserved(h_91)", "state": "normal" },
+            { "text": "#2 CardCharged(ch_440)", "state": "new" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "Worker A is OOM-killed before ShipOrder starts. All in-memory variables vanish, but Events 0 through 2 remain safely persisted in the event history store.",
+      "rows": [
+        {
+          "label": "Worker A",
+          "cells": [
+            { "text": "Process OOM-killed", "state": "dropped" },
+            { "text": "Local stack lost", "state": "dropped" }
+          ]
+        },
+        {
+          "label": "Event History",
+          "cells": [
+            { "text": "#0 WorkflowStarted", "state": "normal" },
+            { "text": "#1 StockReserved(h_91)", "state": "normal" },
+            { "text": "#2 CardCharged(ch_440)", "state": "active" }
+          ]
+        }
+      ]
+    },
+    {
+      "predict": {
+        "question": "Worker B picks up the workflow from line one. What happens when execution reaches ChargeCard($89)?",
+        "options": [
+          "Worker B replays ch_440 directly from Event 2 with zero calls to Stripe",
+          "Worker B calls Stripe a second time and relies on a manual refund later",
+          "The engine skips straight to line 3 without initializing earlier variables"
+        ]
+      },
+      "note": "Worker B executes the deterministic workflow function from the top. For both ReserveStock and ChargeCard, the SDK intercepts the call and feeds back the logged Event 1 and Event 2 payloads locally.",
+      "rows": [
+        {
+          "label": "Worker B",
+          "cells": [
+            { "text": "Replay h_91 (0 RPCs)", "state": "active" },
+            { "text": "Replay ch_440 (0 RPCs)", "state": "active" },
+            { "text": "Next: ShipOrder()", "state": "dim" }
+          ]
+        },
+        {
+          "label": "Event History",
+          "cells": [
+            { "text": "#0 WorkflowStarted", "state": "normal" },
+            { "text": "#1 StockReserved(h_91)", "state": "normal" },
+            { "text": "#2 CardCharged(ch_440)", "state": "normal" }
+          ]
+        }
+      ]
+    },
+    {
+      "note": "History has no recorded result for ShipOrder yet, so Worker B invokes the live carrier activity once, logs Event 3, and marks the workflow complete.",
+      "rows": [
+        {
+          "label": "Worker B",
+          "cells": [
+            { "text": "h_91 replayed", "state": "normal" },
+            { "text": "ch_440 replayed", "state": "normal" },
+            { "text": "ShipOrder() -> trk_782", "state": "new" }
+          ]
+        },
+        {
+          "label": "Event History",
+          "cells": [
+            { "text": "#1 StockReserved", "state": "normal" },
+            { "text": "#2 CardCharged", "state": "normal" },
+            { "text": "#3 OrderShipped(trk_782)", "state": "new" }
+          ]
+        }
+      ]
+    }
+  ],
+  "caption": "Replay reconstructs exact local variables in milliseconds without re-running completed side effects."
 }
 \`\`\`
 

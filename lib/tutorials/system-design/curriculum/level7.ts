@@ -537,6 +537,85 @@ An **error budget** is the inverse of your SLO: budget = 1 - SLO. A 99.9% SLO me
 
 Why spent, not hoarded? A team sitting at 100% budget remaining all quarter is not "doing great," it is over-investing in reliability the users did not ask for and under-shipping features they did. Perfect reliability is the wrong target because it means you shipped too slowly. The budget converts reliability from an argument ("is this safe enough?") into an account balance everyone can read.
 
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "28-Day SLO Error Budget and Outage Burn Calculator",
+  "predictPrompt": {
+    "question": "With a 99.9% availability SLO over a rolling 28-day window, how much of your entire monthly error budget does a single 20-minute full outage consume?",
+    "options": [
+      "Roughly 5% (plenty of room for ten more outages)",
+      "About half the entire 28-day budget (~50%)",
+      "More than 100% (instant feature freeze)"
+    ]
+  },
+  "workedExample": "At a 99.9% SLO across 28 days (40,320 minutes), total allowed downtime is 40.32 min and 10M requests allow 10K failed reqs. A single 20-minute outage spends 49.6% of the entire window, leaving just 20.32 min before a feature freeze triggers. Switch the SLO to 99.99% to watch the exact same 20-minute outage blow 4.96x past the monthly budget.",
+  "inputs": [
+    {
+      "kind": "select",
+      "id": "slo",
+      "label": "Availability SLO target",
+      "options": [
+        { "label": "99.0% (two nines)", "value": 99 },
+        { "label": "99.9% (three nines)", "value": 99.9 },
+        { "label": "99.95% (three-and-a-half)", "value": 99.95 },
+        { "label": "99.99% (four nines)", "value": 99.99 }
+      ],
+      "initial": 1
+    },
+    {
+      "kind": "slider",
+      "id": "monthlyReqsM",
+      "label": "28-day request volume",
+      "min": 1,
+      "max": 500,
+      "scale": "log",
+      "initial": 10,
+      "unit": "M reqs"
+    },
+    {
+      "kind": "slider",
+      "id": "incidentMins",
+      "label": "Outage minutes burned",
+      "min": 0,
+      "max": 120,
+      "step": 5,
+      "initial": 20,
+      "unit": "min"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "budgetSec",
+      "label": "28-day downtime budget",
+      "expr": "(1 - slo / 100) * 28 * 86400",
+      "format": "duration"
+    },
+    {
+      "id": "allowedErrors",
+      "label": "Allowed failed requests",
+      "expr": "(1 - slo / 100) * monthlyReqsM * 1000000",
+      "format": "compact",
+      "unit": "failed reqs"
+    },
+    {
+      "id": "usedFrac",
+      "label": "Error budget consumed",
+      "expr": "(incidentMins * 60) / budgetSec",
+      "format": "percent",
+      "sparkline": { "over": "incidentMins" }
+    },
+    {
+      "id": "remainingSec",
+      "label": "Budget left before freeze",
+      "expr": "max(0, budgetSec - incidentMins * 60)",
+      "format": "duration"
+    }
+  ],
+  "caption": "Every extra nine shrinks your error budget by 10x. Notice how quickly a single incident puts a four-nines service deep into freeze territory."
+}
+\`\`\`
+
 ## The policy is the point
 
 A pre-agreed, written set of consequences that trigger automatically as the budget drains, so the ship-versus-stabilize decision is made in advance and does not become a political fight during a crisis. A typical policy:

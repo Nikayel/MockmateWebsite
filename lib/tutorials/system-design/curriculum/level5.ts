@@ -1965,6 +1965,8 @@ quorums work because any two majorities of N nodes must **overlap in at least on
 overlapping node carries committed entries forward into any future leader's election, so committed
 data is never lost.
 
+![Raft consensus in a 5-node cluster: the Term 4 leader appends entry 42 to its WAL and replicates via AppendEntries until a 3-of-5 majority commits and applies to the state machine, even while one follower lags and another is partitioned](/images/learn/system-design/distributed-consensus-raft.svg)
+
 \`\`\`cswidget
 {
   "type": "check",

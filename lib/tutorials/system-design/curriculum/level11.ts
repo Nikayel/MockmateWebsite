@@ -4251,6 +4251,102 @@ You do not need every row to be globally consistent. **Geo-partition**: pin each
 }
 \`\`\`
 
+\`\`\`cswidget
+{
+  "type": "sequence",
+  "title": "Geo-partitioned local quorum versus cross-region TrueTime commit",
+  "actors": [
+    { "id": "eu_client", "label": "EU Client" },
+    { "id": "eu_leader", "label": "Frankfurt Leader" },
+    { "id": "eu_rep", "label": "EU Replicas (AZ 2/3)" },
+    { "id": "us_rep", "label": "US-East Replica" }
+  ],
+  "toggles": [
+    {
+      "id": "crossRegion",
+      "label": "Require cross-region quorum",
+      "description": "Wait for US-East replica + TrueTime commit-wait instead of an in-region EU majority"
+    }
+  ],
+  "steps": [
+    {
+      "from": "eu_client",
+      "to": "eu_leader",
+      "kind": "request",
+      "label": "WRITE account_eu_42 (-$50)"
+    },
+    {
+      "from": "eu_leader",
+      "to": "eu_rep",
+      "kind": "request",
+      "label": "AppendEntries to local EU AZs (2ms RTT)",
+      "when": "!crossRegion"
+    },
+    {
+      "from": "eu_rep",
+      "to": "eu_leader",
+      "kind": "response",
+      "label": "Local majority ACK (3 of 3 EU AZs)",
+      "when": "!crossRegion",
+      "state": { "latency": "11ms total", "durability": "EU multi-AZ quorum" }
+    },
+    {
+      "from": "eu_leader",
+      "to": "eu_client",
+      "kind": "response",
+      "label": "COMMIT OK (11ms)",
+      "when": "!crossRegion"
+    },
+    {
+      "from": "eu_leader",
+      "to": "us_rep",
+      "kind": "event",
+      "label": "Async follower replication for DR (off critical path)",
+      "when": "!crossRegion"
+    },
+    {
+      "from": "eu_leader",
+      "to": "us_rep",
+      "kind": "request",
+      "label": "Paxos/Raft Prepare across Atlantic (42ms one-way)",
+      "when": "crossRegion",
+      "predict": {
+        "question": "Why does Spanner still pause for several milliseconds even AFTER the US-East replica replies with a quorum ACK?",
+        "options": [
+          "To flush DNS caches across both continents",
+          "Commit-wait waits out the TrueTime clock uncertainty interval so no later transaction can pick an earlier timestamp",
+          "Because TCP requires a second handshake after every consensus vote"
+        ]
+      }
+    },
+    {
+      "from": "us_rep",
+      "to": "eu_leader",
+      "kind": "response",
+      "label": "Cross-continent Quorum ACK (84ms RTT)",
+      "when": "crossRegion",
+      "state": { "quorum": "EU + US-East majority" }
+    },
+    {
+      "from": "eu_leader",
+      "kind": "timer",
+      "label": "TrueTime commit-wait (7ms uncertainty bound)",
+      "when": "crossRegion",
+      "state": { "consistency": "external consistency guaranteed" }
+    },
+    {
+      "from": "eu_leader",
+      "to": "eu_client",
+      "kind": "response",
+      "label": "COMMIT OK (95ms total)",
+      "when": "crossRegion",
+      "state": { "latency": "95ms (8.6x local)" }
+    }
+  ],
+  "caption": "Toggle cross-region quorum to see why geo-partitioning each user to a home leader avoids paying speed-of-light ocean RTT on everyday writes."
+}
+\`\`\`
+
 ## Active-active, and the consistency spectrum
 
 Active-passive keeps one write region and fails over (simple, but the standby's capacity sits idle and failover has an RTO). Active-active accepts writes in multiple regions and must resolve conflicts: Last-Write-Wins (simple, silently loses data on concurrent writes), CRDTs (conflict-free types that merge deterministically, great for counters, sets, presence), or application merge. For money you generally avoid multi-writer conflict resolution entirely and route each account's writes to its single home leader.
@@ -5312,6 +5408,84 @@ page-image path, one vector per patch
 
 Two readings of that block, and the second one is the useful one. Uncompressed, the visual index is out of the question at this corpus size for most budgets. Compressed with the standard residual scheme, it is three times the text index, which is an ordinary infrastructure conversation rather than an architectural veto. Compression is what moves this technique from a paper to a product, and it is why the cost question and the late-interaction question are the same question.
 
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Hybrid Text vs Visual Page-Image Index Storage Calculator",
+  "predictPrompt": {
+    "question": "On a 20M-page corpus, if you route only the hardest 15% of pages through a 2-bit compressed ColPali page-image index while keeping 85% on standard text chunks, how big is the combined index compared to text-only?",
+    "options": [
+      "About 1.3x the text-only index (modest overhead for fixing worst-case tables)",
+      "Over 15x the text-only index (unaffordable even with routing)",
+      "Smaller than text-only because images skip chunk overlap"
+    ]
+  },
+  "workedExample": "Across 20M pages with 15% routed to a 2-bit residual visual index (36 B/patch x 1,024 patches), text chunks take 208.9 GB and visual pages add 110.59 GB for 319.49 GB total, just 1.3 x text-only. Switch Patch compression to Uncompressed fp32 and watch the same 15% slice balloon past 1.7 TB.",
+  "inputs": [
+    {
+      "kind": "slider",
+      "id": "pagesM",
+      "label": "Corpus size",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "initial": 20,
+      "unit": "M pages"
+    },
+    {
+      "kind": "slider",
+      "id": "visualPct",
+      "label": "Pages routed to visual ColPali path",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "initial": 15,
+      "unit": "%"
+    },
+    {
+      "kind": "select",
+      "id": "bytesPerPatch",
+      "label": "Multi-vector patch compression",
+      "options": [
+        { "label": "2-bit residual (36 B/patch)", "value": 36 },
+        { "label": "8-bit scalar (128 B/patch)", "value": 128 },
+        { "label": "Uncompressed fp32 (512 B/patch)", "value": 512 }
+      ],
+      "initial": 0
+    }
+  ],
+  "outputs": [
+    {
+      "id": "textBytes",
+      "label": "Text chunk index (3 chunks/page)",
+      "expr": "pagesM * 1000000 * (1 - visualPct / 100) * 3 * 4096",
+      "format": "bytes"
+    },
+    {
+      "id": "visualBytes",
+      "label": "Visual patch index (1,024 patches/page)",
+      "expr": "pagesM * 1000000 * (visualPct / 100) * 1024 * bytesPerPatch",
+      "format": "bytes"
+    },
+    {
+      "id": "totalBytes",
+      "label": "Combined hybrid index size",
+      "expr": "textBytes + visualBytes",
+      "format": "bytes",
+      "sparkline": { "over": "visualPct" }
+    },
+    {
+      "id": "ratioVsText",
+      "label": "Size multiplier vs text-only",
+      "expr": "totalBytes / (pagesM * 1000000 * 3 * 4096)",
+      "format": "number",
+      "unit": "x text-only"
+    }
+  ],
+  "caption": "Routing on a parse-quality score plus 2-bit residual quantization turns a 43x research curiosity into a 1.3x production system."
+}
+\`\`\`
+
 ## What teams actually ship: route, then measure
 
 The hybrid is the answer, and it is not a compromise. Most corpora are mostly documents that parse cleanly. Route by document type: born-digital text PDFs and HTML take the parse path, scanned or dense-layout documents take the page-image path, and one field on each document records which path it took so the split is visible and reversible.
@@ -5505,6 +5679,79 @@ Stack all of the above on every request and the budget is gone before retrieval 
 \`\`\`
 
 Read the last two lines together, because that is the lesson. Decomposition does not fit the budget at full rerank depth and does fit at reduced depth, which turns "should we decompose" into "what do we give back to afford it". HyDE does not fit on the synchronous path at all under this budget, which is exactly why the inverted, ingestion-time version of it exists.
+
+\`\`\`cswidget
+{
+  "type": "calc",
+  "title": "Query Routing and p95 Retrieval Latency Budget Estimator",
+  "predictPrompt": {
+    "question": "Your retrieval stage has a 400ms p95 budget and fixed embed + search + assemble takes 115ms plus 12ms for the router. How do you make 3-way query decomposition (+180ms) fit inside 400ms?",
+    "options": [
+      "Keep reranking 100 candidates per branch because reranking takes under 10ms",
+      "Trim cross-encoder rerank depth down to ~40 chunks so total p95 lands around 365ms",
+      "Add synchronous HyDE in front to speed up vector lookup"
+    ]
+  },
+  "workedExample": "On the 3-way decomposition path (+180ms split and merge) with a 12ms router and 115ms baseline embed/retrieve/assemble, reranking 40 chunks adds 58 ms for a total p95 of 365 ms (leaving 35 ms headroom inside a 400ms ceiling). Slide Rerank depth up to 100 chunks or pick Sync HyDE to watch the latency budget break.",
+  "inputs": [
+    {
+      "kind": "select",
+      "id": "strategyMs",
+      "label": "Routed query-understanding path",
+      "options": [
+        { "label": "Plain turn (+0ms)", "value": 0 },
+        { "label": "Conversational rewrite (+110ms)", "value": 110 },
+        { "label": "Decompose x3 (+180ms split+merge)", "value": 180 },
+        { "label": "Sync HyDE (+340ms)", "value": 340 }
+      ],
+      "initial": 2
+    },
+    {
+      "kind": "slider",
+      "id": "rerankCandidates",
+      "label": "Cross-encoder rerank depth",
+      "min": 20,
+      "max": 150,
+      "step": 10,
+      "initial": 40,
+      "unit": "chunks"
+    },
+    {
+      "kind": "slider",
+      "id": "budgetMs",
+      "label": "Retrieval p95 latency budget",
+      "min": 250,
+      "max": 700,
+      "step": 25,
+      "initial": 400,
+      "unit": "ms"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "rerankSec",
+      "label": "Cross-encoder rerank stage",
+      "expr": "(rerankCandidates * 1.45) / 1000",
+      "format": "duration"
+    },
+    {
+      "id": "totalSec",
+      "label": "Total retrieval p95 latency",
+      "expr": "(115 + 12 + strategyMs + rerankCandidates * 1.45) / 1000",
+      "format": "duration",
+      "sparkline": { "over": "rerankCandidates" }
+    },
+    {
+      "id": "headroomMs",
+      "label": "Budget headroom (negative = over)",
+      "expr": "budgetMs - (115 + 12 + strategyMs + rerankCandidates * 1.45)",
+      "format": "number",
+      "unit": "ms headroom"
+    }
+  ],
+  "caption": "Every millisecond spent before retrieval has to be paid back downstream or moved offline to ingestion (Inverted HyDE)."
+}
+\`\`\`
 
 \`\`\`csdiagram
 {
