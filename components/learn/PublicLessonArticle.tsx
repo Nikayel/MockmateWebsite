@@ -32,7 +32,7 @@ import {
 import { levelLabel } from "@/lib/tutorials/level-title"
 import { resolveRelatedConcepts } from "@/lib/tutorials/related-concepts"
 import { drillForLesson } from "@/lib/tutorials/system-design/lesson-drills"
-import { estimateLessonReadMinutes, extractLessonHeadings } from "@/lib/tutorials/teach-segments"
+import { estimateLessonReadMinutes, selectTocHeadings } from "@/lib/tutorials/teach-segments"
 import type { PublicExercisePreview, PublicLessonPreview } from "@/lib/tutorials/public-preview"
 import type { CourseId } from "@/lib/tutorials/types"
 import type { DifficultyLevel } from "@/lib/scenarios/types"
@@ -229,9 +229,7 @@ export function PublicLessonArticle({
   // Empty for most of the 425 lessons, also by design: an unseeded lesson renders no block rather
   // than an invented one. See lib/tutorials/related-concepts.ts.
   const related = resolveRelatedConcepts(preview.id, preview.courseId)
-  const allHeadings = extractLessonHeadings(preview.teach.markdown)
-  const h2Headings = allHeadings.filter((h) => h.level === 2)
-  const headings = h2Headings.length >= 3 ? h2Headings : allHeadings
+  const headings = selectTocHeadings(preview.teach.markdown)
   const isSystemDesign = preview.courseId === "system-design"
   const readMinutes = isSystemDesign ? estimateLessonReadMinutes(preview.teach.markdown) : null
   const designMinutes =

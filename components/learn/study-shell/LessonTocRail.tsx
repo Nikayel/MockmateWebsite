@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type RefObject } from "react"
 import Link from "next/link"
 import { ArrowRight, Code2, Image as ImageIcon, SlidersHorizontal } from "lucide-react"
 import type { LearnNavModalities } from "@/lib/tutorials/learn-nav-types"
@@ -14,6 +14,8 @@ export interface LessonTocRailProps {
   exerciseLabel?: string
   nextLesson?: { title: string; href: string } | null
   sticky?: boolean
+  /** Optional scroll container ref when observing headings inside a workspace `<main>` scroller. */
+  scrollContainerRef?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -27,6 +29,7 @@ export function LessonTocRail({
   exerciseLabel = "Design exercise",
   nextLesson,
   sticky = true,
+  scrollContainerRef,
 }: LessonTocRailProps) {
   const [activeId, setActiveId] = useState<string | null>(() => headings[0]?.id ?? null)
 
@@ -38,6 +41,7 @@ export function LessonTocRail({
       .filter((el): el is HTMLElement => Boolean(el))
     if (elements.length === 0) return
 
+    const root = scrollContainerRef?.current ?? null
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -47,12 +51,16 @@ export function LessonTocRail({
           setActiveId(visible[0].target.id)
         }
       },
-      { rootMargin: "-72px 0px -65% 0px", threshold: 0 }
+      {
+        root,
+        rootMargin: root ? "-16px 0px -65% 0px" : "-72px 0px -65% 0px",
+        threshold: 0,
+      }
     )
 
     for (const el of elements) observer.observe(el)
     return () => observer.disconnect()
-  }, [headings])
+  }, [headings, scrollContainerRef])
 
   const hasArtifacts = Boolean(modalities?.hasSim || modalities?.hasPlate || modalities?.hasCode)
 

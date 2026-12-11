@@ -106,6 +106,25 @@ export function TeachPanel({
     setRevealedRaw("1")
   }
 
+  // If the learner clicks a TOC anchor targeting a heading inside a not-yet-revealed beat,
+  // expand the remaining beats and scroll smoothly once mounted.
+  useEffect(() => {
+    if (!isSegmented || allRevealed) return
+    const handleHash = () => {
+      const targetId = window.location.hash.slice(1)
+      if (!targetId || document.getElementById(targetId)) return
+      setRevealedRaw(String(beats.length))
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(targetId)
+        if (typeof el?.scrollIntoView === "function") {
+          el.scrollIntoView({ behavior: "smooth" })
+        }
+      })
+    }
+    window.addEventListener("hashchange", handleHash)
+    return () => window.removeEventListener("hashchange", handleHash)
+  }, [isSegmented, allRevealed, beats.length, setRevealedRaw])
+
   const [status, setStatus] = useState<DemoStatus>("running")
   const [output, setOutput] = useState<SqlResultSet | null>(null)
   const [demoError, setDemoError] = useState<string | null>(null)

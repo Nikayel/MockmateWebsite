@@ -86,6 +86,13 @@ export function extractLessonHeadings(markdown: string): LessonHeading[] {
   return headings
 }
 
+/** Select concise in-page TOC headings: prefer H2 landmarks when there are at least 3. */
+export function selectTocHeadings(markdown: string): LessonHeading[] {
+  const all = extractLessonHeadings(markdown)
+  const h2 = all.filter((h) => h.level === 2)
+  return h2.length >= 3 ? h2 : all
+}
+
 /** Honest reading-time estimate (minutes) from actual prose words plus interactive beat overhead. */
 export function estimateLessonReadMinutes(markdown: string): number {
   const words = countProseWords(markdown)

@@ -18,7 +18,6 @@ import { WorkspaceExerciseRunner } from "./WorkspaceExerciseRunner"
 const PYTHON_COURSE: CodeLessonCourse<PythonExercise> = {
   courseId: "python",
   titleSuffix: "Learn Python",
-  railStorageKey: "cs_py_rail",
   finished: { href: "/practice", label: "Start practicing" },
   renderRunner: (exercise, ctx) =>
     exercise.executionMode === "workspace" && exercise.workspace ? (

@@ -1,11 +1,10 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { LESSON_SECTION_ORDER, useTutorialStore } from "@/lib/stores/tutorial-store"
 import { resolveEntrySection, type EntryPhase } from "@/lib/tutorials/entry-phase"
 import { levelProgressPercent, type LessonNavModel } from "@/lib/tutorials/level-path"
 import type { LessonSection, TutorialLevelId } from "@/lib/tutorials/types"
-import type { OutlineModuleGroup, UpNextLesson } from "./LessonOutline"
 import { notifyLessonCompletedChange, useCompletedLessons } from "./useCompletedLessons"
 import { useLearnTimeTracker } from "./useLearnTimeTracker"
 import { useTutorialProgressSync } from "./useTutorialProgressSync"
@@ -116,19 +115,6 @@ export function useLessonFlow<Id extends TutorialLevelId>({
   }, [active, scrollKey])
 
   const completedIds = useCompletedLessons()
-  const upNext: UpNextLesson[] = useMemo(
-    () => nav.upNext.map((l) => ({ ...l, isCompleted: completedIds.has(l.id) })),
-    [nav.upNext, completedIds]
-  )
-  const levelModules: OutlineModuleGroup[] | undefined = useMemo(
-    () =>
-      nav.levelModules?.map((mod) => ({
-        id: mod.id,
-        title: mod.title,
-        lessons: mod.lessons.map((l) => ({ ...l, isCompleted: completedIds.has(l.id) })),
-      })),
-    [nav.levelModules, completedIds]
-  )
   const levelPercent = levelProgressPercent(nav.levelLessonIds, completedIds, {
     id: lessonId,
     done: sections.practice === "completed",
@@ -146,8 +132,6 @@ export function useLessonFlow<Id extends TutorialLevelId>({
     markPassed,
     markComplete,
     passSection,
-    upNext,
-    levelModules,
     levelPercent,
   }
 }

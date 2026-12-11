@@ -108,7 +108,15 @@ export function LearnStudyShell({
 
   const isWorkspaceFrame = layoutMode === "workspace"
   const savedActive = saveTarget ? isSaved(saveTarget.id) : false
-  const showToc = !wideCenter && (headings.length > 0 || Boolean(nextLesson))
+  const resolvedModalities =
+    modalities ??
+    (navTree && activeItemId
+      ? navTree.groups.flatMap((g) => g.items).find((item) => item.id === activeItemId)?.modalities
+      : undefined)
+  const hasArtifacts = Boolean(
+    resolvedModalities?.hasSim || resolvedModalities?.hasPlate || resolvedModalities?.hasCode
+  )
+  const showToc = !wideCenter && (headings.length > 0 || hasArtifacts || Boolean(nextLesson))
 
   return (
     <div
@@ -341,7 +349,12 @@ export function LearnStudyShell({
           <main
             id="learn-main"
             ref={scrollContainerRef}
-            className={cn("min-w-0 flex-1", isWorkspaceFrame && "overflow-y-auto")}
+            tabIndex={-1}
+            aria-label="Lesson content"
+            className={cn(
+              "min-w-0 flex-1 focus:outline-none",
+              isWorkspaceFrame && "overflow-y-auto"
+            )}
           >
             <div
               className={cn(
@@ -357,11 +370,12 @@ export function LearnStudyShell({
           {showToc && (
             <LessonTocRail
               headings={headings}
-              modalities={modalities}
+              modalities={resolvedModalities}
               exerciseAnchorHref={exerciseAnchorHref}
               exerciseLabel={exerciseLabel}
               nextLesson={nextLesson}
               sticky={!isWorkspaceFrame}
+              scrollContainerRef={isWorkspaceFrame ? scrollContainerRef : undefined}
             />
           )}
         </div>

@@ -1,11 +1,12 @@
 "use client"
 
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useMemo, useState } from "react"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { EntryPhase } from "@/lib/tutorials/entry-phase"
 import type { LeanTutorialLevel, LessonNavModel } from "@/lib/tutorials/level-path"
 import { lessonWorkspacePath, trackPath } from "@/lib/tutorials/lesson-routes"
+import { selectTocHeadings } from "@/lib/tutorials/teach-segments"
 import type {
   CourseId,
   LessonSection,
@@ -54,7 +55,6 @@ export interface RunnerContext {
 export interface CodeLessonCourse<E extends CodeExerciseBase> {
   courseId: CourseId
   titleSuffix: string
-  railStorageKey: string
   /** Language of the Read phase's demo block. Defaults to Python. */
   demoLanguage?: string
   /** Where the end-of-lesson panel sends a learner who finished the whole course. */
@@ -116,6 +116,19 @@ export function CodeLessonPlayer<E extends CodeExerciseBase, Id extends Tutorial
     })
 
   const lessonHref = (slug: string, id: string) => lessonWorkspacePath(course.courseId, slug, id)
+  const tocHeadings = useMemo(
+    () => selectTocHeadings(lesson.teach.markdown),
+    [lesson.teach.markdown]
+  )
+  const tocNextLesson =
+    nav.nextStep.kind === "lesson"
+      ? { title: nav.nextStep.title, href: lessonHref(nav.nextStep.slug, nav.nextStep.id) }
+      : nav.nextStep.kind === "level-complete"
+        ? {
+            title: `Start Level ${nav.nextStep.levelId}`,
+            href: lessonHref(nav.nextStep.slug, nav.nextStep.id),
+          }
+        : null
 
   return (
     <LessonTelemetryProvider lessonId={lesson.id} levelId={level.id} skills={lesson.skills}>
@@ -124,17 +137,14 @@ export function CodeLessonPlayer<E extends CodeExerciseBase, Id extends Tutorial
         lessonId={lesson.id}
         lessonTitle={lesson.title}
         level={level}
-        lessonNumber={nav.lessonNumber}
-        totalInLevel={nav.totalInLevel}
         levelProgressPercentage={flow.levelPercent}
         sections={sections}
         active={active}
         onSelectSection={goToSection}
-        upNext={flow.upNext}
-        levelModules={flow.levelModules}
-        railStorageKey={course.railStorageKey}
         centerRef={flow.centerRef}
         narrowContent={active === "teach"}
+        headings={tocHeadings}
+        nextLesson={tocNextLesson}
       >
         <LessonHeader lesson={lesson} compact={active !== "teach"} />
 

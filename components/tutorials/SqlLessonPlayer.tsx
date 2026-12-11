@@ -14,7 +14,6 @@ import { WorkspaceExerciseRunner } from "./WorkspaceExerciseRunner"
 const SQL_COURSE: CodeLessonCourse<SqlExercise> = {
   courseId: "data-engineering",
   titleSuffix: "Learn Data Engineering",
-  railStorageKey: "cs_sql_rail",
   demoLanguage: "sql",
   finished: { href: trackPath("system-design"), label: "Explore System Design" },
   renderRunner: (exercise, ctx) =>

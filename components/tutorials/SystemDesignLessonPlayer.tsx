@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import { Check } from "lucide-react"
 import { toast } from "sonner"
@@ -12,6 +12,7 @@ import type { ResolvedRelatedLink } from "@/lib/tutorials/related-concepts"
 import type { LessonDrill } from "@/lib/tutorials/system-design/lesson-drills"
 import { appendTrackParam, type SystemDesignTrackId } from "@/lib/tutorials/system-design/tracks"
 import { buildLessonCompletionInput, saveLessonProgress } from "@/lib/tutorials/progress-client"
+import { selectTocHeadings } from "@/lib/tutorials/teach-segments"
 import type { DesignLesson, LessonSection } from "@/lib/tutorials/types"
 import { DesignAnswerPanel } from "./DesignAnswerPanel"
 import { LessonHeader } from "./LessonHeader"
@@ -174,6 +175,17 @@ export function SystemDesignLessonPlayer({
     </button>
   )
 
+  const tocHeadings = useMemo(
+    () => selectTocHeadings(lesson.teach.markdown),
+    [lesson.teach.markdown]
+  )
+  const tocNextLesson =
+    nav.nextStep.kind === "lesson"
+      ? { title: nav.nextStep.title, href: nextAction.href }
+      : nav.nextStep.kind === "level-complete"
+        ? { title: `Start Level ${nav.nextStep.levelId}`, href: nextAction.href }
+        : null
+
   return (
     <LessonTelemetryProvider lessonId={lesson.id} levelId={level.id} skills={lesson.skills}>
       <LessonWorkspaceShell
@@ -181,23 +193,20 @@ export function SystemDesignLessonPlayer({
         lessonId={lesson.id}
         lessonTitle={lesson.title}
         level={level}
-        lessonNumber={nav.lessonNumber}
-        totalInLevel={nav.totalInLevel}
         levelProgressPercentage={flow.levelPercent}
         sections={sections}
         active={active}
         onSelectSection={goToSection}
-        upNext={flow.upNext}
-        levelModules={flow.levelModules}
         sectionOrder={["teach", "apply"]}
         sectionLabels={{ apply: "Practice" }}
-        railStorageKey="cs_sd_rail"
         centerRef={flow.centerRef}
         backHref={appendTrackParam(trackPath("system-design"), trackId)}
         trackBadge={trackBadge}
         narrowContent={active === "teach"}
         calmChrome
         lessonProgressPercent={lessonComplete ? 100 : showDesign ? 100 : 50}
+        headings={tocHeadings}
+        nextLesson={tocNextLesson}
       >
         <LessonHeader lesson={lesson} compact={showDesign} quiet levelLabel={`Level ${level.id}`} />
 

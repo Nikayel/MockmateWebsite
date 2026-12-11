@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { renderToStaticMarkup } from "react-dom/server"
 
 vi.mock("@/lib/auth-context", () => ({
@@ -19,6 +19,7 @@ import { resetCompletedLessonsCacheForTest } from "@/components/tutorials/useCom
 import type { LearnNavTree } from "@/lib/tutorials/learn-nav-types"
 import { LearnNavProvider } from "../LearnNavContext"
 import { LearnStudyShell } from "../LearnStudyShell"
+import { LessonWorkspaceShell } from "@/components/tutorials/LessonWorkspaceShell"
 
 const SAMPLE_TREE: LearnNavTree = {
   courseId: "system-design",
@@ -83,9 +84,11 @@ const SAMPLE_TREE: LearnNavTree = {
 describe("LearnStudyShell", () => {
   beforeEach(() => {
     window.localStorage.clear()
+    window.history.replaceState({}, "", "/")
     resetSavedLessonsCacheForTest()
     resetCompletedLessonsCacheForTest()
   })
+  afterEach(cleanup)
 
   it("emits real anchor hrefs even inside collapsed groups during SSR", () => {
     const html = renderToStaticMarkup(
@@ -140,5 +143,74 @@ describe("LearnStudyShell", () => {
     expect(screen.getByRole("button", { name: /^Saved$/i }).getAttribute("aria-pressed")).toBe(
       "true"
     )
+  })
+
+  it("renders LessonWorkspaceShell on the shared study shell with phase switching and wide editor toggle", () => {
+    const onSelectSection = vi.fn()
+    const centerRef = { current: null }
+    const level = { id: 0, slug: "interview-method", title: "Interview Method" } as never
+
+    const { rerender } = render(
+      <LearnNavProvider navTree={SAMPLE_TREE}>
+        <LessonWorkspaceShell
+          courseId="system-design"
+          lessonId="sd-l0-single-server-to-millions"
+          lessonTitle="1 Server to 10M Users"
+          level={level}
+          levelProgressPercentage={50}
+          sections={{ teach: "completed", apply: "not_started", practice: "not_started" }}
+          active="teach"
+          onSelectSection={onSelectSection}
+          sectionOrder={["teach", "apply"]}
+          sectionLabels={{ apply: "Practice" }}
+          centerRef={centerRef}
+          narrowContent
+          calmChrome
+          lessonProgressPercent={50}
+          headings={[{ id: "stage-1", text: "Stage 1", level: 2 }]}
+        >
+          <p>Workspace body</p>
+        </LessonWorkspaceShell>
+      </LearnNavProvider>
+    )
+
+    // Read mode displays sticky TOC + derived modality chips from navTree
+    expect(screen.getByText("Lesson contents")).toBeTruthy()
+    expect(screen.getByText("Interactive sim")).toBeTruthy()
+    // Sidebar links point to `/workspace` while inside the workspace (including collapsed groups)
+    const ragLink = screen.getByRole("link", { name: /RAG Architecture/i, hidden: true })
+    expect(ragLink.getAttribute("href")).toBe(
+      "/learn/system-design/specialized-systems/sd-l11-rag-architecture/workspace"
+    )
+
+    // Clicking Practice fires phase transition callback
+    fireEvent.click(screen.getByRole("button", { name: /^Practice$/i }))
+    expect(onSelectSection).toHaveBeenCalledWith("apply")
+
+    // Wide practice mode hides right TOC so editors have full horizontal space
+    rerender(
+      <LearnNavProvider navTree={SAMPLE_TREE}>
+        <LessonWorkspaceShell
+          courseId="system-design"
+          lessonId="sd-l0-single-server-to-millions"
+          lessonTitle="1 Server to 10M Users"
+          level={level}
+          levelProgressPercentage={50}
+          sections={{ teach: "completed", apply: "in_progress", practice: "not_started" }}
+          active="apply"
+          onSelectSection={onSelectSection}
+          sectionOrder={["teach", "apply"]}
+          sectionLabels={{ apply: "Practice" }}
+          centerRef={centerRef}
+          narrowContent={false}
+          calmChrome
+          lessonProgressPercent={100}
+          headings={[{ id: "stage-1", text: "Stage 1", level: 2 }]}
+        >
+          <p>Editor body</p>
+        </LessonWorkspaceShell>
+      </LearnNavProvider>
+    )
+    expect(screen.queryByText("Lesson contents")).toBeNull()
   })
 })
