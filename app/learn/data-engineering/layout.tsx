@@ -1,15 +1,14 @@
 import type { ReactNode } from "react"
+import { LearnNavProvider } from "@/components/learn/study-shell/LearnNavContext"
+import { getCourseNavTree } from "@/lib/tutorials/learn-nav"
 
 /**
- * Shared layout for the Data Engineering track. Deliberately a pass-through: `/learn/data-engineering`, each level
- * index, and each lesson's public reading page are all PUBLIC and indexable, so nothing here may
- * gate rendering.
- *
- * The auth gate moved down to `[levelSlug]/[lessonId]/workspace/layout.tsx`, which wraps the only
- * part of this track that requires an account. If you are about to add a `LearnAuthGuard` back here,
- * you would be un-publishing the entire course: this layout wraps the statically generated pages,
- * and a guard makes them render as "Loading…" for every visitor and every crawler.
+ * Shared layout for the Data Engineering track. Public and static (no auth, no cookies):
+ * provides the allowlisted build-time `LearnNavTree` once per course visit for the
+ * 4-pane study shell.
  */
 export default function LearnSqlLayout({ children }: { children: ReactNode }) {
-  return <>{children}</>
+  return (
+    <LearnNavProvider navTree={getCourseNavTree("data-engineering")}>{children}</LearnNavProvider>
+  )
 }
