@@ -4257,9 +4257,9 @@ You do not need every row to be globally consistent. **Geo-partition**: pin each
   "title": "Geo-partitioned local quorum versus cross-region TrueTime commit",
   "actors": [
     { "id": "eu_client", "label": "EU Client" },
-    { "id": "eu_leader", "label": "Frankfurt Leader" },
-    { "id": "eu_rep", "label": "EU Replicas (AZ 2/3)" },
-    { "id": "us_rep", "label": "US-East Replica" }
+    { "id": "eu_leader", "label": "EU Leader" },
+    { "id": "eu_rep", "label": "EU Replicas" },
+    { "id": "us_rep", "label": "US-East" }
   ],
   "toggles": [
     {
@@ -5420,7 +5420,7 @@ Two readings of that block, and the second one is the useful one. Uncompressed, 
       "Smaller than text-only because images skip chunk overlap"
     ]
   },
-  "workedExample": "Across 20M pages with 15% routed to a 2-bit residual visual index (36 B/patch x 1,024 patches), text chunks take 208.9 GB and visual pages add 110.59 GB for 319.49 GB total, just 1.3 x text-only. Switch Patch compression to Uncompressed fp32 and watch the same 15% slice balloon past 1.7 TB.",
+  "workedExample": "Across 20M pages with 15% routed to a 2-bit residual visual index (36 B/patch x 1,024 patches), text chunks take 208.9 GB and visual pages add 110.59 GB for 319.49 GB total, just 1.3x text-only. Switch Patch compression to Uncompressed fp32 and watch the same 15% slice balloon past 1.7 TB.",
   "inputs": [
     {
       "kind": "slider",
@@ -5476,10 +5476,10 @@ Two readings of that block, and the second one is the useful one. Uncompressed, 
     },
     {
       "id": "ratioVsText",
-      "label": "Size multiplier vs text-only",
+      "label": "Multiplier vs text-only",
       "expr": "totalBytes / (pagesM * 1000000 * 3 * 4096)",
       "format": "number",
-      "unit": "x text-only"
+      "unit": "x"
     }
   ],
   "caption": "Routing on a parse-quality score plus 2-bit residual quantization turns a 43x research curiosity into a 1.3x production system."
@@ -5743,10 +5743,10 @@ Read the last two lines together, because that is the lesson. Decomposition does
     },
     {
       "id": "headroomMs",
-      "label": "Budget headroom (negative = over)",
+      "label": "Budget headroom",
       "expr": "budgetMs - (115 + 12 + strategyMs + rerankCandidates * 1.45)",
       "format": "number",
-      "unit": "ms headroom"
+      "unit": "ms"
     }
   ],
   "caption": "Every millisecond spent before retrieval has to be paid back downstream or moved offline to ingestion (Inverted HyDE)."

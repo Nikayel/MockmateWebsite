@@ -497,10 +497,10 @@ Worker-id assignment is the other operational detail. Each node needs a unique 1
     },
     {
       "id": "idsPerNodeSec",
-      "label": "Peak throughput per node",
+      "label": "Peak rate per node",
       "expr": "2 ^ seqBits * 1000",
       "format": "compact",
-      "unit": "IDs/s per node",
+      "unit": "IDs/s",
       "sparkline": { "over": "workerBits" }
     }
   ],
@@ -1513,9 +1513,9 @@ If Bob is offline, you cannot push. Persist the message in Bob's per-user inbox 
   "title": "Trace chat message delivery: online push, offline store-and-forward, and flaky retries",
   "actors": [
     { "id": "alice", "label": "Alice" },
-    { "id": "gwa", "label": "WS Gateway A" },
-    { "id": "core", "label": "Chat Store + Redis" },
-    { "id": "gwb", "label": "WS Gateway B / Push" },
+    { "id": "gwa", "label": "GW-A" },
+    { "id": "core", "label": "Chat Store" },
+    { "id": "gwb", "label": "GW-B / Push" },
     { "id": "bob", "label": "Bob" }
   ],
   "toggles": [

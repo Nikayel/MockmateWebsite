@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
 import { Command } from "cmdk"
@@ -37,6 +37,7 @@ export function LearnCommandPalette({
   saved: ReadonlySet<string>
 }) {
   const router = useRouter()
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const flatItems = useMemo(
     () =>
@@ -62,6 +63,10 @@ export function LearnCommandPalette({
         <Dialog.Overlay className="bg-foreground/25 fixed inset-0 z-[60]" />
         <Dialog.Content
           aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            inputRef.current?.focus()
+          }}
           className="border-border bg-card fixed top-[12vh] left-1/2 z-[70] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border shadow-xl focus:outline-none"
         >
           <Dialog.Title className="sr-only">
@@ -71,6 +76,7 @@ export function LearnCommandPalette({
             <div className="border-border flex items-center gap-2.5 border-b px-4 py-3">
               <Search className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden="true" />
               <Command.Input
+                ref={inputRef}
                 placeholder={`Search ${navTree.totalLessons} ${navTree.courseLabel} lessons and guides...`}
                 className="text-foreground placeholder:text-muted-foreground w-full bg-transparent text-sm outline-none"
               />
