@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/ThemeToggle"
 import { useCompletedLessons } from "@/components/tutorials/useCompletedLessons"
 import { usePersistentState } from "@/components/tutorials/usePersistentState"
 import { useSavedLessons } from "@/components/tutorials/useSavedLessons"
+import { LEARN_HUB_PATH } from "@/lib/tutorials/lesson-routes"
 import type { LearnNavModalities, LearnNavTree } from "@/lib/tutorials/learn-nav-types"
 import type { LessonHeading } from "@/lib/tutorials/teach-segments"
 import type { CourseId } from "@/lib/tutorials/types"
@@ -363,6 +364,22 @@ export function LearnStudyShell({
               )}
             >
               {children}
+              {!isWorkspaceFrame && !footerSlot && (
+                <footer className="border-border text-muted-foreground mt-14 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-xs">
+                  <span>CodeSparring Learn</span>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Link href={LEARN_HUB_PATH} className="hover:text-foreground transition-colors">
+                      All Courses
+                    </Link>
+                    <Link href="/interview" className="hover:text-foreground transition-colors">
+                      AI Interviews
+                    </Link>
+                    <Link href="/pricing" className="hover:text-foreground transition-colors">
+                      Pricing
+                    </Link>
+                  </div>
+                </footer>
+              )}
             </div>
           </main>
 

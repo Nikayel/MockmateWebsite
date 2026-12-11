@@ -8,10 +8,9 @@ import { learnCourseSchemaInput } from "@/lib/seo/learn-course-schema"
 import { listCourseEntries } from "@/lib/tutorials/course-catalog"
 import { LEARN_HUB_PATH, publicLessonPath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { BreadcrumbJsonLd, CourseJsonLd, LessonListJsonLd } from "@/components/seo/JsonLd"
+import { LearnStudyShell } from "@/components/learn/study-shell/LearnStudyShell"
 import { LevelSelector } from "@/components/tutorials/LevelSelector"
 import { ResumeLearning } from "@/components/tutorials/ResumeLearning"
-import { LearnPathTopBar } from "@/components/tutorials/LearnPathTopBar"
-import { Footer } from "@/components/footer"
 
 export const metadata: Metadata = learnTrackMetadata({
   courseId: "python",
@@ -22,13 +21,8 @@ export const metadata: Metadata = learnTrackMetadata({
 const LOOP_PHASES = ["Read", "Apply", "Practice"]
 
 /**
- * Screen 1 — the Python Path. Server Component: static content from `listLevels()`.
- *
- * Public. Nothing on this page reads auth or progress on the server. The two progress-aware pieces
- * are client components that degrade honestly for a visitor with no account: `ResumeLearning`
- * renders nothing at all without saved progress (so there is no empty Continue button), and
- * `LevelSelector` shows every level with its lesson count and a "Start Level N" call to action
- * rather than a zeroed progress readout.
+ * Screen 1 — the Python Path inside the unified 4-pane Study Shell.
+ * Server Component: static content from `listLevels()`, zero auth or progress reads on server.
  */
 export default function LearnPythonPage() {
   // Project to the lean Path summary so the ~440 KB authored PythonLevel[] (starter code, reference
@@ -37,8 +31,6 @@ export default function LearnPythonPage() {
 
   return (
     <>
-      {/* Standalone Course (vocabulary for answer engines; the SERP carousel lives on the hub) plus
-          the full lesson ItemList and the breadcrumb. All inputs derive from the live catalog. */}
       <CourseJsonLd {...learnCourseSchemaInput("python")} />
       <LessonListJsonLd
         name="Learn Python lessons"
@@ -54,9 +46,13 @@ export default function LearnPythonPage() {
           { name: "Python", url: trackPath("python") },
         ]}
       />
-      <LearnPathTopBar label="Learn Python" />
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-        <header className="mb-12 text-center">
+      <LearnStudyShell
+        courseId="python"
+        layoutMode="page"
+        wideCenter
+        breadcrumb={[{ label: "Learn", href: LEARN_HUB_PATH }, { label: "Python" }]}
+      >
+        <header className="mb-10 text-center">
           <p className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
             Learn Python
           </p>
@@ -74,7 +70,7 @@ export default function LearnPythonPage() {
                   {phase}
                 </span>
                 {i < LOOP_PHASES.length - 1 && (
-                  <span className="text-accent-strong/60" aria-hidden="true">
+                  <span className="text-muted-foreground" aria-hidden="true">
                     →
                   </span>
                 )}
@@ -96,8 +92,7 @@ export default function LearnPythonPage() {
         </header>
 
         <LevelSelector levels={levels} />
-      </div>
-      <Footer />
+      </LearnStudyShell>
     </>
   )
 }

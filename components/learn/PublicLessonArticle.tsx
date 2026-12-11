@@ -567,21 +567,6 @@ export function PublicLessonArticle({
             </Link>
           </p>
         </nav>
-
-        <footer className="border-border text-muted-foreground mt-12 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-xs">
-          <span>CodeSparring Learn</span>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href={LEARN_HUB_PATH} className="hover:text-foreground transition-colors">
-              All Courses
-            </Link>
-            <Link href="/interview" className="hover:text-foreground transition-colors">
-              AI Interviews
-            </Link>
-            <Link href="/pricing" className="hover:text-foreground transition-colors">
-              Pricing
-            </Link>
-          </div>
-        </footer>
       </LearnStudyShell>
     </>
   )
