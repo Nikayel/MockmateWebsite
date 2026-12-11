@@ -4,7 +4,6 @@ import { Geist, Geist_Mono, Work_Sans, Open_Sans } from "next/font/google"
 import { Toaster } from "sonner"
 import { AuthProvider } from "@/lib/auth-context"
 import { ThemeProvider } from "@/components/theme-provider"
-import { RateLimitProvider } from "@/lib/contexts/rate-limit-context"
 import { UpgradeDialog } from "@/components/billing/UpgradeDialog"
 import { ErrorBoundaryProvider } from "@/components/providers/error-boundary-provider"
 import { AnnouncementProvider } from "@/components/announcements"
@@ -213,15 +212,13 @@ html {
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           <ErrorBoundaryProvider>
             <AuthProvider>
-              <RateLimitProvider>
-                <AnnouncementProvider>
-                  <div id="main-content">{children}</div>
-                  <Toaster position="top-right" richColors closeButton duration={4000} />
-                  <UpgradeDialog />
-                  <CookieConsent />
-                  <ConsentAnalytics />
-                </AnnouncementProvider>
-              </RateLimitProvider>
+              <AnnouncementProvider>
+                <div id="main-content">{children}</div>
+                <Toaster position="top-right" richColors closeButton duration={4000} />
+                <UpgradeDialog />
+                <CookieConsent />
+                <ConsentAnalytics />
+              </AnnouncementProvider>
             </AuthProvider>
           </ErrorBoundaryProvider>
         </ThemeProvider>
