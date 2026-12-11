@@ -11,13 +11,13 @@ import {
   Timer,
 } from "lucide-react"
 
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer"
 import { renderInlineCode } from "@/lib/markdown"
 import { LessonUnlockCard } from "./LessonUnlockCard"
 import { ExerciseWorkspaceCue } from "./ExerciseWorkspaceCue"
+import { PublicLessonModeBar } from "./PublicLessonModeBar"
 import { ReadingProgressBar } from "./ReadingProgressBar"
+import { LearnStudyShell } from "./study-shell/LearnStudyShell"
 import { BreadcrumbJsonLd } from "@/components/seo/JsonLd"
 import { LessonJsonLd } from "@/components/seo/LessonJsonLd"
 import { TrackedCtaLink } from "@/components/seo/TrackedCtaLink"
@@ -117,6 +117,7 @@ function workspaceContentsLine(exercise: PublicExercisePreview): string | null {
 
 /** One exercise, shown as its task statement plus an honest description of the gated half. */
 function ExerciseSection({
+  id,
   eyebrow,
   heading,
   blurb,
@@ -125,6 +126,7 @@ function ExerciseSection({
   levelSlug,
   lessonId,
 }: {
+  id?: string
   eyebrow: string
   heading: string
   blurb: string
@@ -136,7 +138,7 @@ function ExerciseSection({
   const contents = workspaceContentsLine(exercise)
 
   return (
-    <section className="border-border mt-10 border-t pt-8">
+    <section id={id} className="border-border mt-10 scroll-mt-16 border-t pt-8">
       <p className="text-accent-strong text-xs font-semibold tracking-[0.18em] uppercase">
         {eyebrow}
       </p>
@@ -234,73 +236,62 @@ export function PublicLessonArticle({
   const readMinutes = isSystemDesign ? estimateLessonReadMinutes(preview.teach.markdown) : null
   const designMinutes =
     readMinutes !== null ? Math.max(5, preview.estimatedMinutes - readMinutes) : null
+  const modalities = {
+    hasSim:
+      /```cswidget\s*[\r\n]+\s*\{[^}]*"type"\s*:\s*"(calc|hash-ring|sequence|rate-limiter|quorum|cache-sim|queue-sim|partition-sim|replication-lag|watermark-sim|steps)"/.test(
+        preview.teach.markdown
+      ),
+    hasPlate: /!\[[^\]]*\]\(\/images\/learn\//.test(preview.teach.markdown),
+    hasCode:
+      preview.courseId === "python" ||
+      preview.courseId === "data-engineering" ||
+      Boolean(preview.teach.demoCode?.trim()),
+  }
 
   return (
     <>
       <ReadingProgressBar />
-      <Header />
-      <div className="mx-auto max-w-3xl px-4 pt-28 pb-16 sm:px-6 sm:pt-32">
-        <BreadcrumbJsonLd
-          items={[
-            { name: "Home", url: "/" },
-            { name: "Learn", url: LEARN_HUB_PATH },
-            { name: courseLabel, url: coursePath },
-            { name: preview.levelTitle, url: levelHref },
-            {
-              name: preview.title,
-              url: lessonPath,
-            },
-          ]}
-        />
-        <LessonJsonLd
-          preview={preview}
-          path={lessonPath}
-          description={lessonMetaDescription(preview)}
-        />
-        <nav aria-label="Breadcrumb" className="mb-6">
-          <ol className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-            <li className="inline-flex items-center gap-1.5">
-              <Link
-                href="/"
-                className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                Home
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <Link
-                href={LEARN_HUB_PATH}
-                className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                Learn
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <Link
-                href={coursePath}
-                className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                {courseLabel}
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <Link
-                href={levelHref}
-                className="hover:text-foreground focus-visible:ring-accent/50 rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                {preview.levelTitle}
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-            </li>
-            <li className="text-foreground min-w-0 font-medium" aria-current="page">
-              {preview.title}
-            </li>
-          </ol>
-        </nav>
-
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Home", url: "/" },
+          { name: "Learn", url: LEARN_HUB_PATH },
+          { name: courseLabel, url: coursePath },
+          { name: preview.levelTitle, url: levelHref },
+          {
+            name: preview.title,
+            url: lessonPath,
+          },
+        ]}
+      />
+      <LessonJsonLd
+        preview={preview}
+        path={lessonPath}
+        description={lessonMetaDescription(preview)}
+      />
+      <LearnStudyShell
+        courseId={preview.courseId}
+        activeItemId={preview.id}
+        layoutMode="page"
+        breadcrumb={[
+          { label: "Learn", href: LEARN_HUB_PATH },
+          { label: courseLabel, href: coursePath },
+          { label: preview.levelTitle, href: levelHref },
+          { label: preview.title },
+        ]}
+        headings={headings}
+        modalities={modalities}
+        exerciseAnchorHref="#apply-exercise"
+        exerciseLabel={isSystemDesign ? "Design exercise" : "Apply & Practice"}
+        nextLesson={nav.next}
+        saveTarget={{ id: preview.id, title: preview.title }}
+        topRightSlot={
+          <PublicLessonModeBar
+            courseId={preview.courseId}
+            levelSlug={preview.levelSlug}
+            lessonId={preview.id}
+          />
+        }
+      >
         <article>
           <header className="border-border border-b pb-6">
             <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -342,18 +333,17 @@ export function PublicLessonArticle({
               ))}
             </div>
 
-            <p className="text-muted-foreground mt-4 text-lg leading-relaxed text-pretty">
+            <p className="text-muted-foreground mt-4 text-base leading-relaxed text-pretty sm:text-lg">
               {preview.summary}
             </p>
           </header>
 
-          {/* Compact collapsible section jump list — makes long guides bite-sized & scannable
-              without hiding any prose from crawlers or readers. */}
+          {/* Compact collapsible jump list on mobile/tablet where the sticky right TOC rail is hidden. */}
           {headings.length >= 3 && (
-            <details className="border-border bg-card/40 group mt-6 rounded-xl border">
+            <details className="border-border bg-card/40 group mt-6 rounded-xl border xl:hidden">
               <summary className="text-foreground hover:bg-muted/40 focus-visible:ring-accent/50 flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold tracking-wide uppercase marker:content-none focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 <List className="text-accent-strong h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                In this lesson ({headings.length} bite-sized sections)
+                Lesson contents ({headings.length} sections)
                 <ChevronRight
                   className="text-muted-foreground ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
                   aria-hidden="true"
@@ -377,9 +367,8 @@ export function PublicLessonArticle({
             </details>
           )}
 
-          {/* The reading measure. `max-w-[68ch]` is the cap; the container above is already narrow,
-              so on a phone this is a no-op and on a desktop it stops the prose going full bleed. */}
-          <div className="prose dark:prose-invert mt-8 max-w-[68ch]">
+          {/* The reading measure. `max-w-[68ch]` keeps prose comfortable on wide viewports. */}
+          <div className="prose dark:prose-invert mt-7 max-w-[68ch]">
             <MarkdownRenderer content={preview.teach.markdown} variant="learn" />
           </div>
 
@@ -400,6 +389,7 @@ export function PublicLessonArticle({
           )}
 
           <ExerciseSection
+            id="apply-exercise"
             eyebrow="Apply"
             heading="Your turn"
             blurb="The task this lesson builds to."
@@ -579,8 +569,22 @@ export function PublicLessonArticle({
             </Link>
           </p>
         </nav>
-      </div>
-      <Footer />
+
+        <footer className="border-border text-muted-foreground mt-12 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-xs">
+          <span>CodeSparring Learn</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href={LEARN_HUB_PATH} className="hover:text-foreground transition-colors">
+              All Courses
+            </Link>
+            <Link href="/interview" className="hover:text-foreground transition-colors">
+              AI Interviews
+            </Link>
+            <Link href="/pricing" className="hover:text-foreground transition-colors">
+              Pricing
+            </Link>
+          </div>
+        </footer>
+      </LearnStudyShell>
     </>
   )
 }

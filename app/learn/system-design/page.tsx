@@ -1,14 +1,16 @@
 import type { Metadata } from "next"
+import Link from "next/link"
+import { ArrowRight, BookOpen, Calculator, ClipboardCheck } from "lucide-react"
 import { listSystemDesignLevels } from "@/lib/tutorials/system-design/registry"
 import { learnTrackMetadata } from "@/lib/seo/learn-metadata"
 import { learnCourseSchemaInput } from "@/lib/seo/learn-course-schema"
-import { Footer } from "@/components/footer"
 import { listCourseEntries } from "@/lib/tutorials/course-catalog"
 import { LEARN_HUB_PATH, publicLessonPath, trackPath } from "@/lib/tutorials/lesson-routes"
 import { BreadcrumbJsonLd, CourseJsonLd, LessonListJsonLd } from "@/components/seo/JsonLd"
 import { toPathLevelSummary } from "@/lib/tutorials/level-path"
 import type { LeanSearchLesson } from "@/lib/tutorials/system-design/tracks"
-import { LearnPathTopBar } from "@/components/tutorials/LearnPathTopBar"
+import { SYSTEM_DESIGN_OVERVIEW_GUIDES } from "@/lib/tutorials/system-design/archetypes"
+import { LearnStudyShell } from "@/components/learn/study-shell/LearnStudyShell"
 import { SystemDesignDrills } from "@/components/tutorials/SystemDesignDrills"
 import { SystemDesignPath } from "@/components/tutorials/SystemDesignPath"
 
@@ -20,9 +22,15 @@ export const metadata: Metadata = learnTrackMetadata({
     "Interactive bite-sized system design roadmap from intern essentials to scaling, applied cryptography, and AI systems, plus timed AI interview drills.",
 })
 
+const GUIDE_ICON = {
+  "fast-track": BookOpen,
+  "cheat-sheet": Calculator,
+  rubric: ClipboardCheck,
+} as const
+
 /**
- * Screen 1 — the System-Design Roadmap & Path. Server Component: static content from
- * `listSystemDesignLevels()`.
+ * Screen 1 — the System-Design Roadmap & Overview inside the unified 4-pane Study Shell.
+ * Server Component: static content from `listSystemDesignLevels()`.
  */
 export default function LearnSystemDesignPage() {
   const levels = listSystemDesignLevels()
@@ -46,8 +54,6 @@ export default function LearnSystemDesignPage() {
 
   return (
     <>
-      {/* Standalone Course (vocabulary for answer engines; the SERP carousel lives on the hub) plus
-          the full lesson ItemList and the breadcrumb. All inputs derive from the live catalog. */}
       <CourseJsonLd {...learnCourseSchemaInput("system-design")} />
       <LessonListJsonLd
         name="Learn System Design lessons"
@@ -63,17 +69,64 @@ export default function LearnSystemDesignPage() {
           { name: "System Design", url: trackPath("system-design") },
         ]}
       />
-      <LearnPathTopBar label="System Design" containerClass="max-w-[48rem]" />
-      <div className="mx-auto max-w-[48rem] px-4 py-10 sm:px-6 sm:py-12">
-        <SystemDesignPath levels={pathLevels} lessonIndex={lessonIndex} />
+      <LearnStudyShell
+        courseId="system-design"
+        layoutMode="page"
+        breadcrumb={[{ label: "Learn", href: LEARN_HUB_PATH }, { label: "System Design" }]}
+        nextLesson={{
+          title: "Fast Track & Prep Plans",
+          href: "/learn/system-design/guides/fast-track",
+        }}
+      >
+        <section aria-label="Start here guides" className="mb-8">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+              Overview &amp; Prep Plans
+            </h2>
+            <Link
+              href="/learn/system-design/guides/fast-track"
+              className="text-accent-strong inline-flex items-center gap-1 text-xs font-medium hover:underline"
+            >
+              Open Fast Track
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {SYSTEM_DESIGN_OVERVIEW_GUIDES.map((guide) => {
+              const Icon = GUIDE_ICON[guide.slug]
+              return (
+                <Link
+                  key={guide.id}
+                  href={guide.href}
+                  className="border-border bg-card/50 hover:border-accent/50 focus-visible:ring-accent/50 group flex flex-col justify-between rounded-xl border p-3.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Icon className="text-accent-strong h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="text-foreground text-sm font-semibold tracking-tight">
+                        {guide.shortTitle}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed">
+                      {guide.summary}
+                    </p>
+                  </div>
+                  <span className="text-accent-strong mt-3 inline-flex items-center gap-1 text-xs font-medium">
+                    Read (~{guide.estimatedMinutes}m)
+                    <ArrowRight
+                      className="h-3 w-3 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
 
-        {/* Below the levels on purpose. The levels are the course; a drill is the round you take
-            once you can hold the concepts, so it reads as the end of the page rather than a rival
-            entry point. The section derives its own list from the scenario registry, so nothing
-            here needs to know how many drills exist. */}
+        <SystemDesignPath levels={pathLevels} lessonIndex={lessonIndex} />
         <SystemDesignDrills />
-      </div>
-      <Footer />
+      </LearnStudyShell>
     </>
   )
 }
