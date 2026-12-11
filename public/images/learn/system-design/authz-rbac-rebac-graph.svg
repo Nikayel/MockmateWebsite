@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Authorization Models: Coarse RBAC Matrix versus Fine-Grained Zanzibar ReBAC Graph</title>
+  <desc id="desc">Side-by-side comparison of Role-Based Access Control (left) and Zanzibar-style Relationship-Based Access Control (right). Left panel shows coarse User to Role to Permission mappings causing role explosion for per-document sharing. Right panel shows a relationship tuple graph traversing user:maya through group:infra#member to folder:q4#editor to doc:spec#viewer, checked via Check() with a Zookie freshness token.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <clipPath id="clip-left">
+      <rect x="64" y="84" width="474" height="534" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-right">
+      <rect x="578" y="84" width="638" height="534" rx="16"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- Top Header -->
+  <text x="64" y="54" fill="#475569" font-size="13.5" font-weight="700" letter-spacing="1.4">AUTHORIZATION ARCHITECTURE · COARSE ROLES VS RELATIONSHIP TUPLES</text>
+
+  <!-- ==================== LEFT PANEL: RBAC ==================== -->
+  <g clip-path="url(#clip-left)">
+    <rect x="64" y="84" width="474" height="534" fill="#EDE7DC"/>
+    <rect x="64" y="84" width="474" height="60" fill="#1E293B"/>
+  </g>
+  <rect x="64" y="84" width="474" height="534" rx="16" fill="none" stroke="#1E293B" stroke-width="2.8"/>
+  <text x="301" y="121" text-anchor="middle" fill="#FAF7F2" font-size="19" font-weight="700">RBAC · Static Role Matrix</text>
+
+  <!-- User Card -->
+  <rect x="96" y="176" width="118" height="74" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <text x="155" y="207" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">USER</text>
+  <text x="155" y="230" text-anchor="middle" fill="#1E293B" font-size="15.5" font-weight="700">Maya</text>
+
+  <!-- Role Card -->
+  <rect x="252" y="176" width="116" height="74" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <text x="310" y="207" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">ROLE</text>
+  <text x="310" y="230" text-anchor="middle" fill="#1E293B" font-size="15.5" font-weight="700">Editor</text>
+
+  <!-- Perm Card -->
+  <rect x="404" y="176" width="106" height="74" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <text x="457" y="207" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">PERMS</text>
+  <text x="457" y="230" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">doc:write</text>
+
+  <path d="M 214 213 L 246 213" fill="none" stroke="#1E293B" stroke-width="2.5" marker-end="url(#arr-ink)"/>
+  <path d="M 368 213 L 398 213" fill="none" stroke="#1E293B" stroke-width="2.5" marker-end="url(#arr-ink)"/>
+
+  <!-- Role Explosion Matrix -->
+  <rect x="96" y="286" width="414" height="206" rx="12" fill="#FFFFFF" stroke="#B85028" stroke-width="2.2"/>
+  <text x="116" y="316" fill="#B85028" font-size="13" font-weight="700" letter-spacing="0.5">FAILURE MODE: PER-RESOURCE ROLE EXPLOSION</text>
+
+  <!-- Fake exploded role pills -->
+  <rect x="116" y="334" width="180" height="32" rx="8" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="206" y="355" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">doc_42_editor</text>
+
+  <rect x="308" y="334" width="182" height="32" rx="8" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="399" y="355" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">folder_q4_viewer</text>
+
+  <rect x="116" y="378" width="180" height="32" rx="8" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="206" y="399" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">org_7_billing_ro</text>
+
+  <rect x="308" y="378" width="182" height="32" rx="8" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="399" y="399" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">doc_99_commenter</text>
+
+  <text x="303" y="446" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="700">Great for coarse org roles (Admin / Billing)</text>
+  <text x="303" y="470" text-anchor="middle" fill="#B85028" font-size="13" font-weight="600">Breaks when millions of docs have unique ACLs</text>
+
+  <!-- Bottom note RBAC -->
+  <rect x="96" y="518" width="414" height="68" rx="12" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.8"/>
+  <text x="303" y="548" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">Lookup: O(1) JWT Claim or Role Table</text>
+  <text x="303" y="571" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Stale until token expires or session revokes</text>
+
+  <!-- ==================== RIGHT PANEL: ZANZIBAR ReBAC GRAPH ==================== -->
+  <g clip-path="url(#clip-right)">
+    <rect x="578" y="84" width="638" height="534" fill="#FFFFFF"/>
+    <rect x="578" y="84" width="638" height="60" fill="#245A5E"/>
+  </g>
+  <rect x="578" y="84" width="638" height="534" rx="16" fill="none" stroke="#245A5E" stroke-width="3"/>
+  <text x="897" y="121" text-anchor="middle" fill="#FAF7F2" font-size="19" font-weight="700">ReBAC (Zanzibar) · Relationship Graph</text>
+
+  <!-- Query Pill -->
+  <rect x="612" y="166" width="570" height="44" rx="10" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="897" y="193" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">Check(user:maya, viewer, doc:spec, zookie = t_904)  →  ALLOWED ✓</text>
+
+  <!-- Graph Traversal Nodes (horizontally centered inside x=578..1216) -->
+  <g transform="translate(44, 0)">
+    <!-- Node 1: user:maya -->
+    <rect x="612" y="246" width="164" height="84" rx="12" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.4"/>
+    <text x="694" y="278" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">SUBJECT</text>
+    <text x="694" y="306" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">user:maya</text>
+
+    <!-- Edge 1 -> 2 -->
+    <path d="M 776 288 L 872 288" fill="none" stroke="#245A5E" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+    <rect x="786" y="256" width="76" height="24" rx="6" fill="#FFFFFF" stroke="#245A5E" stroke-width="1.4"/>
+    <text x="824" y="272" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">#member</text>
+
+    <!-- Node 2: group:infra -->
+    <rect x="880" y="246" width="214" height="84" rx="12" fill="#FAF7F2" stroke="#245A5E" stroke-width="2.4"/>
+    <text x="987" y="278" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">GROUP TUPLE</text>
+    <text x="987" y="306" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">group:infra</text>
+
+    <!-- Edge 2 -> 3 (step down to row 2) -->
+    <path d="M 987 330 L 987 372 L 694 372 L 694 402" fill="none" stroke="#245A5E" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+    <rect x="802" y="358" width="108" height="26" rx="6" fill="#FFFFFF" stroke="#245A5E" stroke-width="1.5"/>
+    <text x="856" y="376" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">#editor of</text>
+
+    <!-- Node 3: folder:q4 -->
+    <rect x="612" y="410" width="164" height="84" rx="12" fill="#FAF7F2" stroke="#245A5E" stroke-width="2.4"/>
+    <text x="694" y="442" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">PARENT OBJECT</text>
+    <text x="694" y="470" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">folder:q4</text>
+
+    <!-- Edge 3 -> 4 -->
+    <path d="M 776 452 L 872 452" fill="none" stroke="#245A5E" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+    <rect x="786" y="420" width="76" height="24" rx="6" fill="#FFFFFF" stroke="#245A5E" stroke-width="1.4"/>
+    <text x="824" y="436" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">#parent</text>
+
+    <!-- Node 4: doc:spec -->
+    <rect x="880" y="410" width="214" height="84" rx="12" fill="#245A5E"/>
+    <text x="987" y="442" text-anchor="middle" fill="#D9E6E5" font-size="12" font-weight="700">TARGET RESOURCE</text>
+    <text x="987" y="470" text-anchor="middle" fill="#FAF7F2" font-size="17.5" font-weight="700">doc:spec · ✓</text>
+  </g>
+
+  <!-- Zookie & Leopard Strip -->
+  <rect x="612" y="518" width="570" height="68" rx="12" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.8"/>
+  <text x="897" y="547" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">Zookie Consistency Token prevents the "New Enemy" Stale-ACL Bug</text>
+  <text x="897" y="571" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Reads at snapshot ≥ zookie · Leopard index flattens deep nested groups in &lt;10ms</text>
+
+  <!-- Footer -->
+  <rect x="64" y="646" width="1152" height="44" rx="10" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="640" y="673" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="600">Hybrid Rule: Combine RBAC for coarse org capabilities with ReBAC tuples for hierarchical resource sharing.</text>
+</svg>

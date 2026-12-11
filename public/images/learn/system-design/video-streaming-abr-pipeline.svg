@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Video Streaming Pipeline: Parallel DAG Transcode Ladder, Object Storage, CDN Edge, and Adaptive Bitrate Player</title>
+  <desc id="desc">Left-to-right video-on-demand architecture. A Creator uploads a raw 4K mezzanine file into Raw Object Storage. A Split-and-Stitch Transcode DAG slices the video into 4-second GOP chunks and encodes parallel bitrate renditions (1080p, 720p, 480p, 360p) into HLS and DASH segments plus a master manifest stored in origin storage. Global Edge CDN PoPs cache hot segments so the Player ABR controller switches quality smoothly per chunk based on measured bandwidth and buffer fill.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <clipPath id="clip-dag">
+      <rect x="292" y="132" width="320" height="456" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-player">
+      <rect x="976" y="168" width="240" height="384" rx="16"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- Header -->
+  <text x="64" y="54" fill="#475569" font-size="13.5" font-weight="700" letter-spacing="1.4">VIDEO STREAMING ARCHITECTURE · SPLIT-AND-STITCH TRANSCODE TO EDGE ABR</text>
+
+  <!-- ==================== 1. UPLOAD & RAW INGEST ==================== -->
+  <rect x="64" y="216" width="174" height="288" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <rect x="64" y="216" width="174" height="12" rx="6" fill="#1E293B"/>
+  <!-- Film icon -->
+  <g transform="translate(125, 250)" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="4" width="48" height="34" rx="6" fill="#EDE7DC"/>
+    <polygon points="21,13 35,21 21,29" fill="#B85028" stroke="#1E293B" stroke-width="2"/>
+  </g>
+  <text x="151" y="318" text-anchor="middle" fill="#1E293B" font-size="18" font-weight="700">Raw Upload</text>
+  <text x="151" y="342" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Resumable Multipart</text>
+  <rect x="84" y="366" width="134" height="58" rx="8" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="151" y="390" text-anchor="middle" fill="#1E293B" font-size="13.5" font-weight="700">4K Mezzanine</text>
+  <text x="151" y="411" text-anchor="middle" fill="#B85028" font-size="12.5" font-weight="700">12 GB · 60 min</text>
+  <text x="151" y="466" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">GOP Split (4s chunks)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 238 360 L 284 360" fill="none" stroke="#1E293B" stroke-width="3" marker-end="url(#arr-ink)"/>
+
+  <!-- ==================== 2. TRANSCODE DAG LADDER ==================== -->
+  <g clip-path="url(#clip-dag)">
+    <rect x="292" y="132" width="320" height="456" fill="#EDE7DC"/>
+    <rect x="292" y="132" width="320" height="54" fill="#1E293B"/>
+  </g>
+  <rect x="292" y="132" width="320" height="456" rx="16" fill="none" stroke="#1E293B" stroke-width="3"/>
+  <text x="452" y="166" text-anchor="middle" fill="#FAF7F2" font-size="18" font-weight="700">Parallel Transcode DAG</text>
+
+  <text x="452" y="212" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="700" letter-spacing="0.5">BITRATE RENDITION LADDER (AV1 / H.264)</text>
+
+  <!-- Ladder Row 1: 1080p -->
+  <rect x="318" y="232" width="268" height="62" rx="10" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.2"/>
+  <rect x="332" y="247" width="76" height="32" rx="6" fill="#245A5E"/>
+  <text x="370" y="268" text-anchor="middle" fill="#FAF7F2" font-size="13.5" font-weight="700">1080p</text>
+  <text x="498" y="259" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">5.0 Mbps</text>
+  <text x="498" y="280" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">2.5 MB / 4s chunk</text>
+
+  <!-- Ladder Row 2: 720p -->
+  <rect x="318" y="308" width="268" height="62" rx="10" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.2"/>
+  <rect x="332" y="323" width="76" height="32" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.6"/>
+  <text x="370" y="344" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="700">720p</text>
+  <text x="498" y="335" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">2.8 Mbps</text>
+  <text x="498" y="356" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">1.4 MB / 4s chunk</text>
+
+  <!-- Ladder Row 3: 480p -->
+  <rect x="318" y="384" width="268" height="62" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <rect x="332" y="399" width="76" height="32" rx="6" fill="#EDE7DC" stroke="#1E293B" stroke-width="1.4"/>
+  <text x="370" y="420" text-anchor="middle" fill="#1E293B" font-size="13.5" font-weight="700">480p</text>
+  <text x="498" y="411" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">1.2 Mbps</text>
+  <text x="498" y="432" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">0.6 MB / 4s chunk</text>
+
+  <!-- Ladder Row 4: 360p -->
+  <rect x="318" y="460" width="268" height="62" rx="10" fill="#FFFFFF" stroke="#B87D2A" stroke-width="2"/>
+  <rect x="332" y="475" width="76" height="32" rx="6" fill="#FAF7F2" stroke="#B87D2A" stroke-width="1.6"/>
+  <text x="370" y="496" text-anchor="middle" fill="#B87D2A" font-size="13.5" font-weight="700">360p</text>
+  <text x="498" y="487" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">0.6 Mbps</text>
+  <text x="498" y="508" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">Mobile fallback</text>
+
+  <text x="452" y="562" text-anchor="middle" fill="#245A5E" font-size="13" font-weight="700">Aligned IDR Keyframes across all tiers</text>
+
+  <!-- Arrow 2 -> 3 (straight into Object Storage Origin) -->
+  <path d="M 612 249 L 664 249" fill="none" stroke="#1E293B" stroke-width="3" marker-end="url(#arr-ink)"/>
+
+  <!-- ==================== 3. ORIGIN + EDGE CDN ==================== -->
+  <!-- Top Box: Origin HLS/DASH -->
+  <rect x="672" y="168" width="244" height="162" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.4"/>
+  <text x="794" y="202" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">OBJECT STORAGE ORIGIN</text>
+  <text x="794" y="228" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">HLS / DASH Segments</text>
+  <rect x="696" y="248" width="196" height="58" rx="8" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="794" y="272" text-anchor="middle" fill="#245A5E" font-size="13" font-weight="700">master.m3u8</text>
+  <text x="794" y="293" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">seg_001.m4s … seg_900.m4s</text>
+
+  <!-- Down Arrow Origin -> Edge CDN -->
+  <path d="M 794 330 L 794 382" fill="none" stroke="#245A5E" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <text x="844" y="361" fill="#245A5E" font-size="12" font-weight="700">Cache Fill</text>
+
+  <!-- Bottom Box: Edge CDN PoP -->
+  <rect x="672" y="390" width="244" height="162" rx="14" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.8"/>
+  <text x="794" y="424" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">GLOBAL EDGE CDN POP</text>
+  <text x="794" y="452" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">95%+ Cache Hit</text>
+  <rect x="696" y="472" width="196" height="56" rx="8" fill="#FFFFFF" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="794" y="495" text-anchor="middle" fill="#1E293B" font-size="13" font-weight="700">Immutable URLs</text>
+  <text x="794" y="515" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">Max-Age 1yr · &lt;25ms TTFB</text>
+
+  <!-- Arrow CDN -> Player -->
+  <path d="M 916 472 L 946 472 L 946 360 L 968 360" fill="none" stroke="#245A5E" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+
+  <!-- ==================== 4. ADAPTIVE BITRATE (ABR) PLAYER ==================== -->
+  <g clip-path="url(#clip-player)">
+    <rect x="976" y="168" width="240" height="384" fill="#FFFFFF"/>
+    <rect x="976" y="168" width="240" height="52" fill="#B85028"/>
+  </g>
+  <rect x="976" y="168" width="240" height="384" rx="16" fill="none" stroke="#1E293B" stroke-width="2.8"/>
+  <text x="1096" y="201" text-anchor="middle" fill="#FAF7F2" font-size="17" font-weight="700">ABR Client Player</text>
+
+  <!-- Buffer Bar Illustration -->
+  <text x="1000" y="252" fill="#475569" font-size="12" font-weight="700">PLAYOUT BUFFER (16s)</text>
+  <rect x="1000" y="266" width="192" height="34" rx="6" fill="#FAF7F2" stroke="#1E293B" stroke-width="1.8"/>
+  <rect x="1004" y="270" width="44" height="26" rx="4" fill="#245A5E"/>
+  <text x="1026" y="287" text-anchor="middle" fill="#FAF7F2" font-size="11" font-weight="700">1080</text>
+  <rect x="1052" y="270" width="44" height="26" rx="4" fill="#245A5E"/>
+  <text x="1074" y="287" text-anchor="middle" fill="#FAF7F2" font-size="11" font-weight="700">1080</text>
+  <rect x="1100" y="270" width="44" height="26" rx="4" fill="#B87D2A"/>
+  <text x="1122" y="287" text-anchor="middle" fill="#FAF7F2" font-size="11" font-weight="700">720</text>
+  <rect x="1148" y="270" width="40" height="26" rx="4" fill="#EDE7DC"/>
+  <text x="1168" y="287" text-anchor="middle" fill="#475569" font-size="11" font-weight="700">…</text>
+
+  <!-- Decision Box -->
+  <rect x="1000" y="324" width="192" height="114" rx="10" fill="#FAF7F2" stroke="#B85028" stroke-width="2"/>
+  <text x="1096" y="352" text-anchor="middle" fill="#B85028" font-size="12.5" font-weight="700">PER-CHUNK SWITCH</text>
+  <text x="1096" y="378" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="700">Step Down on Dip</text>
+  <text x="1096" y="400" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">Zero rebuffer stall</text>
+  <text x="1096" y="422" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">Step Up when full</text>
+
+  <!-- Telemetry pill -->
+  <rect x="1000" y="462" width="192" height="62" rx="10" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="1096" y="488" text-anchor="middle" fill="#1E293B" font-size="13.5" font-weight="700">QoE Telemetry</text>
+  <text x="1096" y="509" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">Startup · Rebuffer · Bitrate</text>
+
+  <!-- Footer -->
+  <rect x="64" y="646" width="1152" height="44" rx="10" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="640" y="673" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="600">Core Economics: Transcode once per upload into chunked HTTP files; serve millions of concurrent viewers from stateless CDN caches.</text>
+</svg>

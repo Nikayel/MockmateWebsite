@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Real-Time Chat Delivery: Stateful WebSocket Gateway, Message Store, and Online versus Offline Fan-Out</title>
+  <desc id="desc">Left-to-right real-time messaging pipeline. Sender sends a message with a client idempotency ID over a sticky WebSocket to Chat Gateway A. The Chat Service persists the message to an append-only Conversation Store with a Snowflake sequence ID, looks up recipient presence in Redis Session Map, and forks delivery: online recipients receive instant WebSocket push via Chat Gateway B, while offline recipients receive an APNs or FCM push notification and sync missed messages on reconnect.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <clipPath id="clip-svc">
+      <rect x="478" y="136" width="268" height="440" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-online">
+      <rect x="854" y="114" width="362" height="212" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-offline">
+      <rect x="854" y="376" width="362" height="200" rx="16"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#B87D2A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- Top Header -->
+  <text x="64" y="54" fill="#475569" font-size="13.5" font-weight="700" letter-spacing="1.4">REAL-TIME MESSAGING · PERSIST FIRST, THEN ROUTE BY LIVE PRESENCE</text>
+
+  <!-- ==================== 1. SENDER ==================== -->
+  <rect x="64" y="244" width="154" height="218" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <rect x="64" y="244" width="154" height="12" rx="6" fill="#1E293B"/>
+  <text x="141" y="294" text-anchor="middle" fill="#1E293B" font-size="18.5" font-weight="700">Sender</text>
+  <text x="141" y="318" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Mobile / Web</text>
+  <rect x="82" y="340" width="118" height="48" rx="8" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="141" y="361" text-anchor="middle" fill="#1E293B" font-size="12.5" font-weight="700">msg_uuid: u81</text>
+  <text x="141" y="379" text-anchor="middle" fill="#B85028" font-size="12" font-weight="700">Idempotent Key</text>
+  <text x="141" y="424" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">Sent ✓ · Delivered ✓✓</text>
+
+  <!-- Arrow Sender -> GW A -->
+  <path d="M 218 353 L 266 353" fill="none" stroke="#1E293B" stroke-width="3" marker-end="url(#arr-ink)"/>
+  <text x="242" y="339" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">WSS</text>
+
+  <!-- ==================== 2. STICKY WS GATEWAY A ==================== -->
+  <rect x="272" y="244" width="152" height="218" rx="14" fill="#EDE7DC" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="348" y="290" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">WS Gateway A</text>
+  <text x="348" y="314" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">Stateful TCP Pool</text>
+  <rect x="288" y="336" width="120" height="52" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="348" y="359" text-anchor="middle" fill="#245A5E" font-size="13" font-weight="700">50K Sockets</text>
+  <text x="348" y="378" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">Heartbeat 30s</text>
+  <text x="348" y="426" text-anchor="middle" fill="#1E293B" font-size="12.5" font-weight="700">Auth + Rate Limit</text>
+
+  <!-- Arrow GW A -> Chat Service -->
+  <path d="M 424 353 L 470 353" fill="none" stroke="#1E293B" stroke-width="3" marker-end="url(#arr-ink)"/>
+  <text x="447" y="339" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">gRPC</text>
+
+  <!-- ==================== 3. CHAT SERVICE + STORE + PRESENCE ==================== -->
+  <g clip-path="url(#clip-svc)">
+    <rect x="478" y="136" width="268" height="440" fill="#EDE7DC"/>
+    <rect x="478" y="136" width="268" height="54" fill="#1E293B"/>
+  </g>
+  <rect x="478" y="136" width="268" height="440" rx="16" fill="none" stroke="#1E293B" stroke-width="3"/>
+  <text x="612" y="170" text-anchor="middle" fill="#FAF7F2" font-size="18" font-weight="700">Chat Router Core</text>
+
+  <!-- Subcard 1: Persist First -->
+  <rect x="500" y="212" width="224" height="114" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.4"/>
+  <text x="612" y="240" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">STEP 1 · DURABLE WRITE</text>
+  <text x="612" y="266" text-anchor="middle" fill="#1E293B" font-size="16.5" font-weight="700">Message Store</text>
+  <text x="612" y="290" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">(channel_id, seq_id)</text>
+  <text x="612" y="311" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">Dedup by msg_uuid · ACK Sender</text>
+
+  <!-- Subcard 2: Presence Lookup -->
+  <rect x="500" y="346" width="224" height="106" rx="12" fill="#FFFFFF" stroke="#B85028" stroke-width="2.4"/>
+  <text x="612" y="374" text-anchor="middle" fill="#B85028" font-size="12.5" font-weight="700">STEP 2 · SESSION MAP</text>
+  <text x="612" y="400" text-anchor="middle" fill="#1E293B" font-size="16.5" font-weight="700">Redis Presence</text>
+  <text x="612" y="426" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">user_B → gw_B | offline</text>
+
+  <!-- Subcard 3: Group Fanout note -->
+  <rect x="500" y="472" width="224" height="80" rx="12" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.8"/>
+  <text x="612" y="502" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="700">Fan-out Strategy</text>
+  <text x="612" y="526" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">Push &lt;500 members · Pull large</text>
+
+  <!-- ==================== FORK ARROWS CORE -> ONLINE / OFFLINE ==================== -->
+  <!-- Online Path (Teal) -->
+  <path d="M 746 310 L 796 310 Q 806 310 806 300 L 806 230 Q 806 220 816 220 L 846 220" fill="none" stroke="#245A5E" stroke-width="3.4" marker-end="url(#arr-teal)"/>
+  <rect x="756" y="180" width="84" height="26" rx="13" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.6"/>
+  <text x="798" y="198" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">ONLINE</text>
+
+  <!-- Offline Path (Ochre) -->
+  <path d="M 746 410 L 796 410 Q 806 410 806 420 L 806 466 Q 806 476 816 476 L 846 476" fill="none" stroke="#B87D2A" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arr-ochre)"/>
+  <rect x="756" y="494" width="84" height="26" rx="13" fill="#FAF7F2" stroke="#B87D2A" stroke-width="1.6"/>
+  <text x="798" y="512" text-anchor="middle" fill="#B87D2A" font-size="12" font-weight="700">OFFLINE</text>
+
+  <!-- ==================== 4A. ONLINE FAST PATH ==================== -->
+  <g clip-path="url(#clip-online)">
+    <rect x="854" y="114" width="362" height="212" fill="#FFFFFF"/>
+    <rect x="854" y="114" width="362" height="44" fill="#245A5E"/>
+  </g>
+  <rect x="854" y="114" width="362" height="212" rx="16" fill="none" stroke="#245A5E" stroke-width="2.8"/>
+  <text x="1035" y="142" text-anchor="middle" fill="#FAF7F2" font-size="15.5" font-weight="700">HOT PATH · LIVE SOCKET PUSH (&lt;80ms)</text>
+
+  <rect x="878" y="182" width="132" height="88" rx="10" fill="#D9E6E5" stroke="#245A5E" stroke-width="2"/>
+  <text x="944" y="216" text-anchor="middle" fill="#1E293B" font-size="15" font-weight="700">WS Gateway B</text>
+  <text x="944" y="240" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="600">Pub/Sub Shard</text>
+
+  <path d="M 1010 226 L 1054 226" fill="none" stroke="#245A5E" stroke-width="2.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="1062" y="182" width="132" height="88" rx="10" fill="#FAF7F2" stroke="#1E293B" stroke-width="2.2"/>
+  <text x="1128" y="216" text-anchor="middle" fill="#1E293B" font-size="15" font-weight="700">Recipient</text>
+  <text x="1128" y="240" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">Device B · Active</text>
+
+  <text x="1035" y="302" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Multi-device fan-out: push to every active socket</text>
+
+  <!-- ==================== 4B. OFFLINE PUSH + CATCH-UP SYNC ==================== -->
+  <g clip-path="url(#clip-offline)">
+    <rect x="854" y="376" width="362" height="200" fill="#FFFFFF"/>
+    <rect x="854" y="376" width="362" height="44" fill="#B87D2A"/>
+  </g>
+  <rect x="854" y="376" width="362" height="200" rx="16" fill="none" stroke="#B87D2A" stroke-width="2.6"/>
+  <text x="1035" y="404" text-anchor="middle" fill="#FAF7F2" font-size="15.5" font-weight="700">OFFLINE PATH · PUSH + CURSOR SYNC</text>
+
+  <rect x="878" y="442" width="132" height="82" rx="10" fill="#FAF7F2" stroke="#B87D2A" stroke-width="2"/>
+  <text x="944" y="476" text-anchor="middle" fill="#1E293B" font-size="15" font-weight="700">Push Queue</text>
+  <text x="944" y="498" text-anchor="middle" fill="#B87D2A" font-size="12.5" font-weight="700">APNs / FCM</text>
+
+  <path d="M 1010 483 L 1054 483" fill="none" stroke="#B87D2A" stroke-width="2.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="1062" y="442" width="132" height="82" rx="10" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+  <text x="1128" y="474" text-anchor="middle" fill="#1E293B" font-size="15" font-weight="700">On Reconnect</text>
+  <text x="1128" y="498" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">GET seq &gt; last_id</text>
+
+  <text x="1035" y="554" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">No lost messages even if push notification drops</text>
+
+  <!-- Footer -->
+  <rect x="64" y="646" width="1152" height="44" rx="10" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="640" y="673" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="600">Reliability Invariant: Write to durable partitioned storage BEFORE pushing to sockets; clients reconcile gaps via monotonic per-channel seq_id.</text>
+</svg>

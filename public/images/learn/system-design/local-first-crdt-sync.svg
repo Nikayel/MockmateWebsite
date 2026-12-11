@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Local-First Sync Engine: Optimistic IndexedDB Writes, Offline Mutation Queue, and CRDT Convergence</title>
+  <desc id="desc">Diagram showing two devices editing a shared document offline and syncing asynchronously. Device A (top left) and Device B (bottom left) each write at 0ms directly to their local IndexedDB store and append operations to an Outbox Queue while offline. When connectivity returns, both sync deltas through the central Sync Server and Delta Log, applying a commutative CRDT merge so both devices deterministically converge to the exact same document state without data loss.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <clipPath id="clip-devA">
+      <rect x="64" y="96" width="388" height="236" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-devB">
+      <rect x="64" y="378" width="388" height="236" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-sync">
+      <rect x="536" y="168" width="280" height="374" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-converged">
+      <rect x="898" y="168" width="318" height="374" rx="16"/>
+    </clipPath>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#B87D2A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- Header -->
+  <text x="64" y="54" fill="#475569" font-size="13.5" font-weight="700" letter-spacing="1.4">LOCAL-FIRST ARCHITECTURE · 0MS LOCAL WRITES + DETERMINISTIC CRDT CONVERGENCE</text>
+
+  <!-- ==================== DEVICE A (TOP LEFT) ==================== -->
+  <g clip-path="url(#clip-devA)">
+    <rect x="64" y="96" width="388" height="236" fill="#FFFFFF"/>
+    <rect x="64" y="96" width="388" height="46" fill="#1E293B"/>
+  </g>
+  <rect x="64" y="96" width="388" height="236" rx="16" fill="none" stroke="#1E293B" stroke-width="2.6"/>
+  <text x="90" y="126" fill="#FAF7F2" font-size="16" font-weight="700">Device A · Laptop</text>
+  <text x="428" y="126" text-anchor="end" fill="#D9E6E5" font-size="12.5" font-weight="700">0ms Optimistic UI</text>
+
+  <rect x="86" y="162" width="164" height="82" rx="10" fill="#D9E6E5" stroke="#245A5E" stroke-width="2"/>
+  <text x="168" y="191" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">LOCAL DB (SQLITE)</text>
+  <text x="168" y="216" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">title = "Q4 Plan"</text>
+  <text x="168" y="234" text-anchor="middle" fill="#475569" font-size="11.5" font-weight="600">HLC: 104@A</text>
+
+  <rect x="266" y="162" width="164" height="82" rx="10" fill="#FAF7F2" stroke="#1E293B" stroke-width="2"/>
+  <text x="348" y="191" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">OUTBOX QUEUE</text>
+  <text x="348" y="216" text-anchor="middle" fill="#B85028" font-size="14" font-weight="700">op_A1: set title</text>
+  <text x="348" y="234" text-anchor="middle" fill="#245A5E" font-size="11.5" font-weight="700">Online · Syncing</text>
+
+  <text x="258" y="294" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">UI reads straight from local store — zero network spinner</text>
+
+  <!-- ==================== DEVICE B (BOTTOM LEFT, OFFLINE) ==================== -->
+  <g clip-path="url(#clip-devB)">
+    <rect x="64" y="378" width="388" height="236" fill="#FFFFFF"/>
+    <rect x="64" y="378" width="388" height="46" fill="#B87D2A"/>
+  </g>
+  <rect x="64" y="378" width="388" height="236" rx="16" fill="none" stroke="#B87D2A" stroke-width="2.6"/>
+  <text x="90" y="408" fill="#FAF7F2" font-size="16" font-weight="700">Device B · Flight Mode</text>
+  <text x="428" y="408" text-anchor="end" fill="#FAF7F2" font-size="12.5" font-weight="700">Offline Queue</text>
+
+  <rect x="86" y="444" width="164" height="82" rx="10" fill="#FAF7F2" stroke="#B87D2A" stroke-width="2"/>
+  <text x="168" y="473" text-anchor="middle" fill="#B87D2A" font-size="12" font-weight="700">LOCAL DB (IDB)</text>
+  <text x="168" y="498" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">tags += "urgent"</text>
+  <text x="168" y="516" text-anchor="middle" fill="#475569" font-size="11.5" font-weight="600">HLC: 105@B</text>
+
+  <rect x="266" y="444" width="164" height="82" rx="10" fill="#EDE7DC" stroke="#B87D2A" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="348" y="473" text-anchor="middle" fill="#B87D2A" font-size="12" font-weight="700">PENDING OUTBOX</text>
+  <text x="348" y="498" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="700">op_B1: add tag</text>
+  <text x="348" y="516" text-anchor="middle" fill="#475569" font-size="11.5" font-weight="600">Flushes on Wi-Fi</text>
+
+  <text x="258" y="576" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Edits persist across tab close &amp; offline sessions</text>
+
+  <!-- ==================== ARROWS DEVICES -> SYNC SERVER ==================== -->
+  <path d="M 452 214 C 492 214, 492 310, 528 310" fill="none" stroke="#245A5E" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+  <path d="M 452 496 C 492 496, 492 400, 528 400" fill="none" stroke="#B87D2A" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arr-ochre)"/>
+
+  <!-- ==================== CENTER: SYNC SERVER & DELTA LOG ==================== -->
+  <g clip-path="url(#clip-sync)">
+    <rect x="536" y="168" width="280" height="374" fill="#EDE7DC"/>
+    <rect x="536" y="168" width="280" height="54" fill="#1E293B"/>
+  </g>
+  <rect x="536" y="168" width="280" height="374" rx="16" fill="none" stroke="#1E293B" stroke-width="3"/>
+  <text x="676" y="202" text-anchor="middle" fill="#FAF7F2" font-size="17.5" font-weight="700">Sync Relay &amp; Log</text>
+
+  <rect x="560" y="244" width="232" height="122" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <text x="676" y="272" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">ORDERED DELTA LOG</text>
+  <rect x="578" y="286" width="196" height="28" rx="6" fill="#D9E6E5"/>
+  <text x="676" y="305" text-anchor="middle" fill="#1E293B" font-size="12.5" font-weight="700">seq 501 · op_A1 (title)</text>
+  <rect x="578" y="322" width="196" height="28" rx="6" fill="#FAF7F2" stroke="#B87D2A" stroke-width="1.4"/>
+  <text x="676" y="341" text-anchor="middle" fill="#1E293B" font-size="12.5" font-weight="700">seq 502 · op_B1 (tag)</text>
+
+  <rect x="560" y="388" width="232" height="128" rx="12" fill="#FFFFFF" stroke="#B85028" stroke-width="2.4"/>
+  <text x="676" y="418" text-anchor="middle" fill="#B85028" font-size="12.5" font-weight="700">COMMUTATIVE MERGE</text>
+  <text x="676" y="446" text-anchor="middle" fill="#1E293B" font-size="15.5" font-weight="700">LWW-Map + RGA</text>
+  <text x="676" y="472" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">merge(A, B) == merge(B, A)</text>
+  <text x="676" y="496" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">Idempotent · Order-Independent</text>
+
+  <!-- Arrow Sync -> Converged -->
+  <path d="M 816 355 L 890 355" fill="none" stroke="#245A5E" stroke-width="3.6" marker-end="url(#arr-teal)"/>
+  <rect x="822" y="314" width="66" height="26" rx="13" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.5"/>
+  <text x="855" y="332" text-anchor="middle" fill="#245A5E" font-size="11.5" font-weight="700">Deltas</text>
+
+  <!-- ==================== RIGHT: CONVERGED STATE ==================== -->
+  <g clip-path="url(#clip-converged)">
+    <rect x="898" y="168" width="318" height="374" fill="#FFFFFF"/>
+    <rect x="898" y="168" width="318" height="54" fill="#245A5E"/>
+  </g>
+  <rect x="898" y="168" width="318" height="374" rx="16" fill="none" stroke="#245A5E" stroke-width="3"/>
+  <text x="1057" y="202" text-anchor="middle" fill="#FAF7F2" font-size="17.5" font-weight="700">Converged State ✓</text>
+
+  <!-- Merged Document Card -->
+  <rect x="924" y="246" width="266" height="162" rx="12" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.2"/>
+  <text x="1057" y="276" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">BOTH DEVICES IDENTICAL</text>
+  <rect x="944" y="294" width="226" height="40" rx="8" fill="#FFFFFF" stroke="#245A5E" stroke-width="1.6"/>
+  <text x="1057" y="319" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">title: "Q4 Plan" (A)</text>
+  <rect x="944" y="348" width="226" height="40" rx="8" fill="#FFFFFF" stroke="#B87D2A" stroke-width="1.6"/>
+  <text x="1057" y="373" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">tags: ["urgent"] (B)</text>
+
+  <!-- Compaction / Tombstone note -->
+  <rect x="924" y="432" width="266" height="84" rx="12" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.8"/>
+  <text x="1057" y="462" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">Snapshot + Tombstone GC</text>
+  <text x="1057" y="488" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">Bounds memory &amp; cold-sync size</text>
+
+  <!-- Footer -->
+  <rect x="64" y="646" width="1152" height="44" rx="10" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="640" y="673" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="600">Strong Eventual Consistency: Any two replicas that receive the same set of operations in any order converge to the exact same state.</text>
+</svg>

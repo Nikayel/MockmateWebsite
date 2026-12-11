@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Raft Consensus: Leader Election, Log Replication, and Quorum Commit</title>
+  <desc id="desc">Left-to-right diagram of Raft consensus in a 5-node cluster during Term 4. A Client sends a write command to the Elected Leader (Node 1), which appends entry index 42 to its replicated log and broadcasts AppendEntries RPCs. Three healthy nodes (Leader plus Followers 2 and 3) form a majority quorum (3 of 5), advancing the Commit Index and applying to the state machine even while Follower 4 lags and Follower 5 is partitioned.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <pattern id="hatch-muted" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#64748B" stroke-opacity="0.18" stroke-width="4"/>
+    </pattern>
+    <clipPath id="clip-leader">
+      <rect x="272" y="138" width="332" height="444" rx="16"/>
+    </clipPath>
+    <clipPath id="clip-f2">
+      <rect x="748" y="92" width="444" height="122" rx="14"/>
+    </clipPath>
+    <clipPath id="clip-f3">
+      <rect x="748" y="236" width="444" height="122" rx="14"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#B87D2A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- Header Band -->
+  <text x="64" y="54" fill="#475569" font-size="13.5" font-weight="700" letter-spacing="1.4">CONSENSUS PROTOCOL · 5-NODE CLUSTER (N = 5, QUORUM = 3)</text>
+  <rect x="424" y="76" width="180" height="32" rx="16" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="514" y="97" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="700">TERM 4 · COMMIT #42</text>
+
+  <!-- ==================== 1. CLIENT CARD ==================== -->
+  <rect x="64" y="258" width="144" height="196" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <rect x="64" y="258" width="144" height="12" rx="6" fill="#1E293B"/>
+  <!-- Client terminal glyph -->
+  <g transform="translate(114, 294)" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="2" width="40" height="32" rx="5" fill="#EDE7DC"/>
+    <path d="M 10 13 L 17 18 L 10 23"/>
+    <path d="M 21 23 H 32"/>
+  </g>
+  <text x="136" y="356" text-anchor="middle" fill="#1E293B" font-size="18" font-weight="700">Client</text>
+  <rect x="82" y="376" width="108" height="28" rx="6" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="136" y="395" text-anchor="middle" fill="#B85028" font-size="13" font-weight="700">SET x = 9</text>
+  <text x="136" y="432" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">Linearizable ACK</text>
+
+  <!-- Client -> Leader Arrows -->
+  <path d="M 208 332 L 264 332" fill="none" stroke="#1E293B" stroke-width="3" marker-end="url(#arr-ink)"/>
+  <text x="236" y="320" text-anchor="middle" fill="#1E293B" font-size="12.5" font-weight="700">1. Write</text>
+  <path d="M 268 384 L 214 384" fill="none" stroke="#245A5E" stroke-width="2.8" marker-end="url(#arr-teal)"/>
+  <text x="240" y="405" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">4. OK</text>
+
+  <!-- ==================== 2. LEADER NODE ==================== -->
+  <g clip-path="url(#clip-leader)">
+    <rect x="272" y="138" width="332" height="444" fill="#EDE7DC"/>
+    <rect x="272" y="138" width="332" height="64" fill="#1E293B"/>
+  </g>
+  <rect x="272" y="138" width="332" height="444" rx="16" fill="none" stroke="#1E293B" stroke-width="3.5"/>
+
+  <!-- Crown Badge -->
+  <g transform="translate(296, 155)" fill="none" stroke="#FAF7F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 3 22 L 6 8 L 14 15 L 20 5 L 26 15 L 34 8 L 37 22 Z" fill="#B85028" stroke="#FAF7F2"/>
+  </g>
+  <text x="454" y="177" text-anchor="middle" fill="#FAF7F2" font-size="20" font-weight="700">Leader · Node 1</text>
+
+  <!-- Leader Log Strip -->
+  <rect x="296" y="224" width="284" height="148" rx="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2"/>
+  <text x="314" y="250" fill="#475569" font-size="12" font-weight="700" letter-spacing="0.6">WAL LOG</text>
+  <text x="562" y="250" text-anchor="end" fill="#245A5E" font-size="12" font-weight="700">commitIdx = 42</text>
+
+  <!-- Log Cells: #40, #41, #42 -->
+  <rect x="314" y="266" width="76" height="58" rx="8" fill="#D9E6E5" stroke="#245A5E" stroke-width="2"/>
+  <text x="352" y="290" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">#40 · T3</text>
+  <text x="352" y="312" text-anchor="middle" fill="#1E293B" font-size="13.5" font-weight="700">y = 4</text>
+
+  <rect x="400" y="266" width="76" height="58" rx="8" fill="#D9E6E5" stroke="#245A5E" stroke-width="2"/>
+  <text x="438" y="290" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">#41 · T4</text>
+  <text x="438" y="312" text-anchor="middle" fill="#1E293B" font-size="13.5" font-weight="700">z = 1</text>
+
+  <rect x="486" y="266" width="78" height="58" rx="8" fill="#FAF7F2" stroke="#B85028" stroke-width="2.6"/>
+  <text x="525" y="290" text-anchor="middle" fill="#B85028" font-size="12" font-weight="700">#42 · T4</text>
+  <text x="525" y="312" text-anchor="middle" fill="#1E293B" font-size="13.5" font-weight="700">x = 9</text>
+
+  <text x="438" y="352" text-anchor="middle" fill="#245A5E" font-size="13" font-weight="700">fsync local + matchIndex tracked</text>
+
+  <!-- State Machine Apply Card -->
+  <rect x="296" y="394" width="284" height="84" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.4"/>
+  <text x="438" y="426" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">State Machine Apply</text>
+  <text x="438" y="452" text-anchor="middle" fill="#245A5E" font-size="13.5" font-weight="600">Only after 3/5 quorum ACKs</text>
+
+  <!-- Vote Tally Pill -->
+  <rect x="314" y="502" width="248" height="54" rx="27" fill="#245A5E"/>
+  <text x="438" y="527" text-anchor="middle" fill="#FAF7F2" font-size="15.5" font-weight="700">Quorum Reached: 3 / 5</text>
+  <text x="438" y="546" text-anchor="middle" fill="#D9E6E5" font-size="12" font-weight="600">Self (1) + Node 2 + Node 3</text>
+
+  <!-- ==================== FANOUT ARROWS LEADER -> FOLLOWERS ==================== -->
+  <!-- Quorum dashed bracket label -->
+  <rect x="614" y="316" width="122" height="52" rx="10" fill="#FAF7F2" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="675" y="338" text-anchor="middle" fill="#1E293B" font-size="12.5" font-weight="700">2. AppendEntries</text>
+  <text x="675" y="357" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">3. Quorum ACK</text>
+
+  <!-- Path to Follower 2 (Committed) -->
+  <path d="M 604 260 C 668 260, 672 152, 740 152" fill="none" stroke="#245A5E" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+  <!-- Path to Follower 3 (Committed) -->
+  <path d="M 604 298 L 740 298" fill="none" stroke="#245A5E" stroke-width="3.2" marker-end="url(#arr-teal)"/>
+  <!-- Path to Follower 4 (Lagging / In-flight) -->
+  <path d="M 604 420 C 666 420, 676 446, 740 446" fill="none" stroke="#B87D2A" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arr-ochre)"/>
+  <!-- Path to Follower 5 (Partitioned X) -->
+  <path d="M 604 468 C 662 468, 670 590, 736 590" fill="none" stroke="#64748B" stroke-width="2.4" stroke-dasharray="6 6"/>
+  <!-- Red/Terracotta Partition Cut -->
+  <circle cx="678" cy="542" r="15" fill="#B85028" stroke="#FAF7F2" stroke-width="2.5"/>
+  <path d="M 672 536 L 684 548 M 684 536 L 672 548" fill="none" stroke="#FAF7F2" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- ==================== 3. FOLLOWER STACK (RIGHT) ==================== -->
+  <!-- Quorum Frame around F2 + F3 -->
+  <rect x="734" y="78" width="472" height="294" rx="18" fill="none" stroke="#245A5E" stroke-width="2.2" stroke-dasharray="8 5"/>
+  <rect x="978" y="66" width="210" height="24" rx="12" fill="#245A5E"/>
+  <text x="1083" y="82" text-anchor="middle" fill="#FAF7F2" font-size="11.5" font-weight="700" letter-spacing="0.5">QUORUM PEERS (COMMITTED)</text>
+
+  <!-- Follower 2 -->
+  <g clip-path="url(#clip-f2)">
+    <rect x="748" y="92" width="444" height="122" fill="#FFFFFF"/>
+    <rect x="748" y="92" width="12" height="122" fill="#245A5E"/>
+  </g>
+  <rect x="748" y="92" width="444" height="122" rx="14" fill="none" stroke="#245A5E" stroke-width="2.4"/>
+  <text x="778" y="128" fill="#1E293B" font-size="17.5" font-weight="700">Follower · Node 2</text>
+  <text x="778" y="152" fill="#245A5E" font-size="13.5" font-weight="600">Synced · ACK #42</text>
+  <!-- Mini Log -->
+  <rect x="974" y="114" width="60" height="44" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="1004" y="141" text-anchor="middle" fill="#1E293B" font-size="13" font-weight="700">#40</text>
+  <rect x="1042" y="114" width="60" height="44" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="1072" y="141" text-anchor="middle" fill="#1E293B" font-size="13" font-weight="700">#41</text>
+  <rect x="1110" y="114" width="60" height="44" rx="6" fill="#245A5E"/>
+  <text x="1140" y="141" text-anchor="middle" fill="#FAF7F2" font-size="13" font-weight="700">#42 ✓</text>
+  <text x="1072" y="186" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="600">PrevLogIndex = 41 matched</text>
+
+  <!-- Follower 3 -->
+  <g clip-path="url(#clip-f3)">
+    <rect x="748" y="236" width="444" height="122" fill="#FFFFFF"/>
+    <rect x="748" y="236" width="12" height="122" fill="#245A5E"/>
+  </g>
+  <rect x="748" y="236" width="444" height="122" rx="14" fill="none" stroke="#245A5E" stroke-width="2.4"/>
+  <text x="778" y="272" fill="#1E293B" font-size="17.5" font-weight="700">Follower · Node 3</text>
+  <text x="778" y="296" fill="#245A5E" font-size="13.5" font-weight="600">Synced · ACK #42</text>
+  <!-- Mini Log -->
+  <rect x="974" y="258" width="60" height="44" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="1004" y="285" text-anchor="middle" fill="#1E293B" font-size="13" font-weight="700">#40</text>
+  <rect x="1042" y="258" width="60" height="44" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.8"/>
+  <text x="1072" y="285" text-anchor="middle" fill="#1E293B" font-size="13" font-weight="700">#41</text>
+  <rect x="1110" y="258" width="60" height="44" rx="6" fill="#245A5E"/>
+  <text x="1140" y="285" text-anchor="middle" fill="#FAF7F2" font-size="13" font-weight="700">#42 ✓</text>
+  <text x="1072" y="330" text-anchor="middle" fill="#475569" font-size="12" font-weight="600">Majority reached · failover-safe</text>
+
+  <!-- Follower 4 (Lagging) -->
+  <rect x="748" y="394" width="444" height="106" rx="14" fill="#FFFFFF" stroke="#B87D2A" stroke-width="2.2"/>
+  <text x="778" y="432" fill="#1E293B" font-size="17" font-weight="700">Follower · Node 4</text>
+  <text x="778" y="456" fill="#B87D2A" font-size="13.5" font-weight="700">Catching up (async)</text>
+  <rect x="974" y="420" width="60" height="44" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.6"/>
+  <text x="1004" y="447" text-anchor="middle" fill="#1E293B" font-size="13" font-weight="700">#40</text>
+  <rect x="1042" y="420" width="60" height="44" rx="6" fill="#EDE7DC" stroke="#B87D2A" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="1072" y="447" text-anchor="middle" fill="#B87D2A" font-size="13" font-weight="700">#41…</text>
+  <rect x="1110" y="420" width="60" height="44" rx="6" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <text x="1140" y="447" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">—</text>
+
+  <!-- Follower 5 (Partitioned / Stale) -->
+  <rect x="748" y="528" width="444" height="114" rx="14" fill="#D6D1C7" stroke="#64748B" stroke-width="2.2" stroke-dasharray="8 5"/>
+  <rect x="748" y="528" width="444" height="114" rx="14" fill="url(#hatch-muted)"/>
+  <text x="778" y="568" fill="#475569" font-size="17" font-weight="700">Node 5 (Partitioned)</text>
+  <text x="778" y="594" fill="#B85028" font-size="13.5" font-weight="700">Stale Term 3 · Cannot win election</text>
+  <text x="778" y="620" fill="#475569" font-size="12.5" font-weight="600">Truncated on heal via Log Matching</text>
+
+  <!-- Footer Principle Caption -->
+  <rect x="64" y="652" width="1152" height="42" rx="10" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="640" y="678" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="600">Election Safety + Log Matching: Any future leader elected by a majority (3/5) must hold committed entry #42.</text>
+</svg>

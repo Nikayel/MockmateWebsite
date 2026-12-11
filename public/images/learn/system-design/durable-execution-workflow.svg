@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">Durable Execution: Event-Sourced Workflow History and Deterministic Crash Replay</title>
+  <desc id="desc">Diagram showing how a durable execution engine survives a worker crash mid-workflow. Top row shows Worker A completing Step 1 (Reserve Stock) and Step 2 (Charge Card), appending immutable results to the center Event History Store, then crashing before Step 3. Bottom row shows Worker B picking up the workflow, deterministically replaying cached results for Steps 1 and 2 without re-charging the card, and executing only Step 3 (Ship Order).</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.4" fill="#DDD6C8"/>
+    </pattern>
+    <pattern id="hatch-muted" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#64748B" stroke-opacity="0.18" stroke-width="4"/>
+    </pattern>
+    <clipPath id="clip-history">
+      <rect x="80" y="280" width="1120" height="148" rx="16"/>
+    </clipPath>
+    <marker id="arr-ink" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#245A5E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-terra" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 2 2 L 11 7 L 2 12" fill="none" stroke="#B85028" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas & Drafting Grid -->
+  <rect width="1280" height="720" fill="#FAF7F2"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+
+  <!-- Header -->
+  <text x="80" y="52" fill="#475569" font-size="13.5" font-weight="700" letter-spacing="1.4">DURABLE EXECUTION · DETERMINISTIC REPLAY OVER APPEND-ONLY EVENT LOG</text>
+
+  <!-- ==================== TOP LANE: WORKER A (RUN 1 -> CRASH) ==================== -->
+  <rect x="80" y="76" width="176" height="126" rx="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <rect x="80" y="76" width="176" height="34" rx="14" fill="#1E293B"/>
+  <rect x="80" y="96" width="176" height="14" fill="#1E293B"/>
+  <text x="168" y="99" text-anchor="middle" fill="#FAF7F2" font-size="14" font-weight="700">RUN 1 · WORKER A</text>
+  <text x="168" y="142" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">Order #8492</text>
+  <text x="168" y="168" text-anchor="middle" fill="#B85028" font-size="13" font-weight="700">OOM Killed at t = 4.2s</text>
+
+  <!-- Worker A Step 1 -->
+  <rect x="304" y="88" width="214" height="102" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.4"/>
+  <text x="411" y="120" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">ACTIVITY 1 · EXECUTED</text>
+  <text x="411" y="146" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">Reserve Stock</text>
+  <text x="411" y="170" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">hold_id = "h_91"</text>
+
+  <!-- Worker A Step 2 -->
+  <rect x="572" y="88" width="214" height="102" rx="12" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.4"/>
+  <text x="679" y="120" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">ACTIVITY 2 · EXECUTED</text>
+  <text x="679" y="146" text-anchor="middle" fill="#1E293B" font-size="17" font-weight="700">Charge Card ($89)</text>
+  <text x="679" y="170" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">tx_id = "ch_440"</text>
+
+  <!-- Worker A Crash Box -->
+  <rect x="852" y="88" width="348" height="102" rx="12" fill="#D6D1C7" stroke="#B85028" stroke-width="2.4" stroke-dasharray="8 5"/>
+  <rect x="852" y="88" width="348" height="102" rx="12" fill="url(#hatch-muted)"/>
+  <circle cx="886" cy="139" r="18" fill="#B85028"/>
+  <path d="M 879 132 L 893 146 M 893 132 L 879 146" fill="none" stroke="#FAF7F2" stroke-width="2.8" stroke-linecap="round"/>
+  <text x="1044" y="132" text-anchor="middle" fill="#1E293B" font-size="17.5" font-weight="700">Worker A Crashes</text>
+  <text x="1044" y="158" text-anchor="middle" fill="#B85028" font-size="13.5" font-weight="700">RAM lost · Step 3 never started</text>
+
+  <!-- Horizontal arrows Run 1 -->
+  <path d="M 256 139 L 298 139" fill="none" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-ink)"/>
+  <path d="M 518 139 L 566 139" fill="none" stroke="#1E293B" stroke-width="2.8" marker-end="url(#arr-ink)"/>
+  <path d="M 786 139 L 844 139" fill="none" stroke="#B85028" stroke-width="2.8" stroke-dasharray="6 4" marker-end="url(#arr-terra)"/>
+
+  <!-- Down arrows persisting to History -->
+  <path d="M 411 190 L 411 272" fill="none" stroke="#245A5E" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="421" y="218" width="102" height="24" rx="6" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.4"/>
+  <text x="472" y="234" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">Append #1</text>
+
+  <path d="M 679 190 L 679 272" fill="none" stroke="#245A5E" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="689" y="218" width="102" height="24" rx="6" fill="#FAF7F2" stroke="#D5CCB9" stroke-width="1.4"/>
+  <text x="740" y="234" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">Append #2</text>
+
+  <!-- ==================== CENTER BAND: DURABLE EVENT HISTORY STORE ==================== -->
+  <g clip-path="url(#clip-history)">
+    <rect x="80" y="280" width="1120" height="148" fill="#EDE7DC"/>
+    <rect x="80" y="280" width="1120" height="44" fill="#1E293B"/>
+  </g>
+  <rect x="80" y="280" width="1120" height="148" rx="16" fill="none" stroke="#1E293B" stroke-width="3"/>
+  <text x="108" y="308" fill="#FAF7F2" font-size="16" font-weight="700" letter-spacing="0.4">DURABLE EVENT HISTORY (APPEND-ONLY WAL)</text>
+  <text x="1172" y="308" text-anchor="end" fill="#D9E6E5" font-size="13.5" font-weight="600">Source of Truth · Survives Worker Restarts</text>
+
+  <!-- Event 0 -->
+  <rect x="104" y="340" width="174" height="68" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <text x="191" y="366" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">EVENT #0</text>
+  <text x="191" y="390" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">WorkflowStarted</text>
+
+  <!-- Event 1 -->
+  <rect x="304" y="340" width="214" height="68" rx="10" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.2"/>
+  <text x="411" y="366" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">EVENT #1 · COMMITTED</text>
+  <text x="411" y="390" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">StockReserved ("h_91")</text>
+
+  <!-- Event 2 -->
+  <rect x="572" y="340" width="214" height="68" rx="10" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.2"/>
+  <text x="679" y="366" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">EVENT #2 · COMMITTED</text>
+  <text x="679" y="390" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">CardCharged ("ch_440")</text>
+
+  <!-- Event 3 (Appended by Run 2) -->
+  <rect x="852" y="340" width="322" height="68" rx="10" fill="#FAF7F2" stroke="#B85028" stroke-width="2.4"/>
+  <text x="1013" y="366" text-anchor="middle" fill="#B85028" font-size="12" font-weight="700">EVENT #3 · APPENDED BY RUN 2</text>
+  <text x="1013" y="390" text-anchor="middle" fill="#1E293B" font-size="14.5" font-weight="700">OrderShipped ("trk_782")</text>
+
+  <!-- ==================== REPLAY ARROWS HISTORY -> WORKER B ==================== -->
+  <!-- Replay Event 1 -->
+  <path d="M 411 428 L 411 510" fill="none" stroke="#245A5E" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#arr-teal)"/>
+  <rect x="421" y="454" width="124" height="24" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.4"/>
+  <text x="483" y="470" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">Replay Cached</text>
+
+  <!-- Replay Event 2 -->
+  <path d="M 679 428 L 679 510" fill="none" stroke="#245A5E" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#arr-teal)"/>
+  <rect x="689" y="454" width="124" height="24" rx="6" fill="#D9E6E5" stroke="#245A5E" stroke-width="1.4"/>
+  <text x="751" y="470" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">Skip Side-Effect</text>
+
+  <!-- Write Event 3 UP from Run 2 -->
+  <path d="M 1013 516 L 1013 434" fill="none" stroke="#B85028" stroke-width="3.2" marker-end="url(#arr-terra)"/>
+  <rect x="1024" y="454" width="106" height="24" rx="6" fill="#FAF7F2" stroke="#B85028" stroke-width="1.5"/>
+  <text x="1077" y="470" text-anchor="middle" fill="#B85028" font-size="12" font-weight="700">Append #3</text>
+
+  <!-- ==================== BOTTOM LANE: WORKER B (RUN 2 -> RESUME) ==================== -->
+  <rect x="80" y="506" width="176" height="126" rx="14" fill="#FFFFFF" stroke="#245A5E" stroke-width="2.5"/>
+  <rect x="80" y="506" width="176" height="34" rx="14" fill="#245A5E"/>
+  <rect x="80" y="526" width="176" height="14" fill="#245A5E"/>
+  <text x="168" y="529" text-anchor="middle" fill="#FAF7F2" font-size="14" font-weight="700">RUN 2 · WORKER B</text>
+  <text x="168" y="572" text-anchor="middle" fill="#1E293B" font-size="16" font-weight="700">Warm Takeover</text>
+  <text x="168" y="598" text-anchor="middle" fill="#245A5E" font-size="13" font-weight="700">Rebuilds Stack in 4ms</text>
+
+  <!-- Worker B Step 1 (Replayed) -->
+  <rect x="304" y="518" width="214" height="102" rx="12" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.2"/>
+  <text x="411" y="548" text-anchor="middle" fill="#245A5E" font-size="12.5" font-weight="700">REPLAYED · 0 RPCs</text>
+  <text x="411" y="574" text-anchor="middle" fill="#1E293B" font-size="16.5" font-weight="700">Reserve Stock</text>
+  <text x="411" y="598" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Returns "h_91" locally</text>
+
+  <!-- Worker B Step 2 (Replayed) -->
+  <rect x="572" y="518" width="214" height="102" rx="12" fill="#D9E6E5" stroke="#245A5E" stroke-width="2.2"/>
+  <text x="679" y="548" text-anchor="middle" fill="#245A5E" font-size="12" font-weight="700">REPLAYED · NO RE-CHARGE</text>
+  <text x="679" y="574" text-anchor="middle" fill="#1E293B" font-size="16.5" font-weight="700">Charge Card ($89)</text>
+  <text x="679" y="598" text-anchor="middle" fill="#475569" font-size="13" font-weight="600">Returns "ch_440" locally</text>
+
+  <!-- Worker B Step 3 (Live Execution!) -->
+  <rect x="852" y="518" width="348" height="102" rx="12" fill="#FFFFFF" stroke="#B85028" stroke-width="3"/>
+  <text x="1026" y="548" text-anchor="middle" fill="#B85028" font-size="12.5" font-weight="700">ACTIVITY 3 · LIVE EXECUTION</text>
+  <text x="1026" y="574" text-anchor="middle" fill="#1E293B" font-size="18" font-weight="700">Ship Order &amp; Complete ✓</text>
+  <text x="1026" y="598" text-anchor="middle" fill="#475569" font-size="13.5" font-weight="600">Calls carrier API once · idempotent</text>
+
+  <!-- Horizontal arrows Run 2 -->
+  <path d="M 256 569 L 298 569" fill="none" stroke="#245A5E" stroke-width="2.8" marker-end="url(#arr-teal)"/>
+  <path d="M 518 569 L 566 569" fill="none" stroke="#245A5E" stroke-width="2.8" marker-end="url(#arr-teal)"/>
+  <path d="M 786 569 L 844 569" fill="none" stroke="#B85028" stroke-width="3" marker-end="url(#arr-terra)"/>
+
+  <!-- Footer Principle -->
+  <rect x="80" y="654" width="1120" height="40" rx="10" fill="#EDE7DC" stroke="#D5CCB9" stroke-width="1.6"/>
+  <text x="640" y="679" text-anchor="middle" fill="#1E293B" font-size="14" font-weight="600">Determinism Rule: Workflow code must never read wall-clock time, random UUIDs, or direct network I/O outside recorded Activities.</text>
+</svg>
