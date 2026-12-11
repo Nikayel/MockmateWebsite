@@ -5,7 +5,8 @@ import type { ChatGenerationContext } from "./generation-context"
 export function createChatRegenerator(
   input: ChatGenerationContext
 ): (hint: string) => Promise<string> {
-  const { request, systemPrompt, fullUserMessage, history, userId, currentPhase, signal } = input
+  const { request, systemPrompt, fullUserMessage, history, userId, userTier, currentPhase, signal } =
+    input
   const { role, sessionId } = request
   const complexity: TaskComplexity = role == "interviewer" ? "dialogue" : "code"
   // Regeneration function for the retry loop
@@ -42,6 +43,7 @@ Generate a compliant response NOW:`
       {
         complexity,
         userId,
+        userTier,
         sessionId,
         generationId: request.generationId,
         scenarioId: request.scenarioId,

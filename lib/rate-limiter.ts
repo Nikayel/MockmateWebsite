@@ -48,6 +48,20 @@ export interface RateLimitResult {
   code?: string // Machine-readable error code for frontend
 }
 
+/**
+ * Thrown by the AI provider layer when this module refuses a model call. It carries the refusal so
+ * a route can answer 429 with the code the client uses to choose between "wait a moment" and an
+ * upgrade offer. A plain Error lost all of that and reached the candidate as a generic 500.
+ */
+export class AiRateLimitError extends Error {
+  readonly result: RateLimitResult
+  constructor(result: RateLimitResult) {
+    super(result.message || "Rate limit exceeded")
+    this.name = "AiRateLimitError"
+    this.result = result
+  }
+}
+
 // In-memory sliding window for fast rate limiting (fallback for development)
 interface WindowEntry {
   timestamp: number
@@ -627,8 +641,17 @@ export async function endRequestTracking(userId: string): Promise<void> {
  * Build a rate limit error response with detailed info for frontend
  */
 export function buildRateLimitResponse(result: RateLimitResult): Response {
-  return new Response(
-    JSON.stringify({
+  const { body, headers } = rateLimitRefusal(result)
+  return new Response(JSON.stringify(body), {
+    status: 429,
+    headers: { "Content-Type": "application/json", ...headers },
+  })
+}
+
+/** The 429 body and headers for a refusal, for routes that answer through NextResponse. */
+export function rateLimitRefusal(result: RateLimitResult) {
+  return {
+    body: {
       error: result.message,
       code: result.code || "RATE_LIMIT_EXCEEDED",
       type: result.reason,
@@ -636,11 +659,8 @@ export function buildRateLimitResponse(result: RateLimitResult): Response {
       retryAfter: result.retryAfterSeconds,
       currentUsage: result.currentUsage,
       limit: result.limit,
-    }),
-    {
-      status: 429,
-      headers: {
-        "Content-Type": "application/json",
+    },
+    headers: {
         "Retry-After": String(result.retryAfterSeconds || 60),
         "X-RateLimit-Limit": String(result.limit?.requestsPerMinute || 10),
         "X-RateLimit-Remaining": String(
@@ -652,7 +672,6 @@ export function buildRateLimitResponse(result: RateLimitResult): Response {
         "X-RateLimit-Reset": String(
           Math.ceil(Date.now() / 1000) + (result.retryAfterSeconds || 60)
         ),
-      },
-    }
-  )
+    },
+  }
 }

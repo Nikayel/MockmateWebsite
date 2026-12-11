@@ -37,6 +37,7 @@ import { trackUsageEvent, calculateCost } from "./usage-tracking"
 import { SYSTEM_USER_ID, type UsageServiceId } from "./usage/services"
 import { checkRequestCostAnomaly } from "./cost-anomaly-detection"
 import {
+  AiRateLimitError,
   checkRateLimit,
   startRequestTracking,
   endRequestTracking,
@@ -903,7 +904,7 @@ export async function generateAIResponse(
   if (userId && !skipRateLimit) {
     const rateLimitCheck = await checkRateLimit(userId, userTier, estimatedTokens)
     if (!rateLimitCheck.allowed) {
-      throw new Error(rateLimitCheck.message || "Rate limit exceeded")
+      throw new AiRateLimitError(rateLimitCheck)
     }
   }
 

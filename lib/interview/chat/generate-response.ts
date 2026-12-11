@@ -25,6 +25,7 @@ export async function generateValidatedChatResponse(input: ChatGenerationContext
     history,
     currentPhase,
     userId,
+    userTier,
     signal,
   } = input
   // Determine task complexity for provider selection
@@ -67,6 +68,7 @@ export async function generateValidatedChatResponse(input: ChatGenerationContext
         complexity,
         preferredProvider,
         userId,
+        userTier,
         sessionId,
         generationId: input.request.generationId,
         ...(input.request.scenarioId ? { scenarioId: input.request.scenarioId } : {}),

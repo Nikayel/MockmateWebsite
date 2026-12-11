@@ -853,6 +853,69 @@ describe("/api/chat route", () => {
     expect(enforceChatRateLimit).toHaveBeenCalledWith("user-1", "free")
   })
 
+  it("returns 429 with the limiter's code when the per-minute AI cap refuses the turn", async () => {
+    const { generateAIResponse } = await setupMocks()
+    const { POST } = await import("./route")
+    const { AiRateLimitError } = await import("@/lib/rate-limiter")
+
+    vi.mocked(generateAIResponse).mockRejectedValueOnce(
+      new AiRateLimitError({
+        allowed: false,
+        reason: "rate_limit",
+        code: "TOKEN_RATE_LIMIT_EXCEEDED",
+        retryAfterSeconds: 12,
+        message: "Token limit exceeded. 240,000 tokens/minute for free tier.",
+        tier: "free",
+      })
+    )
+
+    const response = await POST(
+      createRequest({
+        role: "partner",
+        message: "Can you explain my bug?",
+        currentCode: "function twoSum(nums, target) { return [] }",
+        scenarioTitle: "Two Sum",
+        scenarioType: "dsa",
+        sessionId: "session-1",
+        userId: "user-1",
+      })
+    )
+
+    // Not the generic 500: the client needs the code to offer Pro instead of "try again".
+    expect(response.status).toBe(429)
+    expect(response.data).toMatchObject({
+      code: "TOKEN_RATE_LIMIT_EXCEEDED",
+      tier: "free",
+      retryAfter: 12,
+    })
+    expect(response.headers.get("Retry-After")).toBe("12")
+  })
+
+  it("applies the caller's plan to the per-minute AI cap", async () => {
+    const { generateAIResponse } = await setupMocks()
+    const { enforceQuota } = await import("@/lib/quota-enforcement")
+    vi.mocked(enforceQuota).mockResolvedValue({ allowed: true, tier: "pro", userId: "user-1" })
+    const { POST } = await import("./route")
+
+    await POST(
+      createRequest({
+        role: "partner",
+        message: "Can you explain my bug?",
+        currentCode: "function twoSum(nums, target) { return [] }",
+        scenarioTitle: "Two Sum",
+        scenarioType: "dsa",
+        sessionId: "session-1",
+        userId: "user-1",
+      })
+    )
+
+    // Every call used to default to "free", so Pro accounts got the free cap.
+    expect(vi.mocked(generateAIResponse).mock.calls.length).toBeGreaterThan(0)
+    for (const call of vi.mocked(generateAIResponse).mock.calls) {
+      expect(call[3]).toMatchObject({ userTier: "pro" })
+    }
+  })
+
   it("returns the chat response without waiting on background conversation extraction", async () => {
     await setupMocks()
     const { shouldRunExtraction, extractConversationState } =

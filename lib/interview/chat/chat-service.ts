@@ -1,4 +1,5 @@
 import { registerResponseGeneration } from "@/lib/ai-response-feedback/generations"
+import type { RateLimitTier } from "@/lib/rate-limiter"
 import { shouldAcknowledgeWithReaction } from "../reactions/policy"
 import { buildInterviewCompletionResponse } from "../completion/response"
 import { buildChatRequestContext, type ChatRequestData } from "./request-context"
@@ -15,6 +16,8 @@ import type { EndedConversationResponse, ProactiveSkipResponse } from "./respons
 interface ChatExecutionContext {
   /** Always supplied by request authentication, never by the request body. */
   userId: string
+  /** The caller's plan, for the per-minute AI cap. Absent for guests (treated as free). */
+  tier?: RateLimitTier
   signal: AbortSignal
   startTime: number
 }
@@ -29,7 +32,7 @@ export async function processChatMessage(
   validatedData: ChatRequestData,
   execution: ChatExecutionContext
 ): Promise<ChatMessageResult> {
-  const { userId, signal, startTime } = execution
+  const { userId, tier, signal, startTime } = execution
   const requestContext = buildChatRequestContext(validatedData)
   const early = await checkChatTurnEligibility(requestContext, userId, validatedData.ownerId)
   if (early) return { kind: "early", ...early }
@@ -67,6 +70,7 @@ export async function processChatMessage(
   const aiResponse = await generateValidatedChatResponse({
     request: requestContext,
     userId,
+    userTier: tier,
     systemPrompt,
     fullUserMessage: promptFlow.fullUserMessage,
     history,

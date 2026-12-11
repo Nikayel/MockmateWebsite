@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { enforceMeteredAiRequest } from "@/lib/ai/metered-request"
+import { AiRateLimitError, rateLimitRefusal, type RateLimitTier } from "@/lib/rate-limiter"
 import { logger } from "@/lib/logger"
 import { guestChatRateLimit } from "@/lib/rate-limiting"
 import { chatRequestSchema } from "@/lib/interview/chat-request-schema"
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest) {
     : null
 
   let userId: string
+  // Guests have no plan; the provider layer treats a missing tier as free.
+  let tier: RateLimitTier | undefined
   let guestSession: { sessionId: string; turnsRemaining: number } | null = null
 
   if (rawGuestId) {
@@ -42,6 +45,7 @@ export async function POST(request: NextRequest) {
       return metered.response
     }
     userId = metered.userId
+    tier = metered.tier
   }
 
   const startTime = Date.now()
@@ -97,6 +101,7 @@ export async function POST(request: NextRequest) {
     const result = await processChatMessage(parseResult.data, {
       // Cost attribution must use the authenticated user (or verified guest), not the body's userId.
       userId,
+      tier,
       signal: request.signal,
       startTime,
     })
@@ -126,6 +131,11 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     if (guestSession) {
       await refundGuestChatTurn(guestSession.sessionId, userId)
+    }
+    // A designed refusal, not a failure: the client offers Pro or a wait based on its code.
+    if (error instanceof AiRateLimitError) {
+      const { body, headers } = rateLimitRefusal(error.result)
+      return NextResponse.json(body, { status: 429, headers })
     }
     logger.error("Chat API error", {
       error,
