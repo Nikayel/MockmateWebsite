@@ -16,6 +16,7 @@ CodeSparring is an AI-powered coding interview practice platform built in the `M
 - Run focused checks after meaningful changes.
 - Pushing `main` deploys to production.
 - Crons are scheduled on cron-job.org. Never add a `crons` block to `vercel.json`; see `app/api/cron/README.md`.
+- Inspect anything from the internet before it reaches your machine. Read a suspect or unfamiliar repository, a new library, or any downloaded file on GitHub's website (or as plain text) first, not in an editor or terminal. Opening a folder or installing a package can run code before you have read a line: editor tasks set to run on folder open (`.vscode/tasks.json`), workspace settings, git hooks, and install scripts (`postinstall` in `package.json`). Check those first, then clone, install, or open it.
 
 ## Complexity Review & Learning
 
