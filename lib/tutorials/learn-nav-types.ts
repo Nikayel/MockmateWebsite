@@ -4,32 +4,36 @@
  * Kept strictly free of curriculum registry imports so client components can consume
  * `LearnNavTree` from `LearnNavProvider` without pulling megabytes of markdown into the browser.
  */
+import { WORKSPACE_SEGMENT } from "./lesson-routes"
 import type { CourseId, TutorialLevelId } from "./types"
 
-/** Content modality indicators shown quietly on the right of each sidebar lesson row. */
+/**
+ * Content modality indicators shown quietly on the right of each sidebar lesson row.
+ * The nav tree omits false flags to keep the per-page payload small, so read them as truthy.
+ */
 export interface LearnNavModalities {
   /** Lesson carries an interactive simulation widget or animated diagram. */
-  hasSim: boolean
+  hasSim?: boolean
   /** Lesson embeds one or more curated editorial illustration plates. */
-  hasPlate: boolean
+  hasPlate?: boolean
   /** Lesson carries runnable code (Python/SQL exercises or code-along). */
-  hasCode: boolean
+  hasCode?: boolean
 }
 
+/**
+ * One sidebar row. Every course page serializes the whole tree (System Design: ~270 rows), so
+ * carry only what the sidebar, `⌘K` search, and track filter read. Derive anything else.
+ */
 export interface LearnNavItem {
   id: string
   title: string
-  /** Optional kind: `"guide"` for overview anchor pages (Fast Track, Cheat Sheet, Rubric). */
-  kind?: "lesson" | "guide"
+  /** Set only on overview anchor guides (Fast Track, Cheat Sheet, Rubric); lessons omit it. */
+  kind?: "guide"
   levelId: TutorialLevelId
-  levelSlug: string
-  moduleId?: string
+  /** Searched by `⌘K` alongside the title and skills. */
   moduleTitle?: string
   /** Public canonical route (`/learn/{course}/{levelSlug}/{lessonId}` or guide path). */
   href: string
-  /** Authenticated practice workspace route (absent on overview guides). */
-  workspaceHref?: string
-  estimatedMinutes: number
   skills: string[]
   modalities: LearnNavModalities
 }
@@ -71,7 +75,9 @@ export function resolveNavItemHref(
   trackId: string,
   hasTracks: boolean
 ): string {
-  const base = isWorkspace && item.workspaceHref ? item.workspaceHref : item.href
+  // Same shape as `lessonWorkspacePath`; guides have no workspace.
+  const base =
+    isWorkspace && item.kind !== "guide" ? `${item.href}/${WORKSPACE_SEGMENT}` : item.href
   if (!hasTracks || !trackId || trackId === "full" || item.kind === "guide") {
     return base
   }

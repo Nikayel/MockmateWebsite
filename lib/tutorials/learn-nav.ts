@@ -2,7 +2,7 @@
  * Server-only build-time builder for the unified `/learn` 4-pane Study Shell navigation tree.
  *
  * Strictly allowlisted projection: carries only identity, routes, titles, grouping, skills, and
- * boolean modality flags (`hasSim`, `hasPlate`, `hasCode`). Zero teach markdown, zero exercise
+ * the modality flags that are true (`hasSim`, `hasPlate`, `hasCode`). Zero teach markdown, zero exercise
  * prompts, zero model answers, zero hints, zero reference solutions.
  *
  * Memoized per process per `CourseId` so statically generating 450+ pages computes each course tree
@@ -11,12 +11,7 @@
 import { listCourseLevels } from "./course-catalog"
 import { extractCsDiagramSources, extractCsWidgetSources } from "./diagrams/extract"
 import { parseDiagramSpec } from "./diagrams/schema"
-import {
-  LEARN_COURSE_LABEL,
-  lessonWorkspacePath,
-  publicLessonPath,
-  trackPath,
-} from "./lesson-routes"
+import { LEARN_COURSE_LABEL, publicLessonPath, trackPath } from "./lesson-routes"
 import type {
   LearnNavGroup,
   LearnNavItem,
@@ -66,7 +61,12 @@ function detectModalities(courseId: CourseId, lesson: AuthoredLesson): LearnNavM
     courseId === "data-engineering" ||
     Boolean(lesson.teach.demoCode?.trim())
 
-  return { hasSim, hasPlate, hasCode }
+  // Omit false flags: this object is serialized once per lesson row on every course page.
+  return {
+    ...(hasSim && { hasSim }),
+    ...(hasPlate && { hasPlate }),
+    ...(hasCode && { hasCode }),
+  }
 }
 
 function buildSystemDesignTree(): LearnNavTree {
@@ -83,14 +83,11 @@ function buildSystemDesignTree(): LearnNavTree {
       title: guide.title,
       kind: "guide",
       levelId: 0,
-      levelSlug: "guides",
       href: guide.href,
-      estimatedMinutes: guide.estimatedMinutes,
       skills: ["overview", "prep-plan"],
       modalities: {
-        hasSim: guide.slug === "cheat-sheet",
-        hasPlate: guide.slug === "rubric",
-        hasCode: false,
+        ...(guide.slug === "cheat-sheet" && { hasSim: true }),
+        ...(guide.slug === "rubric" && { hasPlate: true }),
       },
     })
   }
@@ -109,14 +106,9 @@ function buildSystemDesignTree(): LearnNavTree {
         items.push({
           id: lesson.id,
           title: lesson.title,
-          kind: "lesson",
           levelId: level.id,
-          levelSlug: level.slug,
-          moduleId: mod.id,
           moduleTitle: mod.title,
           href: publicLessonPath("system-design", level.slug, lesson.id),
-          workspaceHref: lessonWorkspacePath("system-design", level.slug, lesson.id),
-          estimatedMinutes: lesson.estimatedMinutes,
           skills: lesson.skills,
           modalities: detectModalities("system-design", lesson),
         })
@@ -180,14 +172,9 @@ function buildLevelGroupedTree(courseId: CourseId): LearnNavTree {
           items.push({
             id: lesson.id,
             title: lesson.title,
-            kind: "lesson",
             levelId: level.id,
-            levelSlug: level.slug,
-            moduleId: mod.id,
             moduleTitle: mod.title,
             href: publicLessonPath(courseId, level.slug, lesson.id),
-            workspaceHref: lessonWorkspacePath(courseId, level.slug, lesson.id),
-            estimatedMinutes: lesson.estimatedMinutes,
             skills: lesson.skills,
             modalities: detectModalities(courseId, lesson),
           })

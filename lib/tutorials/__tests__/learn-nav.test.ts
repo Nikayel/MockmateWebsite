@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { COURSE_IDS, listCourseEntries } from "../course-catalog"
 import { getCourseNavTree } from "../learn-nav"
 import { isNavItemInTrack, resolveNavItemHref } from "../learn-nav-types"
+import { lessonWorkspacePath } from "../lesson-routes"
 import { SYSTEM_DESIGN_OVERVIEW_GUIDES } from "../system-design/archetypes"
 
 describe("getCourseNavTree", () => {
@@ -68,7 +69,44 @@ describe("getCourseNavTree", () => {
     expect(isNavItemInTrack(rag, internTrack)).toBe(false)
     expect(resolveNavItemHref(scaling, false, "intern", true)).toBe(`${scaling.href}?track=intern`)
     expect(resolveNavItemHref(scaling, true, "intern", true)).toBe(
-      `${scaling.workspaceHref}?track=intern`
+      `${scaling.href}/workspace?track=intern`
     )
+  })
+
+  it("derives every workspace href exactly as lessonWorkspacePath builds it", () => {
+    for (const courseId of COURSE_IDS) {
+      const items = new Map(
+        getCourseNavTree(courseId)
+          .groups.flatMap((g) => g.items)
+          .map((i) => [i.id, i])
+      )
+      for (const { level, lesson } of listCourseEntries(courseId)) {
+        const item = items.get(lesson.id)!
+        expect(resolveNavItemHref(item, true, "full", false), lesson.id).toBe(
+          lessonWorkspacePath(courseId, level.slug, lesson.id)
+        )
+      }
+    }
+  })
+
+  it("ships only the fields the sidebar, search, and track filter read", () => {
+    // Every course page serializes the whole tree, so each extra field is paid ~270 times per page.
+    const allowed = new Set([
+      "id",
+      "title",
+      "kind",
+      "levelId",
+      "moduleTitle",
+      "href",
+      "skills",
+      "modalities",
+    ])
+    for (const courseId of COURSE_IDS) {
+      for (const item of getCourseNavTree(courseId).groups.flatMap((g) => g.items)) {
+        for (const key of Object.keys(item))
+          expect(allowed, `${courseId}:${item.id}.${key}`).toContain(key)
+        for (const flag of Object.values(item.modalities)) expect(flag).toBe(true)
+      }
+    }
   })
 })
