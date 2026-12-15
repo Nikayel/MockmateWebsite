@@ -597,6 +597,50 @@
   }
 }
 
+/* ===== LEARN SIDEBAR ROWS =====
+   CurriculumTreeSidebar renders every lesson in the course on every lesson page (System Design:
+   ~270 rows), so row styles live here once instead of as utility strings repeated per row, and
+   the modality icons are CSS masks instead of one inline SVG per row. Icons are lucide's
+   book-open, sliders-horizontal, image, and code-xml. */
+@layer components {
+  .lnav-row {
+    @apply focus-visible:ring-accent/50 text-foreground hover:bg-muted/50 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none;
+  }
+  .lnav-row[aria-current="page"] {
+    @apply bg-accent/12 text-accent-strong hover:bg-accent/12 font-semibold;
+  }
+  .lnav-dot {
+    @apply border-border flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors;
+  }
+  .lnav-row[aria-current="page"] .lnav-dot {
+    @apply border-accent-strong;
+  }
+  .lnav-row .lnav-dot[data-done] {
+    @apply border-success bg-success text-success-foreground;
+  }
+  .lnav-title {
+    @apply min-w-0 flex-1 truncate;
+  }
+  .lnav-glyph {
+    @apply text-muted-foreground h-3.5 w-3.5 shrink-0;
+    background-color: currentColor;
+    -webkit-mask: var(--lnav-icon) center / contain no-repeat;
+    mask: var(--lnav-icon) center / contain no-repeat;
+  }
+  .lnav-glyph-book {
+    --lnav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
+  }
+  .lnav-glyph-sim {
+    --lnav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='21' x2='14' y1='4' y2='4'/%3E%3Cline x1='10' x2='3' y1='4' y2='4'/%3E%3Cline x1='21' x2='12' y1='12' y2='12'/%3E%3Cline x1='8' x2='3' y1='12' y2='12'/%3E%3Cline x1='21' x2='16' y1='20' y2='20'/%3E%3Cline x1='12' x2='3' y1='20' y2='20'/%3E%3Cline x1='14' x2='14' y1='2' y2='6'/%3E%3Cline x1='8' x2='8' y1='10' y2='14'/%3E%3Cline x1='16' x2='16' y1='18' y2='22'/%3E%3C/svg%3E");
+  }
+  .lnav-glyph-plate {
+    --lnav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2' ry='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'/%3E%3C/svg%3E");
+  }
+  .lnav-glyph-code {
+    --lnav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 16 4-4-4-4'/%3E%3Cpath d='m6 8-4 4 4 4'/%3E%3Cpath d='m14.5 4-5 16'/%3E%3C/svg%3E");
+  }
+}
+
 /* ===== CALM MINIMALISM ANIMATIONS ===== */
 /*
  * Research-backed: Reduced glow intensity and softer colors

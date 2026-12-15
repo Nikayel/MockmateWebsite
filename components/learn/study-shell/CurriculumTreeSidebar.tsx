@@ -3,15 +3,11 @@
 import { useEffect, useMemo, useRef } from "react"
 import Link from "next/link"
 import {
-  BookOpen,
   Check,
   ChevronRight,
-  Code2,
-  Image as ImageIcon,
   LayoutGrid,
   PanelLeftClose,
   Search,
-  SlidersHorizontal,
   Star,
   User,
   X,
@@ -46,36 +42,31 @@ export interface CurriculumTreeSidebarProps {
   onNavigate?: () => void
 }
 
+const GLYPHS = {
+  guide: ["book", "Overview guide"],
+  sim: ["sim", "Interactive simulator"],
+  plate: ["plate", "Editorial architecture plate"],
+  code: ["code", "Runnable code exercises"],
+} as const
+
+/**
+ * Icon drawn by a CSS mask (`.lnav-glyph-*` in `app/globals.css`), not an inline SVG: the sidebar
+ * renders every lesson in the course on every page, and an inline icon cost ~500 bytes per row.
+ */
 function ModalityGlyph({ item }: { item: LearnNavItem }) {
-  if (item.kind === "guide") {
-    return (
-      <span title="Overview guide" className="text-muted-foreground shrink-0">
-        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-      </span>
-    )
-  }
-  if (item.modalities.hasSim) {
-    return (
-      <span title="Interactive simulator" className="text-muted-foreground shrink-0">
-        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-      </span>
-    )
-  }
-  if (item.modalities.hasPlate) {
-    return (
-      <span title="Editorial architecture plate" className="text-muted-foreground shrink-0">
-        <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-      </span>
-    )
-  }
-  if (item.modalities.hasCode) {
-    return (
-      <span title="Runnable code exercises" className="text-muted-foreground shrink-0">
-        <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-      </span>
-    )
-  }
-  return null
+  const key =
+    item.kind === "guide"
+      ? "guide"
+      : item.modalities.hasSim
+        ? "sim"
+        : item.modalities.hasPlate
+          ? "plate"
+          : item.modalities.hasCode
+            ? "code"
+            : null
+  if (!key) return null
+  const [glyph, label] = GLYPHS[key]
+  return <span title={label} className={`lnav-glyph lnav-glyph-${glyph}`} />
 }
 
 /**
@@ -337,33 +328,25 @@ export function CurriculumTreeSidebar({
 
                       return (
                         <li key={item.id}>
+                          {/* Row styles live in `.lnav-*` (app/globals.css): this list repeats for
+                              every lesson in the course on every page, so per-row markup is budgeted
+                              by components/learn/study-shell/__tests__/sidebar-weight.test.tsx. */}
                           <Link
                             ref={isActive ? activeRef : undefined}
                             href={href}
                             prefetch={false}
                             onClick={onNavigate}
                             aria-current={isActive ? "page" : undefined}
-                            className={cn(
-                              "focus-visible:ring-accent/50 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                              isActive
-                                ? "bg-accent/12 text-accent-strong font-semibold"
-                                : "text-foreground hover:bg-muted/50"
-                            )}
+                            className="lnav-row"
                           >
                             <span
-                              className={cn(
-                                "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                                isDone
-                                  ? "border-success bg-success text-success-foreground"
-                                  : isActive
-                                    ? "border-accent-strong"
-                                    : "border-border"
-                              )}
+                              className="lnav-dot"
+                              data-done={isDone || undefined}
                               aria-hidden="true"
                             >
                               {isDone && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
                             </span>
-                            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                            <span className="lnav-title">{item.title}</span>
                             {isBookmarked && (
                               <Star
                                 className="text-warning h-3 w-3 shrink-0"
