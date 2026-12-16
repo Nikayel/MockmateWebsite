@@ -242,6 +242,9 @@ describe("recommended task start", () => {
     expect(mocks.track).not.toHaveBeenCalled()
     expect(mocks.start).not.toHaveBeenCalled()
     expect(result.current.isStarting).toBe(false)
+    // The refusal lands on the limit page, not a dead-end toast.
+    expect(opts.router.push).toHaveBeenCalledWith("/limit-reached")
+    expect(mocks.error).not.toHaveBeenCalled()
     unmount()
   })
 

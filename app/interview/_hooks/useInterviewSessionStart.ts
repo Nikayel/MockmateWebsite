@@ -287,12 +287,16 @@ export function useInterviewSessionStart(opts: UseInterviewSessionStartOptions) 
           .refreshUsageLimit(opts.user.id)
           .catch((error) => console.error("Allowance refresh failed:", error))
       } catch (error) {
+        // The server refused a start the client thought was allowed (DSA and
+        // recommended rounds skip the client pre-check). Show the same limit
+        // page the pre-check does, not a toast with no way forward.
+        if (error instanceof Error && error.message === "Session limit exceeded") {
+          opts.router.push("/limit-reached")
+          return
+        }
         console.error("Error creating session:", error)
         toast.error("We couldn’t start this session", {
-          description:
-            error instanceof Error && error.message === "Session limit exceeded"
-              ? "Your current allowance is used. Choose an eligible redo or wait for it to renew."
-              : "Please try again. Your interview has not started.",
+          description: "Please try again. Your interview has not started.",
         })
         return
       }
