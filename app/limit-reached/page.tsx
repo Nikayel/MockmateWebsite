@@ -6,22 +6,27 @@ import Link from "next/link"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Progress } from "@/components/ui/progress"
 import { useAuth } from "@/lib/auth-context"
-import { checkUsageLimit } from "@/lib/firestore-helpers"
-import { PRICING_CONFIG } from "@/lib/config"
-import { User as UserType } from "@/lib/types"
-import { AlertCircle, Crown, CheckCircle, ArrowRight, Clock } from "lucide-react"
+import { checkUsageLimit, getUserProfile } from "@/lib/firestore-helpers"
+import { PRICING_CONFIG, type SubscriptionTier } from "@/lib/config"
+import { upgradePath } from "@/lib/billing/upgrade-entry"
+import { buildLimitReachedView, type LimitReachedView } from "@/lib/billing/limit-reached-view"
+import { AlertCircle, ArrowRight, BookOpen, Check, RotateCcw } from "lucide-react"
+
+type Usage = Awaited<ReturnType<typeof checkUsageLimit>>
+
+// Free users already get same-period redos, so that is not a reason to upgrade.
+const PRO_REASONS = PRICING_CONFIG.pro.highlights
+  .filter((line) => !line.toLowerCase().includes("counts once"))
+  .slice(0, 4)
 
 export default function LimitReachedPage() {
   const router = useRouter()
-  const { user, firebaseUser, loading: authLoading, initialized } = useAuth()
-  const [usageLimit, setUsageLimit] = useState<{
-    used: number
-    limit: number
-    allowed: boolean
-  } | null>(null)
+  const { firebaseUser, loading: authLoading, initialized } = useAuth()
+  const [usage, setUsage] = useState<Usage | null>(null)
+  const [view, setView] = useState<LimitReachedView | null>(null)
+  const [redoTitles, setRedoTitles] = useState<{ id: string; title: string }[]>([])
   const [loading, setLoading] = useState(true)
   const [checkFailed, setCheckFailed] = useState(false)
 
@@ -35,17 +40,26 @@ export default function LimitReachedPage() {
         return
       }
 
-      // Check usage limit
-      const usage = await checkUsageLimit(firebaseUser.uid)
-      setUsageLimit(usage)
-
-      // If they have sessions available, redirect to interview
-      if (usage.allowed) {
+      const [nextUsage, profile] = await Promise.all([
+        checkUsageLimit(firebaseUser.uid),
+        getUserProfile(firebaseUser.uid).catch(() => null),
+      ])
+      if (nextUsage.allowed) {
         router.push("/interview")
+        return
       }
+      const nextView = buildLimitReachedView({
+        tier: (profile?.subscription_tier ?? "free") as SubscriptionTier,
+        used: nextUsage.used,
+        limit: nextUsage.limit,
+        periodEnd: nextUsage.periodEnd,
+        scenariosStarted: nextUsage.scenariosStarted,
+      })
+      setUsage(nextUsage)
+      setView(nextView)
     } catch (error) {
       console.error("Error loading limit page:", error)
-      setUsageLimit(null)
+      setUsage(null)
       setCheckFailed(true)
     } finally {
       setLoading(false)
@@ -57,6 +71,24 @@ export default function LimitReachedPage() {
     runUsageCheck()
   }, [authLoading, initialized, runUsageCheck])
 
+  // Titles load after the page renders: the lookup pulls scenario modules lazily.
+  useEffect(() => {
+    if (!view?.redoScenarioIds.length) return
+    let cancelled = false
+    void import("@/lib/scenarios/index")
+      .then(({ getScenarioById }) =>
+        Promise.all(view.redoScenarioIds.map((id) => getScenarioById(id)))
+      )
+      .then((found) => {
+        if (cancelled) return
+        setRedoTitles(found.flatMap((s) => (s ? [{ id: s.id, title: s.title }] : [])))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [view])
+
   if (loading || authLoading || !initialized) {
     return (
       <main className="bg-background flex min-h-screen items-center justify-center">
@@ -65,135 +97,123 @@ export default function LimitReachedPage() {
     )
   }
 
-  // Never render the limit wall from a failed or missing usage check: a null
-  // usageLimit here means the lookup errored, so show a retry instead of a
-  // false "0 sessions left" wall.
-  if (checkFailed || !usageLimit) {
+  // Never render the limit wall from a failed usage check: show a retry instead
+  // of a false "0 sessions left" wall.
+  if (checkFailed || !usage || !view) {
     return (
       <main className="bg-background min-h-screen">
         <Header />
-
-        <div className="pt-24 pb-16">
-          <div className="container mx-auto max-w-4xl px-4">
-            <Card className="glass-effect border-border bg-card/50">
-              <CardContent className="p-12 text-center">
-                <div className="bg-warning/20 mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full">
-                  <AlertCircle className="text-warning h-10 w-10" />
-                </div>
-                <h1 className="font-heading text-foreground mb-4 text-3xl font-bold">
-                  Couldn't check your usage
-                </h1>
-                <p className="text-muted-foreground mb-8 text-lg">
-                  We couldn't load your session usage right now. Please try again in a moment.
-                </p>
-                <Button
-                  onClick={runUsageCheck}
-                  className="bg-accent-strong text-accent-foreground hover:bg-accent/90 px-8 py-6 text-lg"
-                >
-                  Retry
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+        <div className="container mx-auto max-w-xl px-4 pt-28 pb-16 text-center">
+          <AlertCircle className="text-warning mx-auto mb-4 h-10 w-10" />
+          <h1 className="font-heading text-foreground mb-3 text-2xl font-semibold">
+            Couldn't check your usage
+          </h1>
+          <p className="text-muted-foreground mb-6">
+            We couldn't load your session usage right now. Please try again in a moment.
+          </p>
+          <Button onClick={runUsageCheck} className="bg-accent-strong text-accent-foreground">
+            Retry
+          </Button>
         </div>
-
         <Footer />
       </main>
     )
   }
 
+  const pro = PRICING_CONFIG.pro.website
+
   return (
     <main className="bg-background min-h-screen">
       <Header />
 
-      <div className="pt-24 pb-16">
-        <div className="container mx-auto max-w-4xl px-4">
-          <Card className="glass-effect border-border bg-card/50">
-            <CardContent className="p-12 text-center">
-              <div className="mb-8">
-                <div className="bg-warning/20 mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full">
-                  <AlertCircle className="text-warning h-10 w-10" />
-                </div>
-                <h1 className="font-heading text-foreground mb-4 text-4xl font-bold">
-                  Monthly Limit Reached
-                </h1>
-                <p className="text-muted-foreground mb-2 text-xl">
-                  You've used all {usageLimit?.limit ?? PRICING_CONFIG.free.sessionsPerMonth} free
-                  sessions this month
-                </p>
-                <div className="text-muted-foreground mt-4 flex items-center justify-center space-x-2">
-                  <Clock className="h-4 w-4" />
-                  <span className="text-sm">Your limit resets at the start of next month</span>
-                </div>
-              </div>
+      <div className="container mx-auto max-w-2xl px-4 pt-28 pb-16">
+        <p className="text-muted-foreground mb-2 text-sm font-medium">Session limit</p>
+        <h1 className="font-heading text-foreground mb-3 text-3xl font-semibold tracking-tight">
+          {view.headline}
+        </h1>
+        <p className="text-muted-foreground mb-6 text-base">
+          {view.resetDate
+            ? `Your sessions come back on ${view.resetDate}.`
+            : "Your sessions come back at the start of your next period."}{" "}
+          Nothing you've done so far is lost.
+        </p>
 
-              <div className="border-border bg-muted/50 mb-8 rounded-lg border p-6">
-                <div className="mb-6 flex items-center justify-between">
-                  <div>
-                    <p className="text-muted-foreground mb-1 text-sm">Sessions Used</p>
-                    <p className="text-foreground text-3xl font-bold">
-                      {usageLimit?.used ?? 0} /{" "}
-                      {usageLimit?.limit ?? PRICING_CONFIG.free.sessionsPerMonth}
-                    </p>
-                  </div>
-                  <Badge className="border-destructive/30 bg-destructive/20 text-destructive px-4 py-2 text-lg">
-                    Limit Reached
-                  </Badge>
-                </div>
-              </div>
-
-              <div className="border-warning/20 mb-8 rounded-lg border bg-gradient-to-br from-yellow-500/10 to-orange-500/10 p-8">
-                <div className="mb-4 flex items-center justify-center space-x-2">
-                  <Crown className="text-warning h-6 w-6" />
-                  <h2 className="text-foreground text-2xl font-bold">Upgrade to Pro</h2>
-                </div>
-                <p className="text-muted-foreground mb-6">
-                  Get {PRICING_CONFIG.pro.sessionsDisplay} and unlock advanced features to land your
-                  dream job.
-                </p>
-
-                <div className="mb-6 grid grid-cols-1 gap-4 text-left md:grid-cols-2">
-                  {PRICING_CONFIG.pro.valueProps.map((valueProp) => (
-                    <div key={valueProp.title} className="flex items-start space-x-3">
-                      <CheckCircle className="text-success mt-0.5 h-5 w-5 flex-shrink-0" />
-                      <div>
-                        <p className="text-foreground font-semibold">{valueProp.title}</p>
-                        <p className="text-muted-foreground text-sm">{valueProp.description}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <Link href="/upgrade">
-                  <Button className="text-foreground bg-warning hover:bg-warning/90 w-full px-8 py-6 text-lg md:w-auto">
-                    <Crown className="mr-2 h-5 w-5" />
-                    Upgrade to Pro - from {PRICING_CONFIG.pro.website.yearly.priceDisplay}/mo
-                    <ArrowRight className="ml-2 h-5 w-5" />
-                  </Button>
-                </Link>
-              </div>
-
-              <div className="flex flex-col justify-center gap-4 sm:flex-row">
-                <Link href="/dashboard">
-                  <Button
-                    variant="outline"
-                    className="border-border text-muted-foreground hover:bg-muted bg-transparent"
-                  >
-                    Go to Dashboard
-                  </Button>
-                </Link>
-                <Link href="/profile">
-                  <Button
-                    variant="outline"
-                    className="border-border text-muted-foreground hover:bg-muted bg-transparent"
-                  >
-                    View Profile
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="mb-10" aria-label="Sessions used this period">
+          <Progress value={100} className="h-2" />
+          <p className="text-muted-foreground mt-2 text-sm">
+            {usage.used} of {usage.limit} used
+          </p>
         </div>
+
+        {view.showUpgrade && (
+          <section
+            aria-labelledby="upgrade-heading"
+            className="border-border bg-card mb-8 rounded-xl border p-6"
+          >
+            <h2 id="upgrade-heading" className="text-foreground mb-1 text-xl font-semibold">
+              Keep practicing today with Pro
+            </h2>
+            <p className="text-muted-foreground mb-5 text-sm">
+              {pro.monthly.priceDisplay}
+              {pro.monthly.period}, or {pro.yearly.priceDisplay}
+              {pro.yearly.period} {pro.yearly.billingNote.toLowerCase()}.
+            </p>
+            <ul className="mb-6 space-y-2">
+              {PRO_REASONS.map((reason) => (
+                <li key={reason} className="text-foreground flex items-start gap-2 text-sm">
+                  <Check className="text-success mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  {reason}
+                </li>
+              ))}
+            </ul>
+            <Button asChild className="bg-accent-strong text-accent-foreground w-full sm:w-auto">
+              <Link href={upgradePath("limit-reached", "monthly")}>
+                See Pro plans
+                <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+              </Link>
+            </Button>
+          </section>
+        )}
+
+        <section aria-labelledby="free-heading">
+          <h2 id="free-heading" className="text-foreground mb-1 text-lg font-semibold">
+            {view.showUpgrade ? "Or keep going for free" : "Keep going until then"}
+          </h2>
+          <p className="text-muted-foreground mb-4 text-sm">These don't use a session.</p>
+
+          <ul className="border-border divide-border divide-y rounded-xl border">
+            {redoTitles.map((round) => (
+              <li key={round.id}>
+                <Link
+                  href={`/interview?scenario=${encodeURIComponent(round.id)}&practice=true`}
+                  className="hover:bg-muted/50 flex items-center gap-3 px-4 py-3 text-sm"
+                >
+                  <RotateCcw className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+                  <span className="text-foreground flex-1">
+                    Redo <span className="font-medium">{round.title}</span>
+                  </span>
+                  <ArrowRight className="text-muted-foreground h-4 w-4" aria-hidden />
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/learn"
+                className="hover:bg-muted/50 flex items-center gap-3 px-4 py-3 text-sm"
+              >
+                <BookOpen className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+                <span className="text-foreground flex-1">Work through lessons in Learn</span>
+                <ArrowRight className="text-muted-foreground h-4 w-4" aria-hidden />
+              </Link>
+            </li>
+          </ul>
+        </section>
+
+        <p className="mt-8 text-sm">
+          <Link href="/dashboard" className="text-muted-foreground hover:text-foreground underline">
+            Back to dashboard
+          </Link>
+        </p>
       </div>
 
       <Footer />

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { checkoutReturnPaths, normalizeUpgradeSource, upgradePath } from "../upgrade-entry"
 
 describe("bounded upgrade attribution", () => {
-  it.each(["roadmap", "practice-plan", "post-feedback"] as const)(
+  it.each(["roadmap", "practice-plan", "post-feedback", "limit-reached"] as const)(
     "retains known entry %s",
     (source) => {
       expect(normalizeUpgradeSource(source)).toBe(source)
